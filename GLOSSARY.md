@@ -1,0 +1,22 @@
+# GLOSSARY
+
+이 저장소의 도메인 용어와 아키텍처 모듈 이름을 한 곳에 고정한다. 코드, 테스트, ADR, 아키텍처 리뷰에서 같은 용어를 사용한다.
+
+## 도메인 용어
+
+- **Form (폼)**: 신청을 받기 위한 단위. 초안(`draftDefinition`), 발행 버전(`publishedVersionId`), 접수 상태(`FormStatus`: `draft` | `open` | `closed`), 응답 시트 위치(`spreadsheetId`, `sheetName`)를 가진다.
+- **FormDefinition (폼 정의)**: JSON 데이터. 페이지, 질문(`FieldDef`), 표시 조건(`showIf`), 기준 질문(식별·연락처·회비), 알림 문구, 마감 일시(`closesAt`)·시간대(`timezone`)를 선언한다. 발행 후 버전 스냅샷(`form_versions`)은 불변이다.
+- **Anchor Field (기준 질문)**: 식별(`identity`), 연락처(`contact`), 옵션별 회비(`payment`)가 참조하는 질문. 항상 표시되는 필수 질문이어야 하며 허용 필드 타입은 `@jwc/form-core/definition/anchors`가 단일 소스다.
+- **Form Acceptance (접수 가능 여부)**: `status === "open"`이면서 마감 시각(`closesAt`) 이하인지 여부. `@jwc/form-core/definition/acceptance`의 `isAcceptingResponses`가 단일 소스다.
+- **Submission (응답)**: 신청자가 제출한 답변(`Answers`)과 납입 여부(`paid`). 원본은 `SubmissionStore`(기본 Google Sheets)이며 D1(`submission_keys`)에는 유니크 식별 해시, revision, 쓰기 임대 락(`writeLockUntil`)만 둔다.
+- **Response Sheet (응답 시트)**: 폼별 응답이 저장되는 `(spreadsheetId, sheetName)` 위치. `spreadsheetId === null`이면 기본 스프레드시트를 뜻한다. 위치 해석·중복 검사·준비·변경은 `features/forms/server/response-sheet.ts`가 맡는다.
+- **Payment Due / Payment Summary (회비·납입 현황)**: 폼 정의의 회비 규칙에서 파생되는 응답별 금액·그룹(`paymentDueOf`)과 전체/미납 집계(`summarizePayment`). `features/submissions/domain/payment.ts`가 맡는다.
+- **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + SMS 인증 + TOTP 2단계 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
+
+## 아키텍처 용어 (`codebase-design`)
+
+- **Module**: 인터페이스와 구현을 가진 단위(함수, 파일, 패키지, 기능 슬라이스).
+- **Interface**: 호출자와 테스트가 알아야 하는 모든 계약(타입, 불변식, 오류 코드, 제약).
+- **Seam**: 구현을 편집하지 않고 어댑터를 바꿀 수 있는 인터페이스 위치 (예: `SubmissionStore`, `SheetsClient`, `SmsSender`).
+- **Adapter**: Seam의 인터페이스를 만족하는 구체 구현 (예: `GoogleSheetsSubmissionStore`, `MemorySubmissionStore`, `FakeSheets`).
+- **Depth / Leverage / Locality**: 작은 인터페이스 뒤에 복잡한 규칙·조율을 감춰(깊이), 호출자 지렛대(leverage)와 변경 국소성(locality)을 높인다.
