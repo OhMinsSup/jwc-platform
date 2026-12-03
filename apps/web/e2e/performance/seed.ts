@@ -11,7 +11,7 @@ export default function setup() {
 	const accounts = Object.entries(PERFORMANCE_ACCOUNTS).flatMap(
 		([kind, account]) => [
 			`DELETE FROM user WHERE id = 'performance-${kind}';`,
-			`INSERT INTO user (id, name, email, email_verified, phone_number, phone_number_verified, two_factor_enabled, bootstrap_admin, created_at, updated_at) VALUES ('performance-${kind}', '성능 검사 관리자', '${account.email}', 0, '${account.phone}', 1, ${kind === "ready" ? 1 : 0}, ${kind === "ready" ? 1 : 0}, ${now}, ${now});`,
+			`INSERT INTO user (id, name, email, email_verified, phone_number, phone_number_verified, bootstrap_admin, created_at, updated_at) VALUES ('performance-${kind}', '성능 검사 관리자', '${account.email}', 0, '${account.phone}', 1, ${kind === "ready" ? 1 : 0}, ${now}, ${now});`,
 			`INSERT INTO session (id, token, user_id, expires_at, created_at, updated_at) VALUES ('performance-${kind}', '${account.token}', 'performance-${kind}', ${now + SESSION_LIFETIME_MS}, ${now}, ${now});`,
 		],
 	);

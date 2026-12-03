@@ -47,11 +47,11 @@ pnpm -C apps/web test:performance
 
 ## 로그인 성공 후 관리자 화면이 열리지 않을 때
 
-비밀번호 로그인 성공과 관리자 접근 허용은 별도 단계다. 로그인 화면은 서버에서 쿠키 세션과 현재 관리자 등록을 확인한 뒤 휴대전화 인증, 2단계 인증 등록 또는 관리자 화면으로 이동한다. 허용되지 않은 계정과 세션 누락은 화면에 오류로 표시한다.
+비밀번호 로그인 성공과 관리자 접근 허용은 별도 단계다. 로그인 화면은 서버에서 쿠키 세션과 현재 관리자 등록을 확인한 뒤 휴대전화 인증 또는 관리자 화면으로 이동한다. 허용되지 않은 계정과 세션 누락은 화면에 오류로 표시한다.
 
 - 실제 관리자 인증은 Git에서 제외한 `config/env/development/.env`의 `ADMIN_EMAILS`에 로그인 이메일을 등록하고, `ADMIN_PHONES`에 같은 이메일의 `이메일=휴대전화번호` 매핑과 개발용 문자 발송 설정을 준비한 뒤 `pnpm dev`로 서버를 다시 시작한다.
 - 세션을 확인하지 못했다면 브라우저가 쿠키를 허용하는지 확인하고, `SITE_URL`과 같은 호스트·포트의 주소로 접속한다. `localhost`와 `127.0.0.1`을 섞지 않는다.
-- 휴대전화 인증과 TOTP 등록을 완료해야 관리자 화면에 접근할 수 있다. `emailVerified: false`만으로는 이 프로젝트의 관리자 접근을 차단하지 않는다.
+- 휴대전화 인증을 완료해야 관리자 화면에 접근할 수 있다. `emailVerified: false`만으로는 이 프로젝트의 관리자 접근을 차단하지 않는다.
 
 ## 이전 dotenvx 설정 다루기
 
@@ -76,7 +76,7 @@ dotenv는 암호문을 복호화하지 않는다. 이전 암호화 파일을 실
 
 ```bash
 pnpm env:sync            # production/.env → Worker Secrets (키 이름 확인 후 덮어씀)
-pnpm deploy:production   # env:sync 성공 후 void deploy (turbo 작업, ADR-0024)
+pnpm deploy:production   # env:sync 성공 후 void deploy (vp run -F web --no-cache)
 ```
 
 개발용 `development/.env`는 운영에 올리지 않는다. 배포 토큰은 배포 프로세스에만 제공한다. 앱 폴더의 배포 스크립트는 `pnpm run deploy`로 부른다(`pnpm deploy`는 pnpm 내장 명령이다).

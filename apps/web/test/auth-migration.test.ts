@@ -34,21 +34,23 @@ describe("인증 스키마 마이그레이션", () => {
 		}
 	});
 
-	it("인증 필드 기본값은 미인증이며 TOTP 비밀은 사용자 삭제 시 함께 삭제된다", () => {
+	it("인증 필드 기본값은 미인증이며 세션은 사용자 삭제 시 함께 삭제된다", () => {
 		const db = migratedDatabase();
 		try {
 			db.prepare(
 				"INSERT INTO user (id, name, email, created_at, updated_at) VALUES ('admin', '관리자', 'admin@example.org', 0, 0)",
 			).run();
 			expect(
-				db.prepare("SELECT email_verified, two_factor_enabled FROM user").get(),
-			).toMatchObject({ email_verified: 0, two_factor_enabled: 0 });
+				db
+					.prepare("SELECT email_verified, phone_number_verified FROM user")
+					.get(),
+			).toMatchObject({ email_verified: 0, phone_number_verified: 0 });
 			db.prepare(
-				"INSERT INTO two_factor (id, user_id, secret, backup_codes, verified) VALUES ('factor', 'admin', 'encrypted-secret', 'encrypted-codes', 0)",
+				"INSERT INTO session (id, expires_at, token, user_id, created_at, updated_at) VALUES ('sess', 1000, 'tok', 'admin', 0, 0)",
 			).run();
 			db.prepare("DELETE FROM user WHERE id = 'admin'").run();
 			expect(
-				db.prepare("SELECT count(*) AS total FROM two_factor").get(),
+				db.prepare("SELECT count(*) AS total FROM session").get(),
 			).toMatchObject({ total: 0 });
 		} finally {
 			db.close();

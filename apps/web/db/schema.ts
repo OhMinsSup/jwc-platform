@@ -25,9 +25,6 @@ export const user = sqliteTable(
 		phoneNumberVerified: integer("phone_number_verified", { mode: "boolean" })
 			.notNull()
 			.default(false),
-		twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
-			.notNull()
-			.default(false),
 		bootstrapAdmin: integer("bootstrap_admin", { mode: "boolean" })
 			.notNull()
 			.default(false),
@@ -37,25 +34,6 @@ export const user = sqliteTable(
 		uniqueIndex("user_bootstrap_uq")
 			.on(table.bootstrapAdmin)
 			.where(sql`${table.bootstrapAdmin} = 1`),
-	],
-);
-
-export const twoFactor = sqliteTable(
-	"two_factor",
-	{
-		id: text("id").primaryKey(),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		secret: text("secret").notNull(),
-		backupCodes: text("backup_codes").notNull(),
-		verified: integer("verified", { mode: "boolean" }).default(true),
-		failedVerificationCount: integer("failed_verification_count").default(0),
-		lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
-	},
-	(table) => [
-		uniqueIndex("two_factor_user_uq").on(table.userId),
-		index("two_factor_secret_idx").on(table.secret),
 	],
 );
 

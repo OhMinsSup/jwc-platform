@@ -93,7 +93,7 @@ describe("관리자 SMS 인증 계약", () => {
 		).toHaveLength(1);
 	});
 
-	it("유효한 SMS 코드가 있어도 공개 전화번호 API로 TOTP를 우회할 수 없다", async () => {
+	it("유효한 SMS 코드가 있어도 공개 전화번호 API로 세션을 발급할 수 없다", async () => {
 		const { phone, sms, browser } = authFixture();
 		await phone.requestCode(IDENTITY);
 		const code = sms.at(-1)?.code ?? "";

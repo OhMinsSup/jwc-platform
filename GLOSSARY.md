@@ -11,7 +11,7 @@
 - **Submission (응답)**: 신청자가 제출한 답변(`Answers`)과 납입 여부(`paid`). 원본은 `SubmissionStore`(기본 Google Sheets)이며 D1(`submission_keys`)에는 유니크 식별 해시, revision, 쓰기 임대 락(`writeLockUntil`)만 둔다.
 - **Response Sheet (응답 시트)**: 폼별 응답이 저장되는 `(spreadsheetId, sheetName)` 위치. `spreadsheetId === null`이면 기본 스프레드시트를 뜻한다. 위치 해석·중복 검사·준비·변경은 `features/forms/server/response-sheet.ts`가 맡는다.
 - **Payment Due / Payment Summary (회비·납입 현황)**: 폼 정의의 회비 규칙에서 파생되는 응답별 금액·그룹(`paymentDueOf`)과 전체/미납 집계(`summarizePayment`). `features/submissions/domain/payment.ts`가 맡는다.
-- **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + SMS 인증 + TOTP 2단계 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
+- **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + 이메일/비밀번호 + SMS 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
 
 ## 아키텍처 용어 (`codebase-design`)
 

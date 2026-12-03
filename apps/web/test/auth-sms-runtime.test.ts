@@ -108,7 +108,6 @@ describe("관리자 인증 환경 설정", () => {
 						email: AUTH_EMAIL,
 						phoneNumber: AUTH_PHONE,
 						phoneNumberVerified: true,
-						twoFactorEnabled: true,
 					},
 					registration,
 				}).kind,

@@ -10,12 +10,10 @@ import {
 import {
 	AUTH_EMAIL,
 	AUTH_PHONE,
-	enrolledAdmin,
-	jsonOf,
 	sessionOf,
 	signIn,
+	verifiedAdmin,
 } from "./auth-fixture";
-import { totp } from "./totp";
 
 const NEW_PASSWORD = "new-test-only-strong-password-2026";
 
@@ -28,8 +26,8 @@ describe("관리자 인증 복구", () => {
 		vi.useRealTimers();
 	});
 
-	it("비밀번호 재설정은 세션을 폐기하고 TOTP를 유지하며 인증번호를 다시 쓸 수 없다", async () => {
-		const { browser, sms, phone, setup } = await enrolledAdmin();
+	it("비밀번호 재설정은 세션을 폐기하고 인증번호를 다시 쓸 수 없으며 새 비밀번호로 로그인된다", async () => {
+		const { browser, sms, phone } = await verifiedAdmin();
 		await phone.requestReset({ email: AUTH_EMAIL, phoneNumber: AUTH_PHONE });
 		const code = sms.at(-1)?.code;
 		if (!code) {
@@ -51,24 +49,10 @@ describe("관리자 인증 복구", () => {
 				password: NEW_PASSWORD,
 			}),
 		).rejects.toThrow("인증할 수 없습니다");
-		await expect(
-			jsonOf(await signIn(browser, NEW_PASSWORD)),
-		).resolves.toMatchObject({ twoFactorRedirect: true });
-		const verified = await browser.request("two-factor/verify-totp", {
-			code: totp(setup.totpURI),
+		const login = await signIn(browser, NEW_PASSWORD);
+		expect(login.ok).toBe(true);
+		await expect(sessionOf(browser)).resolves.toMatchObject({
+			user: { email: AUTH_EMAIL, phoneNumberVerified: true },
 		});
-		expect(verified.ok).toBe(true);
-	});
-
-	it("만료된 2단계 인증 요청에는 올바른 TOTP도 사용할 수 없다", async () => {
-		const { browser, setup } = await enrolledAdmin();
-		await browser.request("sign-out", {});
-		await signIn(browser);
-		vi.advanceTimersByTime(11 * 60_000);
-		const expired = await browser.request("two-factor/verify-totp", {
-			code: totp(setup.totpURI),
-		});
-		expect(expired.ok).toBe(false);
-		await expect(sessionOf(browser)).resolves.toBeNull();
 	});
 });

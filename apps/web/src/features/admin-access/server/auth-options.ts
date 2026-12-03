@@ -1,14 +1,8 @@
 import type { BetterAuthOptions } from "better-auth";
-import {
-	APIError,
-	createAuthMiddleware,
-	getSessionFromCtx,
-} from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { phoneNumber } from "better-auth/plugins/phone-number";
-import { twoFactor } from "better-auth/plugins/two-factor";
 
 import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
-import { hasVerifiedAdminPhone } from "../domain/admin-auth-state";
 import type { AdminRegistration } from "../domain/admin-directory";
 import { AdminPhoneSchema } from "../domain/admin-phone";
 import { approvedSignupFor, isApprovedPhoneAction } from "./approved-signup";
@@ -44,18 +38,6 @@ function databaseHooks(config: AuthConfig) {
 					});
 				},
 			},
-			update: {
-				after: async (updatedUser, context) => {
-					if (
-						"twoFactorEnabled" in updatedUser &&
-						updatedUser.twoFactorEnabled === true
-					) {
-						await context?.context.internalAdapter.deleteUserSessions(
-							updatedUser.id,
-						);
-					}
-				},
-			},
 		},
 	} satisfies NonNullable<BetterAuthOptions["databaseHooks"]>;
 }
@@ -71,32 +53,10 @@ function guardPhoneEndpoint(path: string | undefined) {
 	}
 }
 
-function authGuard(config: AuthConfig) {
-	return createAuthMiddleware(async (ctx) => {
+function authGuard() {
+	return createAuthMiddleware((ctx) => {
 		guardPhoneEndpoint(ctx.path);
-		if (ctx.path === "/two-factor/disable") {
-			throw new APIError("FORBIDDEN", {
-				message: "관리자 2단계 인증은 해제할 수 없습니다",
-			});
-		}
-		if (!ctx.path?.startsWith("/two-factor/")) {
-			return;
-		}
-		const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
-		const registration = session
-			? config.registrationFor(session.user.email)
-			: null;
-		if (
-			session &&
-			!(
-				registration &&
-				hasVerifiedAdminPhone(session.user, registration.phoneNumber)
-			)
-		) {
-			throw new APIError("FORBIDDEN", {
-				message: "휴대전화 인증이 필요합니다",
-			});
-		}
+		return Promise.resolve();
 	});
 }
 
@@ -128,13 +88,9 @@ export function adminAuthOptions(config: AuthConfig) {
 			cookieCache: { enabled: false },
 		},
 		logger: { disabled: true },
-		hooks: { before: authGuard(config) },
+		hooks: { before: authGuard() },
 		databaseHooks: databaseHooks(config),
 		plugins: [
-			twoFactor({
-				issuer: "JWC 신청서",
-				totpOptions: { digits: ADMIN_AUTH_POLICY.totp.codeLength },
-			}),
 			phoneNumber({
 				expiresIn: ADMIN_AUTH_POLICY.sms.expiresInSeconds,
 				otpLength: ADMIN_AUTH_POLICY.sms.codeLength,

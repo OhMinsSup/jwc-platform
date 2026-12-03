@@ -86,19 +86,6 @@ const PAGE_TEMPLATES: PageTemplate[] = [
 		interaction: "text",
 	},
 	{
-		name: "setup-two-factor",
-		path: "/admin/setup-two-factor",
-		heading: "2단계 인증 등록",
-		account: "setup",
-		interaction: "text",
-	},
-	{
-		name: "two-factor",
-		path: "/admin/two-factor",
-		heading: "2단계 인증",
-		interaction: "recovery",
-	},
-	{
 		name: "forgot-password",
 		path: "/admin/forgot-password",
 		heading: "비밀번호 재설정",

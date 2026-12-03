@@ -16,9 +16,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminConsoleRouteRouteImport } from './routes/admin/_console/route'
 import { Route as AdminForgotPasswordRouteImport } from './routes/admin/forgot-password'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
-import { Route as AdminSetupTwoFactorRouteImport } from './routes/admin/setup-two-factor'
 import { Route as AdminSignupRouteImport } from './routes/admin/signup'
-import { Route as AdminTwoFactorRouteImport } from './routes/admin/two-factor'
 import { Route as AdminVerifyPhoneRouteImport } from './routes/admin/verify-phone'
 import { Route as RIdRouteImport } from './routes/r/$id'
 import { Route as AdminConsoleIndexRouteImport } from './routes/admin/_console/index'
@@ -67,19 +65,9 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSetupTwoFactorRoute = AdminSetupTwoFactorRouteImport.update({
-  id: '/admin/setup-two-factor',
-  path: '/admin/setup-two-factor',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminSignupRoute = AdminSignupRouteImport.update({
   id: '/admin/signup',
   path: '/admin/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminTwoFactorRoute = AdminTwoFactorRouteImport.update({
-  id: '/admin/two-factor',
-  path: '/admin/two-factor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminVerifyPhoneRoute = AdminVerifyPhoneRouteImport.update({
@@ -156,9 +144,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminConsoleRouteRouteWithChildren
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
-  '/admin/setup-two-factor': typeof AdminSetupTwoFactorRoute
   '/admin/signup': typeof AdminSignupRoute
-  '/admin/two-factor': typeof AdminTwoFactorRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
   '/r/$id': typeof RIdRoute
   '/admin/admins': typeof AdminConsoleAdminsRoute
@@ -179,9 +165,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
-  '/admin/setup-two-factor': typeof AdminSetupTwoFactorRoute
   '/admin/signup': typeof AdminSignupRoute
-  '/admin/two-factor': typeof AdminTwoFactorRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
   '/r/$id': typeof RIdRoute
   '/admin/admins': typeof AdminConsoleAdminsRoute
@@ -203,9 +187,7 @@ export interface FileRoutesById {
   '/admin/_console': typeof AdminConsoleRouteRouteWithChildren
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
-  '/admin/setup-two-factor': typeof AdminSetupTwoFactorRoute
   '/admin/signup': typeof AdminSignupRoute
-  '/admin/two-factor': typeof AdminTwoFactorRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
   '/r/$id': typeof RIdRoute
   '/admin/_console/admins': typeof AdminConsoleAdminsRoute
@@ -229,9 +211,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/forgot-password'
     | '/admin/login'
-    | '/admin/setup-two-factor'
     | '/admin/signup'
-    | '/admin/two-factor'
     | '/admin/verify-phone'
     | '/r/$id'
     | '/admin/admins'
@@ -252,9 +232,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin/forgot-password'
     | '/admin/login'
-    | '/admin/setup-two-factor'
     | '/admin/signup'
-    | '/admin/two-factor'
     | '/admin/verify-phone'
     | '/r/$id'
     | '/admin/admins'
@@ -275,9 +253,7 @@ export interface FileRouteTypes {
     | '/admin/_console'
     | '/admin/forgot-password'
     | '/admin/login'
-    | '/admin/setup-two-factor'
     | '/admin/signup'
-    | '/admin/two-factor'
     | '/admin/verify-phone'
     | '/r/$id'
     | '/admin/_console/admins'
@@ -300,9 +276,7 @@ export interface RootRouteChildren {
   AdminConsoleRouteRoute: typeof AdminConsoleRouteRouteWithChildren
   AdminForgotPasswordRoute: typeof AdminForgotPasswordRoute
   AdminLoginRoute: typeof AdminLoginRoute
-  AdminSetupTwoFactorRoute: typeof AdminSetupTwoFactorRoute
   AdminSignupRoute: typeof AdminSignupRoute
-  AdminTwoFactorRoute: typeof AdminTwoFactorRoute
   AdminVerifyPhoneRoute: typeof AdminVerifyPhoneRoute
   RIdRoute: typeof RIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -361,25 +335,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/setup-two-factor': {
-      id: '/admin/setup-two-factor'
-      path: '/admin/setup-two-factor'
-      fullPath: '/admin/setup-two-factor'
-      preLoaderRoute: typeof AdminSetupTwoFactorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/signup': {
       id: '/admin/signup'
       path: '/admin/signup'
       fullPath: '/admin/signup'
       preLoaderRoute: typeof AdminSignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/two-factor': {
-      id: '/admin/two-factor'
-      path: '/admin/two-factor'
-      fullPath: '/admin/two-factor'
-      preLoaderRoute: typeof AdminTwoFactorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/verify-phone': {
@@ -514,9 +474,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminConsoleRouteRoute: AdminConsoleRouteRouteWithChildren,
   AdminForgotPasswordRoute: AdminForgotPasswordRoute,
   AdminLoginRoute: AdminLoginRoute,
-  AdminSetupTwoFactorRoute: AdminSetupTwoFactorRoute,
   AdminSignupRoute: AdminSignupRoute,
-  AdminTwoFactorRoute: AdminTwoFactorRoute,
   AdminVerifyPhoneRoute: AdminVerifyPhoneRoute,
   RIdRoute: RIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

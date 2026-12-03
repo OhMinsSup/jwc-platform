@@ -32,16 +32,12 @@ function LoginPage() {
 			fields={LOGIN_FIELDS}
 			footer={<LoginLinks />}
 			onSubmit={async ({ email = "", password = "" }) => {
-				const { data, error } = await authClient.signIn.email({
+				const { error } = await authClient.signIn.email({
 					email,
 					password,
 				});
 				if (error) {
 					return "로그인하지 못했습니다. 입력값을 확인하거나 잠시 후 다시 시도해주세요";
-				}
-				if ("twoFactorRedirect" in data && data.twoFactorRedirect === true) {
-					await navigate({ to: "/admin/two-factor" });
-					return null;
 				}
 				const decision = await getAdminAccessFn();
 				if (decision.kind === "blocked") {

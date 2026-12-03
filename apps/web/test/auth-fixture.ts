@@ -1,6 +1,5 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { z } from "zod";
 
 import { parseAdminDirectory } from "../src/features/admin-access/domain/admin-directory";
 import { normalizeEmail } from "../src/features/admin-access/domain/admin-signup";
@@ -8,7 +7,6 @@ import { createAdminSignup } from "../src/features/admin-access/server/admin-sig
 import { adminAuthOptions } from "../src/features/admin-access/server/auth-options";
 import { phoneOperations } from "../src/features/admin-access/server/phone-operations";
 import { signupStore } from "./signup-store";
-import { totp } from "./totp";
 
 const AUTH_SITE = "https://forms.example.org";
 export const AUTH_EMAIL = "admin@example.org";
@@ -26,7 +24,6 @@ export function authFixture(bootstrapEnabled = true) {
 		session: [],
 		account: [],
 		verification: [],
-		twoFactor: [],
 	};
 	const directory = parseAdminDirectory({
 		emails: `${AUTH_EMAIL},${SECOND_ADMIN.email}`,
@@ -130,11 +127,6 @@ export async function registerAdmin(fixture: ReturnType<typeof authFixture>) {
 	);
 }
 
-export async function jsonOf(response: Response) {
-	const value: unknown = await response.json();
-	return z.looseObject({}).parse(value);
-}
-
 export function signIn(
 	browser: ReturnType<typeof authBrowser>,
 	password = AUTH_PASSWORD,
@@ -154,25 +146,4 @@ export async function verifiedAdmin() {
 	await registerAdmin(fixture);
 	await signIn(fixture.browser);
 	return fixture;
-}
-
-export async function startEnrollment(browser: ReturnType<typeof authBrowser>) {
-	const response = await browser.request("two-factor/enable", {
-		password: AUTH_PASSWORD,
-	});
-	return z
-		.object({ totpURI: z.string(), backupCodes: z.array(z.string()).min(1) })
-		.parse(await jsonOf(response));
-}
-
-export async function enrolledAdmin() {
-	const fixture = await verifiedAdmin();
-	const setup = await startEnrollment(fixture.browser);
-	const response = await fixture.browser.request("two-factor/verify-totp", {
-		code: totp(setup.totpURI),
-	});
-	if (!response.ok) {
-		throw new Error("테스트 관리자 TOTP 등록 실패");
-	}
-	return { ...fixture, setup };
 }

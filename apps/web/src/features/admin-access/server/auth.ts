@@ -1,4 +1,4 @@
-import { account, session, twoFactor, user, verification } from "@schema";
+import { account, session, user, verification } from "@schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
@@ -42,7 +42,7 @@ function createAuth() {
 		...options,
 		database: drizzleAdapter(db, {
 			provider: "sqlite",
-			schema: { user, session, account, verification, twoFactor },
+			schema: { user, session, account, verification },
 			transaction: false,
 		}),
 		plugins: [...options.plugins, tanstackStartCookies()],

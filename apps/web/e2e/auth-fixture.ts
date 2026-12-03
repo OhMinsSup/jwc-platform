@@ -25,13 +25,13 @@ export async function adminSeedSql(now: number): Promise<string> {
 	].join("\n");
 }
 
-/** 휴대전화 인증·2단계 인증을 마친 관리자 세션 (콘솔 화면 동작 검사용). 세션 토큰은 E2E 전용 값 */
+/** 휴대전화 인증을 마친 관리자 세션 (콘솔 화면 동작 검사용). 세션 토큰은 E2E 전용 값 */
 const READY_SESSION_TOKEN = "e2e-only-ready-admin-session";
 const SESSION_LIFETIME_MS = 86_400_000;
 
 export function readyAdminSessionSql(now: number): string {
 	return [
-		`UPDATE user SET phone_number = '${E2E_ADMIN.phoneNumber}', phone_number_verified = 1, two_factor_enabled = 1 WHERE id = '${E2E_ADMIN.id}';`,
+		`UPDATE user SET phone_number = '${E2E_ADMIN.phoneNumber}', phone_number_verified = 1 WHERE id = '${E2E_ADMIN.id}';`,
 		`INSERT INTO session (id, token, user_id, expires_at, created_at, updated_at) VALUES ('e2e-ready-session', '${READY_SESSION_TOKEN}', '${E2E_ADMIN.id}', ${now + SESSION_LIFETIME_MS}, ${now}, ${now});`,
 	].join("\n");
 }

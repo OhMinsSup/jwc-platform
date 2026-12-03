@@ -10,14 +10,12 @@ export interface AdminIdentity {
 interface AuthUser extends AdminIdentity {
 	phoneNumber?: string | null;
 	phoneNumberVerified?: boolean | null;
-	twoFactorEnabled?: boolean | null;
 }
 
 export type AdminAccessDecision =
 	| { kind: "signed_out" }
 	| { kind: "blocked" }
 	| { kind: "verify_phone" }
-	| { kind: "setup_two_factor" }
 	| { kind: "ready"; admin: AdminIdentity };
 
 export function decideAdminAccess(facts: {
@@ -34,16 +32,13 @@ export function decideAdminAccess(facts: {
 	if (!hasVerifiedAdminPhone(user, registration.phoneNumber)) {
 		return { kind: "verify_phone" };
 	}
-	if (user.twoFactorEnabled !== true) {
-		return { kind: "setup_two_factor" };
-	}
 	return {
 		kind: "ready",
 		admin: { id: user.id, email: user.email, name: user.name },
 	};
 }
 
-export function hasVerifiedAdminPhone(
+function hasVerifiedAdminPhone(
 	user: unknown,
 	expectedPhone: string | null,
 ): boolean {

@@ -9,7 +9,6 @@ const USER = {
 	email: REGISTRATION.email,
 	phoneNumber: REGISTRATION.phoneNumber,
 	phoneNumberVerified: true,
-	twoFactorEnabled: true,
 };
 
 describe(decideAdminAccess, () => {
@@ -43,15 +42,6 @@ describe(decideAdminAccess, () => {
 		{ user: USER, registration: { ...REGISTRATION, phoneNumber: null } },
 	])("미인증·번호 변경·번호 누락은 SMS 확인이 필요하다", (facts) => {
 		expect(decideAdminAccess(facts)).toStrictEqual({ kind: "verify_phone" });
-	});
-
-	it("SMS 확인 후에도 TOTP를 등록해야 관리자다", () => {
-		expect(
-			decideAdminAccess({
-				user: { ...USER, twoFactorEnabled: false },
-				registration: REGISTRATION,
-			}),
-		).toStrictEqual({ kind: "setup_two_factor" });
 	});
 
 	it("준비된 관리자는 화면에 필요한 식별 정보만 반환한다", () => {

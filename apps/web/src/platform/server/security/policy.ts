@@ -17,7 +17,6 @@ export const RATE_LIMITS = {
 	submit: { max: 10, windowMs: 10 * MINUTE_MS },
 	submission_view: { max: 60, windowMs: 10 * MINUTE_MS },
 	admin_auth: { max: 10, windowMs: 10 * MINUTE_MS },
-	admin_two_factor: { max: 10, windowMs: 10 * MINUTE_MS },
 	admin_sms: { max: 3, windowMs: 10 * MINUTE_MS },
 	admin_sms_verify: { max: 10, windowMs: 10 * MINUTE_MS },
 } as const;
@@ -32,18 +31,6 @@ const MAX_BODY_BYTES = 1_048_576;
  * (Better Auth의 공개 가입 엔드포인트는 막고, 로그인은 속도 제한).
  */
 const AUTH_RULES: RequestPolicy<RateLimitRule>["rules"] = [
-	{
-		prefix: "/api/auth/two-factor/disable",
-		action: {
-			kind: "reject",
-			status: 403,
-			message: "관리자 2단계 인증은 해제할 수 없습니다",
-		},
-	},
-	{
-		prefix: "/api/auth/two-factor/",
-		action: { kind: "rate_limit", rule: "admin_two_factor" },
-	},
 	{
 		prefix: "/api/auth/phone-number/",
 		action: {

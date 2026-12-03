@@ -1,15 +1,10 @@
 import { parseArgs } from "node:util";
 
-import {
-	generateRandomString,
-	hashPassword,
-	symmetricEncrypt,
-} from "better-auth/crypto";
+import { generateRandomString, hashPassword } from "better-auth/crypto";
 
 import { ADMIN_AUTH_POLICY } from "../src/features/admin-access/domain/admin-auth-policy";
 import { parseAdminDirectory } from "../src/features/admin-access/domain/admin-directory";
 import { normalizeEmail } from "../src/features/admin-access/domain/admin-signup";
-import { deriveDevTotpSecret } from "./dev-admin-totp";
 
 /**
  * 로컬 개발용 관리자 seed (순수 판단 + 자격 증명 준비).
@@ -19,18 +14,11 @@ import { deriveDevTotpSecret } from "./dev-admin-totp";
 const DEV_ADMIN = {
 	id: "dev-admin",
 	accountId: "dev-admin-account",
-	twoFactorId: "dev-admin-two-factor",
 	name: "로컬 개발 관리자",
-	issuer: "JWC 신청서",
 } as const;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const BACKUP_CODE = { amount: 10, length: 10, split: 5 } as const;
 const GENERATED_PASSWORD_LENGTH = 24;
-const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE32_BITS = 5;
-const BYTE_BITS = 8;
-
 const END_OF_OPTIONS = "--";
 
 /**
@@ -105,74 +93,23 @@ function assertPasswordPolicy(password: string): void {
 	}
 }
 
-/** RFC 4648 base32 (패딩 없음). 인증 앱 설정 키 표시용 */
-export function base32Encode(bytes: Uint8Array): string {
-	let bits = "";
-	for (const byte of bytes) {
-		bits += byte.toString(2).padStart(BYTE_BITS, "0");
-	}
-	let output = "";
-	for (let index = 0; index < bits.length; index += BASE32_BITS) {
-		const chunk = bits
-			.slice(index, index + BASE32_BITS)
-			.padEnd(BASE32_BITS, "0");
-		output += BASE32_ALPHABET[Number.parseInt(chunk, 2)];
-	}
-	return output;
-}
-
 export interface DevAdminCredentials {
 	password: string;
-	setupKey: string;
-	totpUri: string;
-	backupCodes: string[];
 	stored: {
 		passwordHash: string;
-		encryptedSecret: string;
-		encryptedBackupCodes: string;
 	};
 }
 
-function generateBackupCodes(): string[] {
-	return Array.from({ length: BACKUP_CODE.amount }, () => {
-		const code = generateRandomString(BACKUP_CODE.length, "a-z", "0-9", "A-Z");
-		return `${code.slice(0, BACKUP_CODE.split)}-${code.slice(BACKUP_CODE.split)}`;
-	});
-}
-
-/**
- * Better Auth two-factor 플러그인과 같은 형식으로 만든다:
- * TOTP 비밀값 원문 문자열과 복구 코드 JSON을 BETTER_AUTH_SECRET으로 symmetricEncrypt.
- * TOTP 비밀값은 파생값이라 다시 seed해도 같고, `db:admin-code`가 같은 키로 코드를 계산한다.
- */
 export async function createDevAdminCredentials(input: {
-	email: string;
-	authSecret: string;
 	password: string | undefined;
 }): Promise<DevAdminCredentials> {
 	const password =
 		input.password ?? generateRandomString(GENERATED_PASSWORD_LENGTH);
 	assertPasswordPolicy(password);
-	const secret = deriveDevTotpSecret(input.authSecret, input.email);
-	const setupKey = base32Encode(new TextEncoder().encode(secret));
-	const backupCodes = generateBackupCodes();
-	const label = encodeURIComponent(`${DEV_ADMIN.issuer}:${input.email}`);
-	const totpUri = `otpauth://totp/${label}?secret=${setupKey}&issuer=${encodeURIComponent(DEV_ADMIN.issuer)}&digits=${ADMIN_AUTH_POLICY.totp.codeLength}&period=30`;
 	return {
 		password,
-		setupKey,
-		totpUri,
-		backupCodes,
 		stored: {
 			passwordHash: await hashPassword(password),
-			encryptedSecret: await symmetricEncrypt({
-				key: input.authSecret,
-				data: secret,
-			}),
-			encryptedBackupCodes: await symmetricEncrypt({
-				key: input.authSecret,
-				data: JSON.stringify(backupCodes),
-			}),
 		},
 	};
 }
@@ -181,8 +118,8 @@ export async function createDevAdminCredentials(input: {
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /**
- * 같은 이메일/고정 id의 계정을 지우고(세션·2FA·계정은 FK cascade + 명시 삭제)
- * 휴대전화 인증과 TOTP 등록을 마친 상태로 다시 넣는다. 다른 데이터는 건드리지 않는다.
+ * 같은 이메일/고정 id의 계정을 지우고 휴대전화 인증을 마친 상태로 다시 넣는다.
+ * 다른 데이터는 건드리지 않는다.
  */
 export function devAdminSeedSql(input: {
 	email: string;
@@ -195,11 +132,9 @@ export function devAdminSeedSql(input: {
 	const owners = `SELECT id FROM user WHERE email = ${sqlText(email)} OR id = ${userId}`;
 	return [
 		`DELETE FROM session WHERE user_id IN (${owners});`,
-		`DELETE FROM two_factor WHERE user_id IN (${owners});`,
 		`DELETE FROM account WHERE user_id IN (${owners});`,
 		`DELETE FROM user WHERE id IN (${owners});`,
-		`INSERT INTO user (id, name, email, email_verified, phone_number, phone_number_verified, two_factor_enabled, bootstrap_admin, created_at, updated_at) VALUES (${userId}, ${sqlText(DEV_ADMIN.name)}, ${sqlText(email)}, 1, ${sqlText(phoneNumber)}, 1, 1, 0, ${now}, ${now});`,
+		`INSERT INTO user (id, name, email, email_verified, phone_number, phone_number_verified, bootstrap_admin, created_at, updated_at) VALUES (${userId}, ${sqlText(DEV_ADMIN.name)}, ${sqlText(email)}, 1, ${sqlText(phoneNumber)}, 1, 0, ${now}, ${now});`,
 		`INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES (${sqlText(DEV_ADMIN.accountId)}, ${userId}, 'credential', ${userId}, ${sqlText(stored.passwordHash)}, ${now}, ${now});`,
-		`INSERT INTO two_factor (id, user_id, secret, backup_codes, verified, failed_verification_count) VALUES (${sqlText(DEV_ADMIN.twoFactorId)}, ${userId}, ${sqlText(stored.encryptedSecret)}, ${sqlText(stored.encryptedBackupCodes)}, 1, 0);`,
 	].join("\n");
 }

@@ -5,7 +5,6 @@ export const ADMIN_AUTH_DESTINATIONS = {
 	signed_out: "/admin/login",
 	blocked: "/admin/login",
 	verify_phone: "/admin/verify-phone",
-	setup_two_factor: "/admin/setup-two-factor",
 	ready: "/admin",
 } as const satisfies Record<AdminAccessDecision["kind"], string>;
 
@@ -21,13 +20,6 @@ export const ADMIN_SMS_CODE_FIELD = {
 	label: "문자 인증번호",
 	pattern: `[0-9]{${ADMIN_AUTH_POLICY.sms.codeLength}}`,
 	maxLength: ADMIN_AUTH_POLICY.sms.codeLength,
-} as const;
-
-export const ADMIN_TOTP_CODE_FIELD = {
-	...CODE_FIELD,
-	label: "인증 코드",
-	pattern: `[0-9]{${ADMIN_AUTH_POLICY.totp.codeLength}}`,
-	maxLength: ADMIN_AUTH_POLICY.totp.codeLength,
 } as const;
 
 const SECONDS_PER_MINUTE = 60;
