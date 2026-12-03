@@ -1,0 +1,10 @@
+{
+	"//": "로컬 CLI 스크립트(tsx)는 Node에서 돈다. 앱(Workers) 타입과 섞지 않도록 따로 검사한다",
+	"extends": "../../../tooling/typescript/base.json",
+	"compilerOptions": {
+		"target": "ES2023",
+		"lib": ["ES2023", "DOM"],
+		"types": ["node"]
+	},
+	"include": ["./**/*.ts"]
+}

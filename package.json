@@ -45,7 +45,7 @@
 		"oxlint": "catalog:",
 		"sfw": "2.0.6",
 		"syncpack": "catalog:",
-		"turbo": "^2.11.10",
+		"turbo": "^2.11.13",
 		"typescript": "catalog:",
 		"ultracite": "catalog:",
 		"vite-plus": "catalog:",

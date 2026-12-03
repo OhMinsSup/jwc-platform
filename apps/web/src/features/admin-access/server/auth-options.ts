@@ -27,13 +27,11 @@ function databaseHooks(config: AuthConfig) {
 				before: (newUser) => {
 					const approval = approvedSignupFor(newUser.email);
 					const registration = config.registrationFor(newUser.email);
-					if (
-						!(
-							registration &&
-							approval &&
-							registration.phoneNumber === approval.phoneNumber
-						)
-					) {
+					if (!(
+						registration &&
+						approval &&
+						registration.phoneNumber === approval.phoneNumber
+					)) {
 						throw new APIError("FORBIDDEN", { message: "가입할 수 없습니다" });
 					}
 					return Promise.resolve({
