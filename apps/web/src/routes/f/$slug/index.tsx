@@ -39,7 +39,7 @@ export const Route = createFileRoute("/f/$slug/")({
 			description: loaderData?.definition.description,
 		});
 		// 접수 중인 폼만 검색에 노출한다. 마감·접수 전 폼은 root의 noindex를 따른다 (ADR-0023)
-		if (!loaderData || loaderData.status !== "open") {
+		if (!loaderData?.accepting) {
 			return { meta };
 		}
 		const origin = siteOriginFrom(matches);
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/f/$slug/")({
 });
 
 function FormPage() {
-	const { slug, status, definition } = Route.useLoaderData();
+	const { slug, accepting, definition } = Route.useLoaderData();
 	const { step } = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const current = stepFromSearch(definition, step);
@@ -77,7 +77,7 @@ function FormPage() {
 		});
 	}, [slug, label, definition.pages.length]);
 
-	if (status !== "open") {
+	if (!accepting) {
 		return (
 			<CenteredMessage
 				description="접수 기간이 아니거나 마감되었습니다."

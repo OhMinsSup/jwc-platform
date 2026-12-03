@@ -6,6 +6,7 @@ import {
 	useDeferredValue,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import type { RefObject } from "react";
@@ -103,6 +104,40 @@ interface CommandDeps {
 	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
 }
 
+/** 중복 실행 방지 + 네트워크 예외 시 busy 고착 방지 */
+function useBusyRunner() {
+	const [busy, setBusy] = useState(false);
+	const [notice, setNotice] = useState<string | null>(null);
+	const inFlightRef = useRef(false);
+
+	const run = useCallback(
+		async (
+			action: () => Promise<CommandOutcome>,
+			fallbackMessage: string,
+		): Promise<boolean> => {
+			if (inFlightRef.current) {
+				return false;
+			}
+			inFlightRef.current = true;
+			setBusy(true);
+			let ok = false;
+			try {
+				const { ok: succeeded, message } = await action();
+				setNotice(message);
+				ok = succeeded;
+			} catch {
+				setNotice(fallbackMessage);
+			}
+			inFlightRef.current = false;
+			setBusy(false);
+			return ok;
+		},
+		[],
+	);
+
+	return { busy, notice, setNotice, run };
+}
+
 /** 저장/발행 명령. 서버 호출 자체는 라우트가 주입한다 (부수효과는 경계에) */
 export function useEditorCommands({
 	getDefinition,
@@ -112,20 +147,19 @@ export function useEditorCommands({
 	onPublish,
 	onInvalid,
 }: CommandDeps) {
-	const [busy, setBusy] = useState(false);
-	const [notice, setNotice] = useState<string | null>(null);
+	const { busy, notice, setNotice, run } = useBusyRunner();
 
 	const save = useCallback(async (): Promise<boolean> => {
 		const snapshot = getDefinition();
-		setBusy(true);
-		const result = await onSave(snapshot);
-		setBusy(false);
-		setNotice(result.message);
-		if (result.ok) {
+		const ok = await run(
+			() => onSave(snapshot),
+			"저장하지 못했습니다. 잠시 후 다시 시도해주세요.",
+		);
+		if (ok) {
 			markSaved(snapshot);
 		}
-		return result.ok;
-	}, [getDefinition, markSaved, onSave]);
+		return ok;
+	}, [getDefinition, markSaved, onSave, run]);
 
 	const ensureSaved = useCallback(
 		async () => (isDirty() ? await save() : true),
@@ -144,11 +178,8 @@ export function useEditorCommands({
 		if (!(await ensureSaved())) {
 			return;
 		}
-		setBusy(true);
-		const result = await onPublish();
-		setBusy(false);
-		setNotice(result.message);
-	}, [getDefinition, ensureSaved, onPublish, onInvalid]);
+		await run(onPublish, "발행하지 못했습니다. 잠시 후 다시 시도해주세요.");
+	}, [getDefinition, ensureSaved, onPublish, onInvalid, run, setNotice]);
 
 	return { busy, notice, save, ensureSaved, publish };
 }

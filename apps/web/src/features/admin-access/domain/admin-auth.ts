@@ -1,5 +1,5 @@
-import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
-import type { AdminAccessDecision } from "../domain/admin-auth-state";
+import { ADMIN_AUTH_POLICY } from "./admin-auth-policy";
+import type { AdminAccessDecision } from "./admin-auth-state";
 
 export const ADMIN_AUTH_DESTINATIONS = {
 	signed_out: "/admin/login",

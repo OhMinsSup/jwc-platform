@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { ADMIN_AUTH_DESTINATIONS } from "../../../features/admin-access/domain/admin-auth";
 import { getAdminAccessFn } from "../../../features/admin-access/functions";
-import { ADMIN_AUTH_DESTINATIONS } from "../../../features/admin-access/model/admin-auth";
 import { adminAccessCache } from "../../../features/admin-access/ui/admin-access-cache";
 import { identifyAdmin } from "../../../platform/analytics/client";
 import { AdminShell } from "../../../platform/ui/admin-shell";

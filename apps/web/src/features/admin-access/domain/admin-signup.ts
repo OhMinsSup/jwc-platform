@@ -1,4 +1,4 @@
-import type { InviteStatus } from "../model/admin-access";
+import type { InviteStatus } from "./admin-access";
 
 /**
  * 관리자 가입 경로 판단 (순수 함수). I/O 없이 사실(facts)만 받아 경로를 돌려준다.

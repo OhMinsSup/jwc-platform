@@ -11,7 +11,7 @@ import { Label } from "@jwc/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@jwc/ui/components/radio-group";
 import { useId, useMemo } from "react";
 
-import { anchorChoices, PAYMENT_TYPES } from "../../model/derive";
+import { anchorChoices } from "../../model/derive";
 import { useEditorActions, useEditorIndex } from "../editor-context";
 import { AnchorSelect } from "./shared";
 
@@ -144,7 +144,7 @@ function ByOptionAmount({
 }) {
 	const index = useEditorIndex();
 	const choices = useMemo(
-		() => anchorChoices(definition, index, PAYMENT_TYPES),
+		() => anchorChoices(definition, index, "payment"),
 		[definition, index],
 	);
 	return (

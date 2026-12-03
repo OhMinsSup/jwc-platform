@@ -7,7 +7,7 @@ import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { NotFoundError } from "../../../platform/server/errors/not-found-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import {
 	defaultSpreadsheetId,
@@ -21,17 +21,16 @@ import {
 	createForm,
 	FORM_TEMPLATES,
 	publishDraft,
+	requireForm,
 	saveDraft,
 	setFormStatus,
 } from "../server/admin-forms";
 import {
-	findFormById,
+	findFormSummaryById,
 	findVersion,
 	listForms,
 } from "../server/forms-repository";
-import type { FormRow } from "../server/forms-repository";
-import { responseSheetOf } from "../server/response-store";
-import { changeSheetLocation } from "../server/sheet-settings";
+import { changeSheetLocation, responseSheetOf } from "../server/response-sheet";
 
 /**
  * 폼 관리(관리자) 서버 함수 경계. 바꾸는 작업은 audited로 감사 기록을 함께 남긴다.
@@ -41,20 +40,8 @@ const TEMPLATE = z.enum(keysOf(FORM_TEMPLATES));
 const MAX_DRAFT_JSON = 500_000;
 
 /** 초안은 검증 실패 상태일 수 있으므로 제목만 방어적으로 꺼낸다 */
-function draftTitle(draft: unknown): string | undefined {
-	if (typeof draft !== "object" || draft === null || !("title" in draft)) {
-		return undefined;
-	}
-	const { title } = draft;
+function draftTitleText(title: unknown): string | undefined {
 	return typeof title === "string" && title.trim() !== "" ? title : undefined;
-}
-
-async function requireForm(formId: string): Promise<FormRow> {
-	const form = await findFormById(formId);
-	if (!form) {
-		throw new NotFoundError("폼을 찾을 수 없습니다");
-	}
-	return form;
 }
 
 /**
@@ -81,7 +68,7 @@ export const listFormsFn = createServerFn({ method: "GET" })
 			published: row.publishedVersionId !== null,
 			submissionCount: row.submissionCount,
 			updatedAt: row.updatedAt,
-			title: draftTitle(row.draftDefinition) ?? row.slug,
+			title: draftTitleText(row.draftTitle) ?? row.slug,
 		}));
 	});
 
@@ -114,19 +101,22 @@ export const createFormFn = createServerFn({ method: "POST" })
 		}),
 	);
 
-/** 폼 공통 레이아웃(제목/상태/탭)용 가벼운 요약 */
+/** 폼 공통 레이아웃(제목/상태/탭)용 가벼운 요약 (전체 초안 JSON을 읽지 않는다) */
 export const getFormSummaryFn = createServerFn({ method: "GET" })
 	.middleware([adminOnly])
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
 		toResult("admin.getFormSummary", async () => {
-			const form = await requireForm(data.formId);
+			const form = await findFormSummaryById(data.formId);
+			if (!form) {
+				throw domainError("not_found", "폼을 찾을 수 없습니다");
+			}
 			return {
 				id: form.id,
 				slug: form.slug,
 				status: form.status,
 				published: form.publishedVersionId !== null,
-				title: draftTitle(form.draftDefinition) ?? form.slug,
+				title: draftTitleText(form.draftTitle) ?? form.slug,
 				spreadsheetUrl: spreadsheetEditUrl(responseSheetOf(form).spreadsheetId),
 			};
 		}),

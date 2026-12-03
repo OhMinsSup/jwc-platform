@@ -4,14 +4,14 @@ import { useState } from "react";
 
 import { AuthCard } from "../../../platform/ui/auth-card";
 import type { AuthFieldDef } from "../../../platform/ui/auth-card";
+import {
+	ADMIN_SMS_CODE_FIELD,
+	ADMIN_SMS_VALIDITY_TEXT,
+} from "../domain/admin-auth";
 import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
 import type { SignupInput } from "../domain/admin-input";
 import { signUpAdminFn } from "../functions";
 import { requestAdminSmsFn } from "../functions-phone";
-import {
-	ADMIN_SMS_CODE_FIELD,
-	ADMIN_SMS_VALIDITY_TEXT,
-} from "../model/admin-auth";
 
 type SignupDraft = Omit<SignupInput, "code">;
 const SIGNUP_FIELDS: AuthFieldDef[] = [

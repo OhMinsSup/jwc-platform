@@ -12,16 +12,21 @@ export const DraftField = memo(function DraftFieldView({
 	field,
 	slug,
 	error,
+	onClearError,
 }: {
 	field: FieldDef;
 	slug: string;
 	error: string | undefined;
+	onClearError?: (fieldId: string) => void;
 }) {
 	const value = useDraftStore((state) => state.drafts[slug]?.[field.id]);
 	const setAnswer = useDraftStore((state) => state.setAnswer);
 	const onChange = useCallback(
-		(next: AnswerValue | undefined) => setAnswer(slug, field.id, next),
-		[setAnswer, slug, field.id],
+		(next: AnswerValue | undefined) => {
+			setAnswer(slug, field.id, next);
+			onClearError?.(field.id);
+		},
+		[setAnswer, slug, field.id, onClearError],
 	);
 	return (
 		<FieldView field={field} value={value} error={error} onChange={onChange} />

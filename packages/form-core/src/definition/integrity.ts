@@ -1,3 +1,5 @@
+import { ANCHOR_ALLOWED_TYPES, anchorIneligibilityReason } from "./anchors";
+import type { AnchorRole } from "./anchors";
 import { collectConditionFieldIds } from "./condition";
 import type { Condition } from "./condition";
 import type { FieldDef } from "./fields";
@@ -160,8 +162,9 @@ function requireUnconditionalField(
 	definition: DefinitionShape,
 	fieldId: string,
 	path: string[],
-	allowedTypes: FieldDef["type"][],
+	role: AnchorRole,
 ): IntegrityIssue[] {
+	const allowedTypes: readonly FieldDef["type"][] = ANCHOR_ALLOWED_TYPES[role];
 	const field = findField(definition, fieldId);
 	if (!field) {
 		return [{ path, message: `존재하지 않는 필드: ${fieldId}` }];
@@ -175,7 +178,7 @@ function requireUnconditionalField(
 		];
 	}
 	const page = definition.pages.find((p) => p.fieldIds.includes(fieldId));
-	if (!field.required || field.showIf || page?.showIf) {
+	if (anchorIneligibilityReason(field, Boolean(page?.showIf))) {
 		return [
 			{
 				path,
@@ -193,7 +196,7 @@ function checkIdentityAndContact(
 		definition,
 		definition.identity.fieldId,
 		["identity", "fieldId"],
-		["phone", "email", "short_text"],
+		"identity",
 	);
 	if (definition.contact) {
 		issues.push(
@@ -201,7 +204,7 @@ function checkIdentityAndContact(
 				definition,
 				definition.contact.phoneFieldId,
 				["contact", "phoneFieldId"],
-				["phone"],
+				"contact",
 			),
 		);
 	}
@@ -217,7 +220,7 @@ function checkPayment(definition: DefinitionShape): IntegrityIssue[] {
 		definition,
 		amount.fieldId,
 		["payment", "amount", "fieldId"],
-		["single_choice"],
+		"payment",
 	);
 	const field = findField(definition, amount.fieldId);
 	if (field?.type !== "single_choice") {

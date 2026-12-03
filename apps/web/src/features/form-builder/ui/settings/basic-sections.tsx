@@ -6,7 +6,7 @@ import { Textarea } from "@jwc/ui/components/textarea";
 import { useId, useMemo } from "react";
 
 import type { MetaPatch } from "../../model/actions";
-import { anchorChoices, IDENTITY_TYPES } from "../../model/derive";
+import { anchorChoices } from "../../model/derive";
 import {
 	useEditorActions,
 	useEditorIndex,
@@ -193,7 +193,7 @@ export function IdentitySection({
 	const index = useEditorIndex();
 	const issues = useEditorIssues();
 	const choices = useMemo(
-		() => anchorChoices(definition, index, IDENTITY_TYPES),
+		() => anchorChoices(definition, index, "identity"),
 		[definition, index],
 	);
 	return (

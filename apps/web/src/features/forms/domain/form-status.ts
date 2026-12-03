@@ -1,3 +1,12 @@
+import type { FormStatus } from "@jwc/form-core/definition/acceptance";
+
+interface FormStatusMeta {
+	badgeClass: string;
+	dotClass: string;
+	hint: string;
+	label: string;
+}
+
 /** 폼 접수 상태 (DB enum: forms.status) → 표시 이름과 색. 상태가 늘면 이 표에 한 줄 추가 */
 export const FORM_STATUS_META = {
 	draft: {
@@ -18,6 +27,4 @@ export const FORM_STATUS_META = {
 		badgeClass: "bg-warning-soft text-warning",
 		dotClass: "bg-warning",
 	},
-} as const;
-
-export type FormStatus = keyof typeof FORM_STATUS_META;
+} as const satisfies Record<FormStatus, FormStatusMeta>;

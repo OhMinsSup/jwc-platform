@@ -6,8 +6,8 @@ import { z } from "zod";
 
 import { authClient } from "../../../platform/auth-client";
 import { AuthCard } from "../../../platform/ui/auth-card";
+import { ADMIN_TOTP_CODE_FIELD } from "../domain/admin-auth";
 import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
-import { ADMIN_TOTP_CODE_FIELD } from "../model/admin-auth";
 
 const SetupSchema = z.object({
 	totpURI: z.string().startsWith("otpauth://totp/"),

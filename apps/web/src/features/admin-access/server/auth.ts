@@ -9,9 +9,9 @@ import {
 	authSmsSender,
 } from "../../../platform/server/runtime";
 import { enforceRateLimit } from "../../../platform/server/security/rate-limit";
+import { ADMIN_SMS_VALIDITY_TEXT } from "../domain/admin-auth";
 import { parseAdminDirectory } from "../domain/admin-directory";
 import { normalizeEmail } from "../domain/admin-signup";
-import { ADMIN_SMS_VALIDITY_TEXT } from "../model/admin-auth";
 import { adminAuthOptions } from "./auth-options";
 
 export function adminRegistration(email: string) {

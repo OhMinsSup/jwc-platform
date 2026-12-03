@@ -8,7 +8,6 @@ import { ERROR_CATALOG } from "./catalog";
 import type { ErrorCode, ErrorSpec } from "./catalog";
 import { causeChain } from "./cause-chain";
 import { DomainError } from "./domain-error";
-import { InvalidInputError } from "./invalid-input-error";
 
 /**
  * 어떤 오류든 카탈로그 항목 하나로 분류한다. 서버 함수 응답, 로그, 큐 재시도, 오류 추적이 모두 이 결과를 쓴다.
@@ -107,7 +106,7 @@ export function classifyError(error: unknown): ClassifiedError {
 		spec,
 		userMessage,
 		internalMessage: internalMessageOf(error),
-		...(error instanceof InvalidInputError
+		...(error instanceof DomainError && error.fieldErrors !== undefined
 			? { fieldErrors: error.fieldErrors }
 			: {}),
 	};

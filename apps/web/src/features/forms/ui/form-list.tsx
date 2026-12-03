@@ -1,4 +1,5 @@
 import { keysOf } from "@jwc/common/object";
+import type { FormStatus } from "@jwc/form-core/definition/acceptance";
 import { CopyButton } from "@jwc/ui-patterns/components/copy-button";
 import { CountFilter } from "@jwc/ui-patterns/components/count-filter";
 import { SearchInput } from "@jwc/ui-patterns/components/search-input";
@@ -7,11 +8,10 @@ import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { formatCount } from "../../../platform/format";
+import { countByStatus, matchesQuery } from "../../../platform/list-filter";
+import type { StatusFilter } from "../../../platform/list-filter";
 import { DateTimeText } from "../../../platform/ui/date-time-text";
-import { FORM_STATUS_META } from "../model/form-status";
-import type { FormStatus } from "../model/form-status";
-import { countByStatus, matchesQuery } from "../model/list-filter";
-import type { StatusFilter } from "../model/list-filter";
+import { FORM_STATUS_META } from "../domain/form-status";
 import { FormStatusBadge } from "./form-status-badge";
 
 export interface FormSummary {

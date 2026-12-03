@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { ADMIN_AUTH_DESTINATIONS } from "../../features/admin-access/domain/admin-auth";
 import { getAdminAccessFn } from "../../features/admin-access/functions";
-import { ADMIN_AUTH_DESTINATIONS } from "../../features/admin-access/model/admin-auth";
 import { TwoFactorSetup } from "../../features/admin-access/ui/two-factor-setup";
 
 export const Route = createFileRoute("/admin/setup-two-factor")({

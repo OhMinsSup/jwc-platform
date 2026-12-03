@@ -1,9 +1,9 @@
 import { SubmissionStoreError } from "@jwc/submission-store";
 
-import { NotFoundError } from "../../../platform/server/errors/not-found-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-store";
+import { responseStore } from "../../forms/server/response-sheet";
 import { findKey, isStoredKey } from "./submission-keys-repository";
 
 /** 관리자 화면에서 납입 상태 변경 → 저장소(원본)의 납입 여부를 바로 바꾼다 */
@@ -13,7 +13,7 @@ export async function markPaid(
 ): Promise<void> {
 	const key = await findKey(submissionId);
 	if (!isStoredKey(key)) {
-		throw new NotFoundError("응답을 찾을 수 없습니다");
+		throw domainError("not_found", "응답을 찾을 수 없습니다");
 	}
 	const { definition, sheet } = await publishedFormById(key.formId);
 	try {
@@ -23,7 +23,8 @@ export async function markPaid(
 			error instanceof SubmissionStoreError &&
 			error.failure === "not_found"
 		) {
-			throw new NotFoundError(
+			throw domainError(
+				"not_found",
 				"시트에서 응답 행을 찾을 수 없습니다 (행이 삭제되었을 수 있습니다)",
 				{ cause: error },
 			);

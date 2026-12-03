@@ -3,7 +3,7 @@ import { currentRequestId } from "@jwc/observability/scope";
 import { auditLog, user } from "@schema";
 import { db, desc, eq } from "void/db";
 
-import type { AuditAction } from "../model/admin-access";
+import type { AuditAction } from "../domain/admin-access";
 
 /**
  * 관리자 작업 감사 기록(D1). detail에는 id/버전/상태/불리언 같은 원시값만 넣는다 (개인정보 금지).

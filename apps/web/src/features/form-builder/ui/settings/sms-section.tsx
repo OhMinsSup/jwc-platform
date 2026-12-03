@@ -7,7 +7,7 @@ import { Section } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
 import { useMemo, useState } from "react";
 
-import { anchorChoices, CONTACT_TYPES } from "../../model/derive";
+import { anchorChoices } from "../../model/derive";
 import { DEFAULT_TEMPLATES } from "../../model/reducer-settings";
 import {
 	useEditorActions,
@@ -94,7 +94,7 @@ export function SmsSection({ definition }: { definition: FormDefinition }) {
 	const issues = useEditorIssues();
 	const [confirmOff, setConfirmOff] = useState(false);
 	const choices = useMemo(
-		() => anchorChoices(definition, index, CONTACT_TYPES),
+		() => anchorChoices(definition, index, "contact"),
 		[definition, index],
 	);
 	const enabled = definition.contact !== undefined;

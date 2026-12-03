@@ -1,5 +1,7 @@
 import { validateAnswers } from "@jwc/form-core/answers/validate";
 import type { Answers } from "@jwc/form-core/answers/value";
+import { isAcceptingResponses } from "@jwc/form-core/definition/acceptance";
+import type { FormStatus } from "@jwc/form-core/definition/acceptance";
 import type {
 	FormDefinition,
 	NotificationKind,
@@ -10,15 +12,12 @@ import {
 	renderTemplate,
 	templateFor,
 } from "@jwc/form-core/messaging";
-import { localDateTimeIn } from "@jwc/form-core/time";
 import type { SubmissionWrite } from "@jwc/submission-store";
 
 /**
  * 제출 판단(순수 함수). I/O 없이 "무엇을 할지"를 데이터로 돌려주고,
  * services/submit.ts(해석기)가 그 데이터대로 D1/저장소/큐를 실행한다.
  */
-
-export type FormStatus = "draft" | "open" | "closed";
 
 export type Admission =
 	| { ok: true; answers: Answers; identity: string }
@@ -33,11 +32,7 @@ export function admitSubmission(
 	raw: Record<string, unknown>,
 	now: number,
 ): Admission {
-	const closed =
-		status !== "open" ||
-		(definition.closesAt !== undefined &&
-			localDateTimeIn(now, definition.timezone) > definition.closesAt);
-	if (closed) {
+	if (!isAcceptingResponses(definition, status, now)) {
 		return { ok: false, reason: "closed" };
 	}
 	const validation = validateAnswers(definition, raw);

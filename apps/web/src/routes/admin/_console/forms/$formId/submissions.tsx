@@ -1,4 +1,5 @@
 import { keysOf } from "@jwc/common/object";
+import { Callout } from "@jwc/ui-patterns/components/callout";
 import { CountFilter } from "@jwc/ui-patterns/components/count-filter";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { SearchInput } from "@jwc/ui-patterns/components/search-input";
@@ -6,16 +7,16 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 
-import { matchesQuery } from "../../../../../features/forms/model/list-filter";
+import { summarizePayment } from "../../../../../features/submissions/domain/payment";
 import {
 	listSubmissionsFn,
 	markPaidFn,
 } from "../../../../../features/submissions/functions";
-import { summarizePayment } from "../../../../../features/submissions/model/payment";
 import { PaymentTrack } from "../../../../../features/submissions/ui/payment-track";
 import type { SubmissionRow } from "../../../../../features/submissions/ui/submission-row";
 import { SubmissionsTable } from "../../../../../features/submissions/ui/submissions-table";
 import { formatCount } from "../../../../../platform/format";
+import { matchesQuery } from "../../../../../platform/list-filter";
 import { ADMIN_LOADER_STALE_TIME_MS } from "../../../../../platform/route-cache";
 
 export const Route = createFileRoute(
@@ -24,9 +25,17 @@ export const Route = createFileRoute(
 	loader: async ({ params }) => {
 		const result = await listSubmissionsFn({ data: { formId: params.formId } });
 		if (!result.ok) {
-			throw notFound();
+			if (result.code === "not_found") {
+				throw notFound();
+			}
+			return {
+				loadError: result.message,
+				columns: [],
+				rows: [],
+				payment: null,
+			};
 		}
-		return result.data;
+		return { loadError: null, ...result.data };
 	},
 	staleTime: ADMIN_LOADER_STALE_TIME_MS,
 	component: SubmissionsPage,
@@ -50,13 +59,17 @@ function usePaidToggle() {
 	const [error, setError] = useState<string | null>(null);
 	const toggle = async (row: SubmissionRow) => {
 		setPendingId(row.id);
-		const result = await markPaidFn({
-			data: { submissionId: row.id, paid: !row.paid },
-		});
-		setError(result.ok ? null : result.message);
-		await router.invalidate({
-			filter: (match) => match.routeId === SUBMISSIONS_ROUTE_ID,
-		});
+		try {
+			const result = await markPaidFn({
+				data: { submissionId: row.id, paid: !row.paid },
+			});
+			setError(result.ok ? null : result.message);
+			await router.invalidate({
+				filter: (match) => match.routeId === SUBMISSIONS_ROUTE_ID,
+			});
+		} catch {
+			setError("납입 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
+		}
 		setPendingId(null);
 	};
 	return { pendingId, error, toggle };
@@ -144,11 +157,22 @@ function NoMatchNote() {
 	);
 }
 
+function LoadError({ message }: { message: string }) {
+	return (
+		<Callout role="alert" title="응답을 불러오지 못했습니다" tone="danger">
+			<p>{message}</p>
+		</Callout>
+	);
+}
+
 function SubmissionsPage() {
-	const { columns, rows, payment } = Route.useLoaderData();
+	const { loadError, columns, rows, payment } = Route.useLoaderData();
 	const { pendingId, error, toggle } = usePaidToggle();
 	const { filter, setFilter, query, setQuery, visible, options } =
 		useSubmissionFilter(rows);
+	if (loadError) {
+		return <LoadError message={loadError} />;
+	}
 	if (rows.length === 0) {
 		return <NoSubmissions />;
 	}

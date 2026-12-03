@@ -25,7 +25,11 @@ import {
 	SmsPayloadSchema,
 } from "./messages";
 import type { QueuedSmsMessage, SmsMessage, SmsNotification } from "./messages";
-import { findMessageByKey, recordDelivery } from "./submission-keys-repository";
+import {
+	claimDelivery,
+	completeDelivery,
+	releaseDeliveryClaim,
+} from "./submission-keys-repository";
 
 /**
  * 알림 1건을 렌더링해 sms 큐에 넣는다. 연락처는 답변(저장소 원본)에서 읽는다.
@@ -55,31 +59,25 @@ export async function enqueueNotification(
 	return true;
 }
 
-/** sms 큐 소비: 이미 보낸 키면 건너뛴다 (at-least-once 큐에서 중복 발송 방지) */
+/** sms 큐 소비: 발송 전 멱등 키를 원자적으로 선점해 동시 재전송 중복 발송을 막는다 */
 export async function deliverSms(
 	rawMessage: unknown,
 	now: number,
 ): Promise<"sent" | "duplicate" | "discarded"> {
 	const message = SmsMessageSchema.parse(rawMessage);
-	const legacy = message.version !== SMS_MESSAGE_VERSION;
-	if (legacy) {
-		if (!NotificationKindSchema.safeParse(message.kind).success) {
-			return "discarded";
-		}
-		if (await findMessageByKey(message.idempotencyKey)) {
-			return "duplicate";
-		}
+	if (
+		message.version !== SMS_MESSAGE_VERSION &&
+		!NotificationKindSchema.safeParse(message.kind).success
+	) {
+		return "discarded";
 	}
 	const payload = await notificationOf(message);
 	const kind = NotificationKindSchema.safeParse(payload.kind);
 	if (!kind.success) {
 		return "discarded";
 	}
-	if (!legacy && (await findMessageByKey(payload.idempotencyKey))) {
-		return "duplicate";
-	}
-	await sendAndRecord(payload, kind.data, now);
-	return "sent";
+	const delivered = await claimAndSend(payload, kind.data, now);
+	return delivered ? "sent" : "duplicate";
 }
 
 async function notificationOf(
@@ -98,24 +96,35 @@ async function notificationOf(
 	};
 }
 
-async function sendAndRecord(
+async function claimAndSend(
 	message: SmsNotification,
 	kind: NotificationKind,
 	now: number,
-): Promise<void> {
+): Promise<boolean> {
 	const mode = smsMode();
-	const result = await smsSender().send(message.to, message.text);
-	await recordDelivery({
-		id: randomId(),
+	const deliveryId = randomId();
+	const claimed = await claimDelivery({
+		id: deliveryId,
 		submissionId: message.submissionId,
 		kind,
 		idempotencyKey: message.idempotencyKey,
 		status: mode === "live" ? "sent" : "logged",
-		providerMessageId: result.messageId,
+		providerMessageId: null,
 		createdAt: now,
 	});
+	if (!claimed) {
+		return false;
+	}
+	try {
+		const result = await smsSender().send(message.to, message.text);
+		await completeDelivery(deliveryId, result.messageId ?? null);
+	} catch (error) {
+		await releaseDeliveryClaim(deliveryId).catch(() => false);
+		throw error;
+	}
 	log.info("sms.delivered", {
 		kind,
 		mode,
 	});
+	return true;
 }

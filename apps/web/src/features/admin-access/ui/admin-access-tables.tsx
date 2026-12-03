@@ -5,8 +5,8 @@ import { DateTimeText } from "../../../platform/ui/date-time-text";
 import {
 	AUDIT_ACTION_LABELS,
 	INVITE_STATUS_LABELS,
-} from "../model/admin-access";
-import type { InviteStatus } from "../model/admin-access";
+} from "../domain/admin-access";
+import type { InviteStatus } from "../domain/admin-access";
 
 export interface InviteItem {
 	createdAt: number;

@@ -2,12 +2,12 @@ import { Button } from "@jwc/ui/components/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { ADMIN_SMS_CODE_FIELD } from "../../features/admin-access/domain/admin-auth";
 import { ADMIN_AUTH_POLICY } from "../../features/admin-access/domain/admin-auth-policy";
 import {
 	requestAdminPasswordResetFn,
 	resetAdminPasswordFn,
 } from "../../features/admin-access/functions-phone";
-import { ADMIN_SMS_CODE_FIELD } from "../../features/admin-access/model/admin-auth";
 import { AuthCard } from "../../platform/ui/auth-card";
 import type { AuthFieldDef } from "../../platform/ui/auth-card";
 

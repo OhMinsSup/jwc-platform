@@ -1,7 +1,7 @@
 import { Button } from "@jwc/ui/components/button";
 
 import { formatCount, formatWon } from "../../../platform/format";
-import type { PaymentSummary } from "../model/payment";
+import type { PaymentSummary } from "../domain/payment";
 
 interface PaymentTrackProps {
 	/** 입금 계좌 (정의의 payment.account) */

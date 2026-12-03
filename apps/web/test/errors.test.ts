@@ -4,11 +4,10 @@ import { z } from "zod";
 
 import { ERROR_CATALOG } from "../src/platform/server/errors/catalog";
 import { classifyError } from "../src/platform/server/errors/classify";
-import { ConflictError } from "../src/platform/server/errors/conflict-error";
-import { DomainError } from "../src/platform/server/errors/domain-error";
-import { FormClosedError } from "../src/platform/server/errors/form-closed-error";
-import { InvalidInputError } from "../src/platform/server/errors/invalid-input-error";
-import { NotFoundError } from "../src/platform/server/errors/not-found-error";
+import {
+	DomainError,
+	domainError,
+} from "../src/platform/server/errors/domain-error";
 import { SmsSendError } from "../src/platform/server/solapi";
 
 describe(classifyError, () => {
@@ -27,7 +26,7 @@ describe(classifyError, () => {
 
 	it("도메인 오류는 자기 코드와 사용자 문장을 그대로 쓴다", () => {
 		const failure = classifyError(
-			new ConflictError("이미 사용 중인 주소입니다"),
+			domainError("conflict", "이미 사용 중인 주소입니다"),
 		);
 		expect(failure.code).toBe("conflict");
 		expect(failure.userMessage).toBe("이미 사용 중인 주소입니다");
@@ -36,7 +35,9 @@ describe(classifyError, () => {
 
 	it("입력 오류는 필드 오류를 함께 돌려주고 보고하지 않는다", () => {
 		const failure = classifyError(
-			new InvalidInputError("입력값을 확인해주세요", { phone: "형식 오류" }),
+			domainError("invalid_input", "입력값을 확인해주세요", {
+				fieldErrors: { phone: "형식 오류" },
+			}),
 		);
 		expect(failure.code).toBe("invalid_input");
 		expect(failure.fieldErrors).toStrictEqual({ phone: "형식 오류" });
@@ -99,8 +100,8 @@ describe(classifyError, () => {
 	});
 
 	it("상태 코드는 카탈로그에서 온다", () => {
-		expect(new NotFoundError().status).toBe(404);
-		expect(new FormClosedError().status).toBe(409);
+		expect(domainError("not_found").status).toBe(404);
+		expect(domainError("form_closed").status).toBe(409);
 		expect(new DomainError("x", { code: "rate_limited" }).status).toBe(429);
 	});
 });

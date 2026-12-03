@@ -1,19 +1,13 @@
 import { messageLog, submissionKeys } from "@schema";
 import { and, db, eq, isNotNull, isNull, lt, or, sql } from "void/db";
 
+import type { KeyState } from "../domain/submission-plan";
+
 /**
  * 응답 키(D1). 답변/상태는 응답 저장소가 원본이고, 여기에는 유니크·멱등·동시성 제어만 둔다.
  */
 
 export type SubmissionKeyRow = typeof submissionKeys.$inferSelect;
-
-export interface ClaimedKey {
-	createdAt: number;
-	id: string;
-	revision: number;
-	/** 저장소에 처음 저장된 시각. null이면 아직 한 번도 저장되지 않았다 */
-	storedAt: number | null;
-}
 
 /**
  * (formId, identityHash) 기준 원자적 claim. 없으면 새 키(revision 1), 있으면 revision을 올린다.
@@ -24,7 +18,7 @@ export async function claimKey(input: {
 	id: string;
 	identityHash: string;
 	now: number;
-}): Promise<ClaimedKey> {
+}): Promise<KeyState> {
 	const [row] = await db
 		.insert(submissionKeys)
 		.values({
@@ -81,15 +75,16 @@ export async function listStoredKeys(
 		);
 }
 
-/** 쓰기 임대 락 획득. 다른 요청이 같은 응답을 쓰는 중이면 false */
+/** 쓰기 임대 락 획득. 다른 요청이 같은 응답을 쓰는 중이면 null, 성공 시 임대 만료 시각(토큰) 반환 */
 export async function acquireWriteLock(
 	id: string,
 	now: number,
 	ttlMs: number,
-): Promise<boolean> {
+): Promise<number | null> {
+	const leaseUntil = now + ttlMs;
 	const rows = await db
 		.update(submissionKeys)
-		.set({ writeLockUntil: now + ttlMs })
+		.set({ writeLockUntil: leaseUntil })
 		.where(
 			and(
 				eq(submissionKeys.id, id),
@@ -100,41 +95,67 @@ export async function acquireWriteLock(
 			),
 		)
 		.returning({ id: submissionKeys.id });
-	return rows.length === 1;
+	return rows.length === 1 ? leaseUntil : null;
 }
 
-/** 저장 성공: 첫 저장 시각을 남기고(이미 있으면 유지) 락을 푼다 */
-export async function markStored(id: string, now: number): Promise<void> {
+/** 저장 성공: 첫 저장 시각을 남기고(이미 있으면 유지) 자신이 잡은 임대 락만 푼다 */
+export async function markStored(
+	id: string,
+	now: number,
+	leaseUntil: number,
+): Promise<void> {
 	await db
 		.update(submissionKeys)
 		.set({
 			storedAt: sql`coalesce(${submissionKeys.storedAt}, ${now})`,
-			writeLockUntil: null,
+			writeLockUntil: sql`case when ${submissionKeys.writeLockUntil} = ${leaseUntil} then null else ${submissionKeys.writeLockUntil} end`,
 		})
 		.where(eq(submissionKeys.id, id));
 }
 
-export async function releaseWriteLock(id: string): Promise<void> {
+/** 자신이 잡은 임대 락만 해제한다 (만료 후 다른 요청이 잡은 새 락은 건드리지 않는다) */
+export async function releaseWriteLock(
+	id: string,
+	leaseUntil: number,
+): Promise<void> {
 	await db
 		.update(submissionKeys)
 		.set({ writeLockUntil: null })
-		.where(eq(submissionKeys.id, id));
+		.where(
+			and(
+				eq(submissionKeys.id, id),
+				eq(submissionKeys.writeLockUntil, leaseUntil),
+			),
+		);
 }
 
 export type MessageLogInsert = typeof messageLog.$inferInsert;
 
-export async function findMessageByKey(idempotencyKey: string) {
-	return await db
-		.select()
-		.from(messageLog)
-		.where(eq(messageLog.idempotencyKey, idempotencyKey))
-		.get();
-}
-
-/** 발송 사실 기록 (같은 멱등 키는 한 번만) */
-export async function recordDelivery(row: MessageLogInsert): Promise<void> {
-	await db
+/**
+ * 발송 전 멱등 키를 원자적으로 선점한다 (TOCTOU 중복 발송 방지).
+ * 이미 같은 키가 있으면 false.
+ */
+export async function claimDelivery(row: MessageLogInsert): Promise<boolean> {
+	const rows = await db
 		.insert(messageLog)
 		.values(row)
-		.onConflictDoNothing({ target: messageLog.idempotencyKey });
+		.onConflictDoNothing({ target: messageLog.idempotencyKey })
+		.returning({ id: messageLog.id });
+	return rows.length === 1;
+}
+
+/** 외부 발송 성공 후 공급자 메시지 ID 기록 */
+export async function completeDelivery(
+	id: string,
+	providerMessageId: string | null,
+): Promise<void> {
+	await db
+		.update(messageLog)
+		.set({ providerMessageId })
+		.where(eq(messageLog.id, id));
+}
+
+/** 재시도 가능한 발송 실패 시 선점 행을 해제해 다음 큐 재시도가 보낼 수 있게 한다 */
+export async function releaseDeliveryClaim(id: string): Promise<void> {
+	await db.delete(messageLog).where(eq(messageLog.id, id));
 }

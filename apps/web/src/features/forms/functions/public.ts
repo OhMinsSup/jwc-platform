@@ -1,3 +1,4 @@
+import { isAcceptingResponses } from "@jwc/form-core/definition/acceptance";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -18,6 +19,11 @@ export const getPublicFormFn = createServerFn({ method: "GET" })
 	.handler(({ data }) =>
 		toResult("public.getForm", async () => {
 			const { form, definition } = await publishedFormBySlug(data.slug);
-			return { slug: form.slug, status: form.status, definition };
+			return {
+				slug: form.slug,
+				status: form.status,
+				accepting: isAcceptingResponses(definition, form.status, Date.now()),
+				definition,
+			};
 		}),
 	);

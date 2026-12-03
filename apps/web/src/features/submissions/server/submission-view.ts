@@ -6,9 +6,9 @@ import { resolveVisibility } from "@jwc/form-core/logic/visibility";
 import { computeAmount } from "@jwc/form-core/messaging";
 import { formatInTimeZone } from "@jwc/form-core/time";
 
-import { NotFoundError } from "../../../platform/server/errors/not-found-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-store";
+import { responseStore } from "../../forms/server/response-sheet";
 import { findKey, isStoredKey } from "./submission-keys-repository";
 
 const PHONE_MASK = /^(?<head>\d{3})-(?<middle>\d{3,4})-(?<tail>\d{4})$/u;
@@ -61,12 +61,12 @@ function visibleItems(
 export async function loadSubmissionView(id: string): Promise<SubmissionView> {
 	const key = await findKey(id);
 	if (!isStoredKey(key)) {
-		throw new NotFoundError(NOT_FOUND_MESSAGE);
+		throw domainError("not_found", NOT_FOUND_MESSAGE);
 	}
 	const { definition, sheet } = await publishedFormById(key.formId);
 	const record = await responseStore(sheet, definition).get(id);
 	if (!record) {
-		throw new NotFoundError(NOT_FOUND_MESSAGE);
+		throw domainError("not_found", NOT_FOUND_MESSAGE);
 	}
 	return {
 		formTitle: definition.title,

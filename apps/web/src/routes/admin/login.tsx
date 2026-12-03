@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
+import { ADMIN_AUTH_DESTINATIONS } from "../../features/admin-access/domain/admin-auth";
 import { getAdminAccessFn } from "../../features/admin-access/functions";
-import { ADMIN_AUTH_DESTINATIONS } from "../../features/admin-access/model/admin-auth";
 import { adminAccessCache } from "../../features/admin-access/ui/admin-access-cache";
 import { authClient } from "../../platform/auth-client";
 import { AuthCard } from "../../platform/ui/auth-card";

@@ -3,13 +3,8 @@ import { parseFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinitionInput } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
-import { SubmissionStoreError } from "@jwc/submission-store";
-import type { BoundSubmissionStore } from "@jwc/submission-store/bound";
 
-import { ConflictError } from "../../../platform/server/errors/conflict-error";
-import { DomainError } from "../../../platform/server/errors/domain-error";
-import { InvalidInputError } from "../../../platform/server/errors/invalid-input-error";
-import { NotFoundError } from "../../../platform/server/errors/not-found-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import {
 	findFormById,
@@ -21,8 +16,12 @@ import {
 	updateStatus,
 } from "./forms-repository";
 import type { FormRow } from "./forms-repository";
-import { responseSheetOf, responseStore } from "./response-store";
-import { firstFreeSheetName } from "./sheet-availability";
+import {
+	firstFreeSheetName,
+	prepareStore,
+	responseSheetOf,
+	responseStore,
+} from "./response-sheet";
 
 export const FORM_TEMPLATES = {
 	blank: (title: string): FormDefinitionInput => blankDefinition(title),
@@ -36,7 +35,7 @@ export type FormTemplate = keyof typeof FORM_TEMPLATES;
 export async function requireForm(id: string): Promise<FormRow> {
 	const form = await findFormById(id);
 	if (!form) {
-		throw new NotFoundError("폼을 찾을 수 없습니다");
+		throw domainError("not_found", "폼을 찾을 수 없습니다");
 	}
 	return form;
 }
@@ -46,7 +45,7 @@ export async function createForm(
 	now: number,
 ): Promise<string> {
 	if (await findFormBySlug(input.slug)) {
-		throw new ConflictError("이미 사용 중인 주소(slug)입니다");
+		throw domainError("conflict", "이미 사용 중인 주소(slug)입니다");
 	}
 	// 새 폼은 기본 스프레드시트의 주소 이름 탭에 저장한다 (겹치면 번호를 붙인다. 설정 화면에서 바꿀 수 있다)
 	const sheetName = await firstFreeSheetName(input.slug);
@@ -62,7 +61,8 @@ export async function createForm(
 	});
 	// 확인과 저장 사이에 다른 관리자가 같은 주소/탭으로 만들었으면 DB 유니크 인덱스가 막는다
 	if (outcome === "taken") {
-		throw new ConflictError(
+		throw domainError(
+			"conflict",
 			"방금 같은 주소나 시트 탭으로 만든 폼이 있습니다. 다시 시도해주세요",
 		);
 	}
@@ -91,14 +91,17 @@ export async function publishDraft(
 		const fieldErrors = Object.fromEntries(
 			parsed.issues.map((issue) => [issue.path || "(root)", issue.message]),
 		);
-		throw new InvalidInputError(
+		throw domainError(
+			"invalid_input",
 			"정의에 오류가 있어 발행할 수 없습니다",
-			fieldErrors,
+			{
+				fieldErrors,
+			},
 		);
 	}
 	await prepareStore(responseStore(responseSheetOf(form), parsed.definition));
 	const version = (await latestVersionNumber(formId)) + 1;
-	await publishVersion(
+	const outcome = await publishVersion(
 		{
 			id: randomId(),
 			formId,
@@ -109,26 +112,14 @@ export async function publishDraft(
 		},
 		now,
 	);
+	if (outcome === "conflict") {
+		throw domainError(
+			"conflict",
+			"다른 관리자가 방금 새 버전을 발행했습니다. 다시 시도해주세요",
+		);
+	}
 	log.info("form.published", { formId, version });
 	return version;
-}
-
-/** 저장소 준비 실패 중 운영자가 조치할 수 있는 것(권한/구조)은 그 문장을 그대로 보여 준다 */
-export async function prepareStore(store: BoundSubmissionStore): Promise<void> {
-	try {
-		await store.prepare();
-	} catch (error) {
-		if (
-			error instanceof SubmissionStoreError &&
-			(error.failure === "forbidden" || error.failure === "layout")
-		) {
-			throw new DomainError(error.message, {
-				code: "store_misconfigured",
-				cause: error,
-			});
-		}
-		throw error;
-	}
 }
 
 export async function setFormStatus(
@@ -138,7 +129,7 @@ export async function setFormStatus(
 ): Promise<void> {
 	const form = await requireForm(formId);
 	if (status === "open" && !form.publishedVersionId) {
-		throw new ConflictError("발행된 버전이 없어 접수를 열 수 없습니다");
+		throw domainError("conflict", "발행된 버전이 없어 접수를 열 수 없습니다");
 	}
 	await updateStatus(formId, status, now);
 }

@@ -2,12 +2,12 @@ import { identifyScope } from "@jwc/observability/scope";
 import { redirect } from "@tanstack/react-router";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
+import { ADMIN_AUTH_DESTINATIONS } from "../domain/admin-auth";
 import { decideAdminAccess } from "../domain/admin-auth-state";
 import type {
 	AdminAccessDecision,
 	AdminIdentity,
 } from "../domain/admin-auth-state";
-import { ADMIN_AUTH_DESTINATIONS } from "../model/admin-auth";
 import { adminRegistration, getAuth } from "./auth";
 
 /** 매 요청에서 세션과 현재 등록 정보로 접근 결정을 계산한다. */

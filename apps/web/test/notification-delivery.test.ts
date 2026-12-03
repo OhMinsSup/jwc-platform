@@ -10,16 +10,18 @@ import {
 	enqueueNotification,
 } from "../src/features/submissions/server/notify";
 import type {
-	findMessageByKey,
-	recordDelivery,
+	claimDelivery,
+	completeDelivery,
+	releaseDeliveryClaim,
 } from "../src/features/submissions/server/submission-keys-repository";
 
-const { findMessage, record, send, keys, queueSend } = vi.hoisted(() => ({
+const { claim, complete, release, send, keys, queueSend } = vi.hoisted(() => ({
 	queueSend: vi.fn<Queue["send"]>().mockResolvedValue({
 		metadata: { metrics: { backlogCount: 0, backlogBytes: 0 } },
 	}),
-	findMessage: vi.fn<typeof findMessageByKey>().mockResolvedValue(undefined),
-	record: vi.fn<typeof recordDelivery>().mockResolvedValue(undefined),
+	claim: vi.fn<typeof claimDelivery>().mockResolvedValue(true),
+	complete: vi.fn<typeof completeDelivery>().mockResolvedValue(undefined),
+	release: vi.fn<typeof releaseDeliveryClaim>().mockResolvedValue(undefined),
 	send: vi
 		.fn<(to: string, text: string) => Promise<{ messageId: string }>>()
 		.mockResolvedValue({ messageId: "fake-message" }),
@@ -49,7 +51,11 @@ vi.mock(import("../src/platform/server/runtime"), () => ({
 }));
 vi.mock(
 	import("../src/features/submissions/server/submission-keys-repository"),
-	() => ({ findMessageByKey: findMessage, recordDelivery: record }),
+	() => ({
+		claimDelivery: claim,
+		completeDelivery: complete,
+		releaseDeliveryClaim: release,
+	}),
 );
 
 const NOW = Date.UTC(2026, 10, 6);
@@ -62,7 +68,8 @@ const QUEUED = {
 describe(deliverSms, () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
-		findMessage.mockResolvedValue(undefined);
+		claim.mockResolvedValue(true);
+		send.mockResolvedValue({ messageId: "fake-message" });
 		keys.mockResolvedValue(
 			await deriveDataKeys(bytesToBase64(new Uint8Array(32).fill(7))),
 		);
@@ -97,7 +104,7 @@ describe(deliverSms, () => {
 			decryptJson(dataKeys.encryption, envelope.payload),
 		).resolves.toMatchObject({ ...intent, to: "01012345678" });
 		await expect(deliverSms(queued, NOW)).resolves.toBe("sent");
-		expect(record).toHaveBeenCalledWith(
+		expect(claim).toHaveBeenCalledWith(
 			expect.objectContaining({
 				submissionId: intent.submissionId,
 				idempotencyKey: intent.idempotencyKey,
@@ -143,7 +150,7 @@ describe(deliverSms, () => {
 				NOW,
 			),
 		).resolves.toBe("sent");
-		expect(record).toHaveBeenCalledWith(
+		expect(claim).toHaveBeenCalledWith(
 			expect.objectContaining({
 				submissionId: QUEUED.submissionId,
 				idempotencyKey: QUEUED.idempotencyKey,
@@ -159,9 +166,8 @@ describe(deliverSms, () => {
 				"discarded",
 			);
 			expect(keys).not.toHaveBeenCalled();
-			expect(findMessage).not.toHaveBeenCalled();
+			expect(claim).not.toHaveBeenCalled();
 			expect(send).not.toHaveBeenCalled();
-			expect(record).not.toHaveBeenCalled();
 		},
 	);
 
@@ -170,7 +176,7 @@ describe(deliverSms, () => {
 			deliverSms({ ...QUEUED, kind: "onCreate", payload: null }, NOW),
 		).rejects.toMatchObject({ name: "ZodError" });
 		expect(send).not.toHaveBeenCalled();
-		expect(record).not.toHaveBeenCalled();
+		expect(claim).not.toHaveBeenCalled();
 	});
 
 	it.each(["onCreate", "onUpdate"])(
@@ -185,27 +191,43 @@ describe(deliverSms, () => {
 			};
 			await expect(deliverSms(message, NOW)).resolves.toBe("sent");
 			expect(send).toHaveBeenCalledExactlyOnceWith(payload.to, payload.text);
-			expect(record).toHaveBeenCalledWith(
+			expect(claim).toHaveBeenCalledWith(
 				expect.objectContaining({ kind, createdAt: NOW, status: "logged" }),
 			);
 		},
 	);
 
-	it("이미 발송한 신청 알림은 다시 보내지 않는다", async () => {
-		findMessage.mockResolvedValue({
-			id: "delivered",
+	it("이미 선점·발송한 신청 알림은 외부 발송 없이 건너뛴다", async () => {
+		const dataKeys = await keys();
+		const payload = await encryptJson(dataKeys.encryption, {
 			submissionId: QUEUED.submissionId,
 			idempotencyKey: QUEUED.idempotencyKey,
 			kind: "onCreate",
-			status: "logged",
-			providerMessageId: "fake-message",
-			error: null,
-			createdAt: NOW,
+			to: "01012345678",
+			text: "안내",
 		});
-		await expect(
-			deliverSms({ ...QUEUED, kind: "onCreate" }, NOW),
-		).resolves.toBe("duplicate");
+		claim.mockResolvedValue(false);
+		await expect(deliverSms({ version: 2, payload }, NOW)).resolves.toBe(
+			"duplicate",
+		);
 		expect(send).not.toHaveBeenCalled();
-		expect(keys).not.toHaveBeenCalled();
+		expect(complete).not.toHaveBeenCalled();
+	});
+
+	it("외부 발송이 실패하면 선점 행을 해제해 재시도가 다시 보낼 수 있게 한다", async () => {
+		const dataKeys = await keys();
+		const payload = await encryptJson(dataKeys.encryption, {
+			submissionId: QUEUED.submissionId,
+			idempotencyKey: QUEUED.idempotencyKey,
+			kind: "onCreate",
+			to: "01012345678",
+			text: "안내",
+		});
+		send.mockRejectedValueOnce(new Error("temporary failure"));
+		await expect(deliverSms({ version: 2, payload }, NOW)).rejects.toThrow(
+			"temporary failure",
+		);
+		expect(release).toHaveBeenCalledOnce();
+		expect(complete).not.toHaveBeenCalled();
 	});
 });

@@ -1,7 +1,6 @@
 import { isAPIError } from "better-auth/api";
 
-import { InvalidInputError } from "../../../platform/server/errors/invalid-input-error";
-import { UnauthorizedError } from "../../../platform/server/errors/unauthorized-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import type { PhoneIdentity } from "../domain/admin-input";
 import { AdminPhoneSchema } from "../domain/admin-phone";
 import { normalizeEmail } from "../domain/admin-signup";
@@ -16,7 +15,7 @@ async function performPhoneAction<T>(run: () => Promise<T>): Promise<T> {
 		return await runApprovedPhoneAction(run);
 	} catch (error) {
 		if (isAPIError(error)) {
-			throw new InvalidInputError(REJECTED);
+			throw domainError("invalid_input", REJECTED);
 		}
 		throw error;
 	}
@@ -71,13 +70,11 @@ function boundPhoneFor(
 	phoneForEmail: (email: string) => string | null,
 ): string {
 	const parsed = AdminPhoneSchema.safeParse(identity.phoneNumber);
-	if (
-		!(
-			parsed.success &&
-			phoneForEmail(normalizeEmail(identity.email)) === parsed.data
-		)
-	) {
-		throw new InvalidInputError(REJECTED);
+	if (!(
+		parsed.success &&
+		phoneForEmail(normalizeEmail(identity.email)) === parsed.data
+	)) {
+		throw domainError("invalid_input", REJECTED);
 	}
 	return parsed.data;
 }
@@ -90,7 +87,7 @@ async function verifyPhoneSession(
 ) {
 	const session = await auth.api.getSession({ headers });
 	if (!session) {
-		throw new UnauthorizedError();
+		throw domainError("unauthorized");
 	}
 	const phoneNumber = boundPhone({
 		email: session.user.email,

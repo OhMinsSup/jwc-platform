@@ -4,13 +4,11 @@ import { hmacHex } from "@jwc/common/crypto";
 import { randomId } from "@jwc/common/encoding";
 
 import { classifyError } from "../../../platform/server/errors/classify";
-import { ConflictError } from "../../../platform/server/errors/conflict-error";
-import { FormClosedError } from "../../../platform/server/errors/form-closed-error";
-import { InvalidInputError } from "../../../platform/server/errors/invalid-input-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { captureException, log } from "../../../platform/server/log";
 import { dataKeys } from "../../../platform/server/runtime";
 import { publishedFormBySlug } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-store";
+import { responseStore } from "../../forms/server/response-sheet";
 import {
 	admitSubmission,
 	planSubmissionWrite,
@@ -38,35 +36,40 @@ const LOCK_WAIT_MS = 500;
 function rejectionOf(admission: Exclude<Admission, { ok: true }>): Error {
 	switch (admission.reason) {
 		case "closed": {
-			return new FormClosedError();
+			return domainError("form_closed");
 		}
 		case "invalid": {
-			return new InvalidInputError(
-				"입력값을 확인해주세요",
-				admission.fieldErrors,
-			);
+			return domainError("invalid_input", "입력값을 확인해주세요", {
+				fieldErrors: admission.fieldErrors,
+			});
 		}
 		case "missing_identity": {
-			return new InvalidInputError("식별 항목이 비어 있습니다");
+			return domainError("invalid_input", "식별 항목이 비어 있습니다");
 		}
 		default: {
-			return new InvalidInputError("제출할 수 없습니다");
+			return domainError("invalid_input", "제출할 수 없습니다");
 		}
 	}
 }
 
-async function lockForWrite(id: string): Promise<void> {
+async function lockForWrite(id: string): Promise<number> {
 	for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
 		// oxlint-disable-next-line no-await-in-loop -- 락은 차례로 다시 시도해야 의미가 있다 (병렬 시도는 같은 결과)
-		if (await acquireWriteLock(id, Date.now(), WRITE_LOCK_TTL_MS)) {
-			return;
+		const leaseUntil = await acquireWriteLock(
+			id,
+			Date.now(),
+			WRITE_LOCK_TTL_MS,
+		);
+		if (leaseUntil !== null) {
+			return leaseUntil;
 		}
 		if (attempt < LOCK_ATTEMPTS) {
 			// oxlint-disable-next-line no-await-in-loop -- 위와 같은 이유로 순차 대기
 			await wait(LOCK_WAIT_MS);
 		}
 	}
-	throw new ConflictError(
+	throw domainError(
+		"conflict",
 		"같은 신청을 처리하고 있습니다. 잠시 후 다시 시도해주세요",
 	);
 }
@@ -96,13 +99,14 @@ export async function submitAnswers(
 		),
 		now,
 	});
-	await lockForWrite(key.id);
+	const leaseUntil = await lockForWrite(key.id);
 	const plan = planSubmissionWrite(definition, key, admission.answers);
 	try {
 		await responseStore(sheet, definition).put(plan.record);
-		await markStored(key.id, now);
+		await markStored(key.id, now, leaseUntil);
 	} catch (error) {
-		await releaseWriteLock(key.id);
+		// 락 해제 실패가 원래 저장 오류를 가리지 않도록 감싼다 (락은 TTL 만료로 자동 해제된다)
+		await releaseWriteLock(key.id, leaseUntil).catch(() => false);
 		throw error;
 	}
 	if (plan.notification) {

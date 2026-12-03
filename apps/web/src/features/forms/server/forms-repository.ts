@@ -7,6 +7,8 @@ import { isUniqueViolation } from "../../../platform/server/db-errors";
 export type FormRow = typeof forms.$inferSelect;
 export type FormVersionRow = typeof formVersions.$inferSelect;
 
+const draftTitleSql = sql<unknown>`json_extract(${forms.draftDefinition}, '$.title')`;
+
 export async function listForms() {
 	return await db
 		.select({
@@ -16,7 +18,7 @@ export async function listForms() {
 			sheetName: forms.sheetName,
 			publishedVersionId: forms.publishedVersionId,
 			updatedAt: forms.updatedAt,
-			draftDefinition: forms.draftDefinition,
+			draftTitle: draftTitleSql,
 			/** 저장소에 저장된 응답 수 (count(col)은 null을 세지 않는다) */
 			submissionCount: count(submissionKeys.storedAt),
 		})
@@ -26,12 +28,57 @@ export async function listForms() {
 		.orderBy(desc(forms.updatedAt));
 }
 
-export async function listOpenForms() {
+/** 폼 공통 헤더/레이아웃용 경량 조회 (전체 draft_definition JSON을 전송하지 않는다) */
+export async function findFormSummaryById(id: string) {
 	return await db
-		.select()
+		.select({
+			id: forms.id,
+			slug: forms.slug,
+			status: forms.status,
+			publishedVersionId: forms.publishedVersionId,
+			spreadsheetId: forms.spreadsheetId,
+			sheetName: forms.sheetName,
+			draftTitle: draftTitleSql,
+		})
 		.from(forms)
+		.where(eq(forms.id, id))
+		.get();
+}
+
+export interface PublishedFormRow {
+	form: FormRow;
+	version: FormVersionRow;
+}
+
+export async function listOpenPublishedForms(): Promise<PublishedFormRow[]> {
+	return await db
+		.select({ form: forms, version: formVersions })
+		.from(forms)
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
 		.where(eq(forms.status, "open"))
 		.orderBy(desc(forms.updatedAt));
+}
+
+export async function findPublishedFormById(
+	id: string,
+): Promise<PublishedFormRow | undefined> {
+	return await db
+		.select({ form: forms, version: formVersions })
+		.from(forms)
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
+		.where(eq(forms.id, id))
+		.get();
+}
+
+export async function findPublishedFormBySlug(
+	slug: string,
+): Promise<PublishedFormRow | undefined> {
+	return await db
+		.select({ form: forms, version: formVersions })
+		.from(forms)
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
+		.where(eq(forms.slug, slug))
+		.get();
 }
 
 export async function findFormById(id: string): Promise<FormRow | undefined> {
@@ -103,18 +150,28 @@ export async function updateStatus(
 		.where(eq(forms.id, id));
 }
 
+export type PublishVersionOutcome = "published" | "conflict";
+
 /** 버전 삽입과 발행 포인터 변경을 한 번의 batch로 원자 처리 */
 export async function publishVersion(
 	version: typeof formVersions.$inferInsert,
 	now: number,
-): Promise<void> {
-	await db.batch([
-		db.insert(formVersions).values(version),
-		db
-			.update(forms)
-			.set({ publishedVersionId: version.id, status: "open", updatedAt: now })
-			.where(eq(forms.id, version.formId)),
-	]);
+): Promise<PublishVersionOutcome> {
+	try {
+		await db.batch([
+			db.insert(formVersions).values(version),
+			db
+				.update(forms)
+				.set({ publishedVersionId: version.id, status: "open", updatedAt: now })
+				.where(eq(forms.id, version.formId)),
+		]);
+		return "published";
+	} catch (error) {
+		if (isUniqueViolation(error)) {
+			return "conflict";
+		}
+		throw error;
+	}
 }
 
 /** 같은 탭 이름(대소문자 무시, Google 규칙)을 쓰는 폼들. 스프레드시트 비교는 서비스가 기본 ID를 채워서 한다 */

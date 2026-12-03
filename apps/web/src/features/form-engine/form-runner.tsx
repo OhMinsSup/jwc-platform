@@ -13,7 +13,7 @@ import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { DraftField } from "./field-view";
 import { useHumanCheck } from "./human-check";
@@ -35,6 +35,28 @@ function pageOf(definition: FormDefinition, pageId: string) {
 	return definition.pages.find((p) => p.id === pageId) ?? definition.pages[0];
 }
 
+function withoutFieldError(
+	errors: Record<string, string>,
+	fieldId: string,
+): Record<string, string> {
+	if (!(fieldId in errors)) {
+		return errors;
+	}
+	return Object.fromEntries(
+		Object.entries(errors).filter(([key]) => key !== fieldId),
+	);
+}
+
+function useFieldErrors() {
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const clearError = useCallback(
+		(fieldId: string) =>
+			setErrors((current) => withoutFieldError(current, fieldId)),
+		[],
+	);
+	return { errors, setErrors, clearError };
+}
+
 /** 정의(데이터) 하나로 어떤 폼이든 렌더링한다. 상태는 answers 하나뿐, 나머지는 모두 파생. */
 export function FormRunner({
 	slug,
@@ -44,7 +66,7 @@ export function FormRunner({
 	preview = false,
 }: FormRunnerProps) {
 	const answers = useDraft(slug);
-	const [errors, setErrors] = useState<Record<string, string>>({});
+	const { errors, setErrors, clearError } = useFieldErrors();
 	const submit = useSubmit(slug, definition, (failedStep, fieldErrors) => {
 		setErrors(fieldErrors);
 		onStepChange(failedStep);
@@ -81,6 +103,7 @@ export function FormRunner({
 			definition={definition}
 			errors={errors}
 			onBack={previousPageId(definition, answers, step) ? goBack : undefined}
+			onClearError={clearError}
 			onErrors={setErrors}
 			onStepChange={onStepChange}
 			page={page}
@@ -150,10 +173,26 @@ interface PageFormProps {
 	errors: Record<string, string>;
 	/** 이전 페이지가 없으면 undefined (버튼 숨김) */
 	onBack: (() => void) | undefined;
+	onClearError: (fieldId: string) => void;
 	onErrors: (errors: Record<string, string>) => void;
 	onStepChange: (step: PageStep) => void;
 	page: PageDef;
 	slug: string;
+}
+
+function focusFirstInvalid(
+	fields: readonly { id: string }[],
+	fieldErrors: Record<string, string>,
+): void {
+	const first = fields.find((field) => field.id in fieldErrors);
+	if (!first) {
+		return;
+	}
+	const target =
+		document.getElementById(`field-${first.id}`) ??
+		document.getElementById(`field-${first.id}-error`);
+	target?.scrollIntoView({ behavior: "smooth", block: "center" });
+	target?.focus();
 }
 
 /** 입력 페이지 하나. 제출(엔터 포함) = 검증(오류 표시) 후 다음 단계 */
@@ -162,6 +201,7 @@ function PageForm({
 	definition,
 	errors,
 	onBack,
+	onClearError,
 	onErrors,
 	onStepChange,
 	page,
@@ -173,6 +213,8 @@ function PageForm({
 		onErrors(result.ok ? {} : result.errors);
 		if (result.ok) {
 			onStepChange(nextStep(definition, answers, page.id));
+		} else {
+			focusFirstInvalid(fields, result.errors);
 		}
 	};
 	return (
@@ -189,6 +231,7 @@ function PageForm({
 					error={errors[field.id]}
 					field={field}
 					key={field.id}
+					onClearError={onClearError}
 					slug={slug}
 				/>
 			))}

@@ -1,14 +1,13 @@
 import { randomId } from "@jwc/common/encoding";
 
-import { ConflictError } from "../../../platform/server/errors/conflict-error";
-import { InvalidInputError } from "../../../platform/server/errors/invalid-input-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { adminSignupEnabled, dataKeys } from "../../../platform/server/runtime";
+import type { InviteStatus } from "../domain/admin-access";
 import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
 import type { AdminIdentity } from "../domain/admin-auth-state";
 import type { SignupInput } from "../domain/admin-input";
 import { inviteStatus, normalizeEmail } from "../domain/admin-signup";
-import type { InviteStatus } from "../model/admin-access";
 import {
 	claimInvite,
 	countUsers,
@@ -42,13 +41,14 @@ export async function createInvite(
 ): Promise<CreatedInvite> {
 	const email = normalizeEmail(rawEmail);
 	if (!adminRegistration(email)?.phoneNumber) {
-		throw new InvalidInputError(
+		throw domainError(
+			"invalid_input",
 			"먼저 ADMIN_EMAILS와 ADMIN_PHONES에 관리자 이메일과 휴대전화 번호를 등록해주세요",
-			{ email: "허용 목록에 없는 이메일입니다" },
+			{ fieldErrors: { email: "허용 목록에 없는 이메일입니다" } },
 		);
 	}
 	if (await userExistsByEmail(email)) {
-		throw new ConflictError("이미 가입한 관리자입니다");
+		throw domainError("conflict", "이미 가입한 관리자입니다");
 	}
 	const code = generateInviteCode();
 	const keys = await dataKeys();

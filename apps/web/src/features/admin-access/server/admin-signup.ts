@@ -1,6 +1,6 @@
 import { isAPIError } from "better-auth/api";
 
-import { InvalidInputError } from "../../../platform/server/errors/invalid-input-error";
+import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import type { AdminRegistration } from "../domain/admin-directory";
 import type { SignupInput } from "../domain/admin-input";
@@ -39,7 +39,8 @@ function rejectSignup(
 	authCode: string | null = null,
 ) {
 	log.warn("admin.signup_rejected", { reason, authCode });
-	return new InvalidInputError(
+	return domainError(
+		"invalid_input",
 		"가입할 수 없습니다. 가입 정보와 문자 인증번호를 확인해주세요",
 	);
 }

@@ -67,11 +67,15 @@ function StatusToggle({ form }: { form: Summary }) {
 	const next = form.status === "open" ? "closed" : "open";
 	const toggle = async () => {
 		setPending(true);
-		const result = await setFormStatusFn({
-			data: { formId: form.id, status: next },
-		});
-		setError(result.ok ? null : result.message);
-		await router.invalidate();
+		try {
+			const result = await setFormStatusFn({
+				data: { formId: form.id, status: next },
+			});
+			setError(result.ok ? null : result.message);
+			await router.invalidate();
+		} catch {
+			setError("접수 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
+		}
 		setPending(false);
 	};
 	return (

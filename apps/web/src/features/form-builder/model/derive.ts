@@ -1,3 +1,8 @@
+import {
+	ANCHOR_ALLOWED_TYPES,
+	anchorIneligibilityReason,
+} from "@jwc/form-core/definition/anchors";
+import type { AnchorRole } from "@jwc/form-core/definition/anchors";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldDef, FieldType } from "@jwc/form-core/definition/fields";
 
@@ -100,31 +105,22 @@ export interface FieldChoice {
 
 /**
  * 식별/연락처/결제 기준 질문 후보.
- * form-core 무결성 규칙(필수 + 조건 없음 + 허용 타입)을 미리 적용해 고를 수 없는 항목은 이유와 함께 비활성화한다.
+ * form-core 무결성 규칙(필수 + 조건 없음 + 허용 타입)을 그대로 적용해 고를 수 없는 항목은 이유와 함께 비활성화한다.
  */
 export function anchorChoices(
 	definition: FormDefinition,
 	index: EditorIndex,
-	types: readonly FieldType[],
+	role: AnchorRole,
 ): FieldChoice[] {
+	const allowedTypes: readonly FieldType[] = ANCHOR_ALLOWED_TYPES[role];
 	return index.ordered
-		.filter((field) => types.includes(field.type))
+		.filter((field) => allowedTypes.includes(field.type))
 		.map((field) => {
 			const page = definition.pages[index.pageIndexOf.get(field.id) ?? -1];
-			if (!field.required) {
-				return { field, disabledReason: "필수 질문이어야 합니다" };
-			}
-			if (field.showIf || page?.showIf) {
-				return { field, disabledReason: "표시 조건이 없어야 합니다" };
-			}
-			return { field };
+			const disabledReason = anchorIneligibilityReason(
+				field,
+				Boolean(page?.showIf),
+			);
+			return disabledReason ? { field, disabledReason } : { field };
 		});
 }
-
-export const IDENTITY_TYPES: readonly FieldType[] = [
-	"phone",
-	"email",
-	"short_text",
-];
-export const CONTACT_TYPES: readonly FieldType[] = ["phone"];
-export const PAYMENT_TYPES: readonly FieldType[] = ["single_choice"];

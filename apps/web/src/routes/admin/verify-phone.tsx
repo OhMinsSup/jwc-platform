@@ -5,13 +5,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import {
+	ADMIN_SMS_CODE_FIELD,
+	ADMIN_SMS_SENT_MESSAGE,
+} from "../../features/admin-access/domain/admin-auth";
+import {
 	requestAdminSmsFn,
 	verifyAdminPhoneFn,
 } from "../../features/admin-access/functions-phone";
-import {
-	ADMIN_SMS_CODE_FIELD,
-	ADMIN_SMS_SENT_MESSAGE,
-} from "../../features/admin-access/model/admin-auth";
 import { AuthCard } from "../../platform/ui/auth-card";
 import type { AuthFieldDef } from "../../platform/ui/auth-card";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { summarizePayment } from "../src/features/submissions/model/payment";
+import { summarizePayment } from "../src/features/submissions/domain/payment";
 
 const FULL = 65_000;
 const DAY = 35_000;
