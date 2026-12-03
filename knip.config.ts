@@ -26,11 +26,6 @@ const config: KnipConfig = {
 			],
 			project: ["**/*.{ts,tsx,css}"],
 		},
-		"packages/ui": {
-			// shadcn 컴포넌트는 package.json exports(subpath)로 공개된다. 앱이 아직 쓰지 않는 컴포넌트도
-			// 공용 세트로 유지하므로 모든 공개 파일을 entry로 둔다.
-			entry: ["src/components/*.tsx", "src/hooks/*.ts", "src/lib/*.ts"],
-		},
 	},
 };
 

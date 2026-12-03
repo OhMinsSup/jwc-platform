@@ -25,17 +25,15 @@ export const Route = createFileRoute("/r/$id")({
 	component: SubmissionPage,
 });
 
-/** 납입 상태 → 배지. 초록은 확인된 납입에만, 대기는 주의색 (색 + 글자) */
+/** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary (색 + 점 + 글자) */
 const PAYMENT_BADGE = {
 	paid: {
 		label: "입금 확인",
-		badgeClass: "bg-success-soft text-success-ink",
-		dotClass: "bg-success",
+		tone: "positive",
 	},
 	unpaid: {
 		label: "입금 대기",
-		badgeClass: "bg-warning-soft text-warning",
-		dotClass: "bg-warning",
+		tone: "cautionary",
 	},
 } as const;
 
@@ -46,10 +44,10 @@ function AnswerList({
 	items: readonly { label: string; value: string }[];
 }) {
 	return (
-		<dl className="bg-card divide-rule divide-y rounded-xl border px-5">
+		<dl className="bg-card border-border divide-rule divide-y rounded-2xl border px-5">
 			{items.map((item) => (
 				<div
-					className="flex justify-between gap-4 py-3.5 text-[15px]"
+					className="type-body2 flex justify-between gap-4 py-3.5"
 					key={item.label}
 				>
 					<dt className="text-muted-foreground">{item.label}</dt>
@@ -75,10 +73,8 @@ function SubmissionPage() {
 					<p className="text-muted-foreground text-sm font-semibold">
 						{view.formTitle}
 					</p>
-					<h1 className="font-display mt-1 text-[28px] leading-tight font-bold tracking-[-0.03em]">
-						신청 내역
-					</h1>
-					<p className="text-faint-foreground mt-2 text-[13px] tabular-nums">
+					<h1 className="type-title2 mt-1 font-bold">신청 내역</h1>
+					<p className="text-faint-foreground type-label2 mt-2 tabular-nums">
 						신청일시 <DateTimeText value={view.submittedAt} />
 					</p>
 				</div>
@@ -90,7 +86,7 @@ function SubmissionPage() {
 			<AnswerList items={view.items} />
 
 			{view.amount !== null && !view.paid && (
-				<section className="bg-raised mt-4 rounded-xl p-5 text-[15px]">
+				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
 					<p className="flex items-baseline justify-between">
 						<span className="text-muted-foreground">납부 금액</span>
 						<strong className="text-lg font-bold tabular-nums">

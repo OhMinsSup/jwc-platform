@@ -19,7 +19,7 @@ export function SearchInput({
 			/>
 			<Input
 				aria-label={label}
-				className="bg-card h-9 pl-9"
+				className="pl-9"
 				onChange={(event) => onChange(event.target.value)}
 				placeholder={label}
 				type="search"

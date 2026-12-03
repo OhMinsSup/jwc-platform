@@ -1,43 +1,41 @@
-"use client";
+import { Button } from "@jwc/ui/components/button";
+import { OVERLAY_BACKDROP_CLASS } from "@jwc/ui/lib/presentation";
+import { cn, partClass } from "@jwc/ui/lib/utils";
+import {
+	Drawer as UiDrawer,
+	DrawerBackdrop as UiDrawerBackdrop,
+	DrawerClose as UiDrawerClose,
+	DrawerContent as UiDrawerContent,
+	DrawerDescription as UiDrawerDescription,
+	DrawerHandle as UiDrawerHandle,
+	DrawerTitle as UiDrawerTitle,
+	DrawerTrigger as UiDrawerTrigger,
+} from "@ui-sdk/react/drawer";
+import { XIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 
-import { cn } from "@jwc/ui/lib/utils";
-import type * as React from "react";
-import { Drawer as DrawerPrimitive } from "vaul";
+const CONTENT_CLASS =
+	"group/drawer-content bg-popover text-popover-foreground border-border shadow-elev-xl relative z-50 flex flex-col gap-4 bg-clip-padding text-sm outline-none data-[side=bottom]:w-full data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-3xl data-[side=bottom]:border-t data-[side=top]:w-full data-[side=top]:max-h-[85dvh] data-[side=top]:rounded-b-3xl data-[side=top]:border-b data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:sm:max-w-sm data-[side=left]:border-r data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:sm:max-w-sm data-[side=right]:border-l";
 
-function Drawer({
-	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-	return <DrawerPrimitive.Root data-slot="drawer" {...props} />;
+function Drawer(props: ComponentProps<typeof UiDrawer>) {
+	return <UiDrawer data-slot="drawer" {...props} />;
 }
 
-function DrawerTrigger({
-	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Trigger>) {
-	return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
+function DrawerTrigger(props: ComponentProps<typeof UiDrawerTrigger>) {
+	return <UiDrawerTrigger data-slot="drawer-trigger" {...props} />;
 }
 
-function DrawerPortal({
-	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Portal>) {
-	return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
+function DrawerClose(props: ComponentProps<typeof UiDrawerClose>) {
+	return <UiDrawerClose data-slot="drawer-close" {...props} />;
 }
 
-function DrawerClose({
-	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Close>) {
-	return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
-}
-
-function DrawerOverlay({
+function DrawerBackdrop({
 	className,
 	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Overlay>) {
+}: ComponentProps<typeof UiDrawerBackdrop>) {
 	return (
-		<DrawerPrimitive.Overlay
-			className={cn(
-				"data-open:fade-in-0 data-closed:fade-out-0 data-closed:animate-out data-open:animate-in fixed inset-0 z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
-				className,
-			)}
+		<UiDrawerBackdrop
+			className={partClass(OVERLAY_BACKDROP_CLASS, className)}
 			data-slot="drawer-overlay"
 			{...props}
 		/>
@@ -47,40 +45,60 @@ function DrawerOverlay({
 function DrawerContent({
 	className,
 	children,
+	showCloseButton = true,
+	showHandle = false,
 	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+}: Omit<ComponentProps<typeof UiDrawerContent>, "children"> & {
+	children?: ReactNode;
+	showCloseButton?: boolean;
+	showHandle?: boolean;
+}) {
 	return (
-		<DrawerPortal data-slot="drawer-portal">
-			<DrawerOverlay />
-			<DrawerPrimitive.Content
-				className={cn(
-					"group/drawer-content bg-popover text-popover-foreground fixed z-50 flex h-auto flex-col text-sm data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80vh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-t data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=left]:rounded-r-xl data-[vaul-drawer-direction=left]:border-r data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=right]:rounded-l-xl data-[vaul-drawer-direction=right]:border-l data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:rounded-b-xl data-[vaul-drawer-direction=top]:border-b data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm",
-					className,
-				)}
+		<>
+			<DrawerBackdrop />
+			<UiDrawerContent
+				className={partClass(CONTENT_CLASS, className)}
 				data-slot="drawer-content"
 				{...props}
 			>
-				<div className="bg-muted mx-auto mt-4 hidden h-1 w-[100px] shrink-0 rounded-full group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+				{showHandle && (
+					<UiDrawerHandle
+						aria-label="시트 높이 조절"
+						className="bg-muted mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full"
+					/>
+				)}
 				{children}
-			</DrawerPrimitive.Content>
-		</DrawerPortal>
+				{showCloseButton && (
+					<UiDrawerClose
+						data-slot="drawer-close"
+						render={
+							<Button
+								className="absolute top-3 right-3"
+								size="icon-sm"
+								variant="ghost"
+							/>
+						}
+					>
+						<XIcon aria-hidden />
+						<span className="sr-only">닫기</span>
+					</UiDrawerClose>
+				)}
+			</UiDrawerContent>
+		</>
 	);
 }
 
-function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerHeader({ className, ...props }: ComponentProps<"div">) {
 	return (
 		<div
-			className={cn(
-				"flex flex-col gap-0.5 p-4 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center group-data-[vaul-drawer-direction=top]/drawer-content:text-center md:gap-0.5 md:text-left",
-				className,
-			)}
+			className={cn("flex flex-col gap-0.5 p-4", className)}
 			data-slot="drawer-header"
 			{...props}
 		/>
 	);
 }
 
-function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerFooter({ className, ...props }: ComponentProps<"div">) {
 	return (
 		<div
 			className={cn("mt-auto flex flex-col gap-2 p-4", className)}
@@ -93,11 +111,11 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
 function DrawerTitle({
 	className,
 	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Title>) {
+}: ComponentProps<typeof UiDrawerTitle>) {
 	return (
-		<DrawerPrimitive.Title
-			className={cn(
-				"font-heading text-foreground text-base font-medium",
+		<UiDrawerTitle
+			className={partClass(
+				"type-headline1 text-foreground font-semibold",
 				className,
 			)}
 			data-slot="drawer-title"
@@ -109,10 +127,10 @@ function DrawerTitle({
 function DrawerDescription({
 	className,
 	...props
-}: React.ComponentProps<typeof DrawerPrimitive.Description>) {
+}: ComponentProps<typeof UiDrawerDescription>) {
 	return (
-		<DrawerPrimitive.Description
-			className={cn("text-muted-foreground text-sm", className)}
+		<UiDrawerDescription
+			className={partClass("text-muted-foreground type-label1", className)}
 			data-slot="drawer-description"
 			{...props}
 		/>
@@ -126,8 +144,6 @@ export {
 	DrawerDescription,
 	DrawerFooter,
 	DrawerHeader,
-	DrawerOverlay,
-	DrawerPortal,
 	DrawerTitle,
 	DrawerTrigger,
 };

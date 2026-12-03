@@ -94,7 +94,7 @@ function useSubmissionFilter(rows: readonly SubmissionRow[]) {
 
 function SheetNote() {
 	return (
-		<p className="text-muted-foreground text-[13px]">
+		<p className="text-muted-foreground type-label2">
 			질문 일부만 보여줍니다. 전체 답변은 위쪽 “응답 시트”에서 확인하세요. 납입
 			여부를 바꾸면 시트에도 바로 반영됩니다.
 		</p>

@@ -1,0 +1,101 @@
+/*
+ * 원티드 Montage v4.4.0 공식 타이포그래피 스케일.
+ * 크기(rem)·행간(rem)·자간(em)은 @montage-ui/core v4.4.0 토큰에서 그대로 가져왔다.
+ * Tailwind v4 @utility로 등록해 sm:/md: 등 반응형 변형과 자연스럽게 조합된다.
+ */
+
+@utility type-display2 {
+	font-size: 2.5rem;
+	line-height: 3.25rem;
+	letter-spacing: -0.0282em;
+}
+
+@utility type-display3 {
+	font-size: 2.25rem;
+	line-height: 3rem;
+	letter-spacing: -0.027em;
+}
+
+@utility type-title1 {
+	font-size: 2rem;
+	line-height: 2.75rem;
+	letter-spacing: -0.0253em;
+}
+
+@utility type-title2 {
+	font-size: 1.75rem;
+	line-height: 2.375rem;
+	letter-spacing: -0.0236em;
+}
+
+@utility type-title3 {
+	font-size: 1.5rem;
+	line-height: 2rem;
+	letter-spacing: -0.023em;
+}
+
+@utility type-heading1 {
+	font-size: 1.375rem;
+	line-height: 1.875rem;
+	letter-spacing: -0.0194em;
+}
+
+@utility type-heading2 {
+	font-size: 1.25rem;
+	line-height: 1.75rem;
+	letter-spacing: -0.012em;
+}
+
+@utility type-headline1 {
+	font-size: 1.125rem;
+	line-height: 1.625rem;
+	letter-spacing: -0.002em;
+}
+
+@utility type-headline2 {
+	font-size: 1.0625rem;
+	line-height: 1.5rem;
+	letter-spacing: 0em;
+}
+
+@utility type-body1 {
+	font-size: 1rem;
+	line-height: 1.5rem;
+	letter-spacing: 0.0057em;
+}
+
+@utility type-body1-reading {
+	font-size: 1rem;
+	line-height: 1.625rem;
+	letter-spacing: 0.0057em;
+}
+
+@utility type-body2 {
+	font-size: 0.9375rem;
+	line-height: 1.375rem;
+	letter-spacing: 0.0096em;
+}
+
+@utility type-label1 {
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	letter-spacing: 0.0145em;
+}
+
+@utility type-label2 {
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+	letter-spacing: 0.0194em;
+}
+
+@utility type-caption1 {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	letter-spacing: 0.0252em;
+}
+
+@utility type-caption2 {
+	font-size: 0.6875rem;
+	line-height: 0.875rem;
+	letter-spacing: 0.0311em;
+}

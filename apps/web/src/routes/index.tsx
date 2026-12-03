@@ -45,10 +45,10 @@ function HomePage() {
 			<Intro />
 			<section aria-labelledby={LIST_HEADING_ID} className="mt-10 sm:mt-14">
 				<div className="mb-3 flex items-baseline justify-between px-1">
-					<h2 className="text-[15px] font-semibold" id={LIST_HEADING_ID}>
+					<h2 className="type-body2 font-semibold" id={LIST_HEADING_ID}>
 						접수 중인 신청서
 					</h2>
-					<span className="text-faint-foreground text-[13px] tabular-nums">
+					<span className="text-faint-foreground type-label2 tabular-nums">
 						{forms.length}개
 					</span>
 				</div>
@@ -73,10 +73,10 @@ function HomePage() {
 function Intro() {
 	return (
 		<section className="flex flex-col items-center pt-6 text-center sm:pt-12">
-			<h1 className="font-display text-[32px] leading-[1.2] font-bold tracking-[-0.03em] text-balance sm:text-[44px]">
+			<h1 className="type-title1 sm:type-display2 font-bold text-balance">
 				신청은 여기에서
 			</h1>
-			<p className="text-muted-foreground mt-3 max-w-md text-base leading-relaxed text-pretty sm:mt-4 sm:text-lg">
+			<p className="text-muted-foreground type-body1-reading sm:type-headline1 mt-3 max-w-md text-pretty sm:mt-4">
 				접수 중인 신청서를 골라 신청하세요. 신청 내역과 안내는 문자로
 				보내드립니다.
 			</p>
@@ -91,11 +91,11 @@ function Intro() {
  */
 function FormCard({ form }: { form: OpenForm }) {
 	return (
-		<li className="group bg-card hover:border-border-strong relative flex flex-col gap-4 rounded-xl border p-5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-6">
+		<li className="group bg-card border-border hover:border-border-strong hover:shadow-elev-xs relative flex flex-col gap-4 rounded-2xl border p-5 transition-all sm:flex-row sm:items-center sm:justify-between sm:p-6">
 			<div className="min-w-0">
-				<h3 className="text-lg font-bold tracking-[-0.02em]">
+				<h3 className="type-headline1 font-bold">
 					<Link
-						className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2"
+						className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2"
 						params={{ slug: form.slug }}
 						to="/f/$slug"
 					>
@@ -103,14 +103,14 @@ function FormCard({ form }: { form: OpenForm }) {
 					</Link>
 				</h3>
 				{form.description && (
-					<p className="text-muted-foreground relative z-10 mt-1 line-clamp-2 text-[15px]">
+					<p className="text-muted-foreground type-body2 relative z-10 mt-1 line-clamp-2">
 						{form.description}
 					</p>
 				)}
 			</div>
 			<span
 				aria-hidden
-				className="bg-primary text-primary-foreground inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-full px-5 text-[15px] font-semibold sm:self-auto"
+				className="bg-primary group-hover:bg-primary-strong text-primary-foreground type-body2 inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl px-4 font-semibold transition-colors sm:self-auto"
 			>
 				신청하기
 				<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />

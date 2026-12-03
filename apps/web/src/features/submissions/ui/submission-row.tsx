@@ -35,10 +35,10 @@ export function PaidToggle({ row, name, pending, onToggle }: PaidToggleProps) {
 			aria-label={`${name} 납입 여부`}
 			aria-pressed={row.paid}
 			className={cn(
-				"focus-visible:ring-ring inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60",
+				"focus-visible:ring-ring-halo type-caption1 inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-sm border px-2.5 font-semibold whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60",
 				row.paid
 					? "bg-success-soft text-success-ink border-transparent"
-					: "border-input text-foreground hover:border-foreground/40 border-dashed",
+					: "border-input text-muted-foreground hover:border-border-strong hover:text-foreground border-dashed",
 			)}
 			disabled={pending}
 			onClick={() => onToggle(row)}

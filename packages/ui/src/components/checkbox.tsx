@@ -1,26 +1,28 @@
-"use client";
-
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { cn } from "@jwc/ui/lib/utils";
+import { partClass } from "@jwc/ui/lib/utils";
+import {
+	Checkbox as UiCheckbox,
+	CheckboxIndicator as UiCheckboxIndicator,
+} from "@ui-sdk/react/checkbox";
 import { CheckIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 
-function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+const CHECKBOX_CLASS =
+	"peer border-input bg-card hover:border-border-strong focus-visible:border-ring focus-visible:ring-ring-halo aria-invalid:border-destructive aria-invalid:ring-destructive-halo aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:ring-3";
+
+function Checkbox({ className, ...props }: ComponentProps<typeof UiCheckbox>) {
 	return (
-		<CheckboxPrimitive.Root
-			className={cn(
-				"peer border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3",
-				className,
-			)}
+		<UiCheckbox
+			className={partClass(CHECKBOX_CLASS, className)}
 			data-slot="checkbox"
 			{...props}
 		>
-			<CheckboxPrimitive.Indicator
+			<UiCheckboxIndicator
 				className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
 				data-slot="checkbox-indicator"
 			>
-				<CheckIcon />
-			</CheckboxPrimitive.Indicator>
-		</CheckboxPrimitive.Root>
+				<CheckIcon aria-hidden />
+			</UiCheckboxIndicator>
+		</UiCheckbox>
 	);
 }
 

@@ -134,6 +134,12 @@ const PAGE_TEMPLATES: PageTemplate[] = [
 		interaction: "text",
 	},
 	{
+		name: "design-system",
+		path: "/design-system",
+		heading: "Formpass 디자인 시스템",
+		interaction: "text",
+	},
+	{
 		name: "not-found",
 		path: "/performance-missing-page",
 		heading: "페이지를 찾을 수 없습니다",

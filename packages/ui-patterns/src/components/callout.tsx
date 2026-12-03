@@ -4,23 +4,27 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
- * 어조 → 테두리/옅은 면/아이콘 색. 글자는 본문색 그대로 둔다 (색 글자 문단은 읽기 어렵다).
- * typie 안내 상자: 1px 색 테두리 + 아주 옅은 같은 색 면 + 16px 아이콘.
+ * 어조 → Montage SectionMessage 표면/테두리/아이콘 색.
+ * 8% 반투명 상태 면 + 연한 상태 테두리 + 16px 아이콘, 본문 글자는 가독성 높은 기본색을 유지한다.
  */
 const TONES = {
-	info: { box: "border-info bg-info/5", icon: "text-info", Icon: Info },
+	info: {
+		box: "border-info-line bg-info-soft",
+		icon: "text-info",
+		Icon: Info,
+	},
 	success: {
-		box: "border-success bg-success/5",
+		box: "border-success-line bg-success-soft",
 		icon: "text-success",
 		Icon: CircleCheck,
 	},
 	warning: {
-		box: "border-warning-accent bg-warning-accent/5",
+		box: "border-warning-line bg-warning-soft",
 		icon: "text-warning-accent",
 		Icon: TriangleAlert,
 	},
 	danger: {
-		box: "border-destructive bg-destructive/5",
+		box: "border-destructive-line bg-destructive-soft",
 		icon: "text-destructive",
 		Icon: CircleAlert,
 	},
@@ -57,15 +61,15 @@ export function Callout({
 	return (
 		<div
 			className={cn(
-				"flex gap-2 rounded-md border px-3 py-2.5 text-sm",
+				"type-label1 flex gap-2.5 rounded-xl border px-4 py-3",
 				style.box,
 				className,
 			)}
 			role={role}
 		>
 			<Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", style.icon)} />
-			<div className="min-w-0 flex-1 space-y-2">
-				{Boolean(title) && <p className="font-medium">{title}</p>}
+			<div className="min-w-0 flex-1 space-y-1.5">
+				{Boolean(title) && <p className="font-semibold">{title}</p>}
 				{children}
 			</div>
 		</div>

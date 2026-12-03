@@ -125,7 +125,6 @@ function FormLayout() {
 				actions={
 					<>
 						<Button
-							nativeButton={false}
 							render={
 								// oxlint-disable-next-line jsx-a11y/control-has-associated-label -- 글자("응답 시트")는 Button 자식으로 이 a 안에 렌더된다(render 병합)
 								<a

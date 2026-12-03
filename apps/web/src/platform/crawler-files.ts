@@ -16,6 +16,7 @@ import type { ListedForm } from "./structured-data";
 export const CRAWLER_DISALLOWED_PATHS = [
 	"/r/",
 	"/admin",
+	"/design-system",
 	"/api/",
 	"/_serverFn/",
 ] as const;

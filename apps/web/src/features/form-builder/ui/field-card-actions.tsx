@@ -1,15 +1,6 @@
 import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { IconButton } from "@jwc/ui-patterns/components/pickers";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@jwc/ui/components/alert-dialog";
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
 
@@ -74,25 +65,17 @@ function DeleteDialog({
 		announce(`"${field.label}" 질문을 삭제했습니다`);
 	};
 	return (
-		<AlertDialog onOpenChange={(open) => !open && onClose()} open>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>{`"${field.label}" 질문을 삭제할까요?`}</AlertDialogTitle>
-					<AlertDialogDescription render={<div />}>
-						<ReferenceList locked={lockedFieldIds.has(field.id)} refs={refs} />
-					</AlertDialogDescription>
-				</AlertDialogHeader>
-				<AlertDialogFooter>
-					<AlertDialogCancel>취소</AlertDialogCancel>
-					<AlertDialogAction
-						className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-						onClick={remove}
-					>
-						삭제
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
-		</AlertDialog>
+		<ConfirmDialog
+			confirmLabel="삭제"
+			description={
+				<ReferenceList locked={lockedFieldIds.has(field.id)} refs={refs} />
+			}
+			onCancel={onClose}
+			onConfirm={remove}
+			open
+			title={`"${field.label}" 질문을 삭제할까요?`}
+			tone="destructive"
+		/>
 	);
 }
 

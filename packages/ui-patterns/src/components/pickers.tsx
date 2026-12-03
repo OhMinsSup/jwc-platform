@@ -3,7 +3,9 @@ import { Label } from "@jwc/ui/components/label";
 import {
 	Select,
 	SelectContent,
+	SelectGroup,
 	SelectItem,
+	SelectLabel,
 	SelectTrigger,
 	SelectValue,
 } from "@jwc/ui/components/select";
@@ -44,17 +46,25 @@ export function IconButton({
 	);
 }
 
-interface Choice {
+export interface Choice {
 	disabled?: boolean;
+	/** 항목 옆 보조 문구 (비활성 사유 등). 트리거 라벨에는 포함되지 않는다 */
+	hint?: string;
 	label: string;
 	value: string;
 }
 
-interface ChoiceSelectProps {
+export interface ChoiceGroup {
 	choices: readonly Choice[];
+	label: string;
+}
+
+interface ChoiceSelectProps {
+	choices?: readonly Choice[];
 	className?: string;
 	describedBy?: string;
 	disabled?: boolean;
+	groups?: readonly ChoiceGroup[];
 	id?: string;
 	invalid?: boolean;
 	/** 보이는 라벨이 없을 때의 접근 가능한 이름 */
@@ -62,35 +72,101 @@ interface ChoiceSelectProps {
 	labelledBy?: string;
 	onChange: (value: string) => void;
 	placeholder?: string;
+	presentation?: "auto" | "popover" | "sheet";
+	size?: "sm" | "default" | "lg";
 	/** undefined = 아직 고르지 않음 (placeholder 표시) */
 	value: string | undefined;
 }
 
-/** 선택지 목록을 데이터로 받는 Select. 편집기의 모든 드롭다운이 이 하나를 쓴다 */
+function ChoiceOption({ choice }: { choice: Choice }) {
+	return (
+		<SelectItem
+			disabled={choice.disabled}
+			hint={choice.hint}
+			label={choice.label}
+			value={choice.value}
+		>
+			{choice.label}
+		</SelectItem>
+	);
+}
+
+function findChoiceLabel(
+	value: string | undefined,
+	choices?: readonly Choice[],
+	groups?: readonly ChoiceGroup[],
+): string | undefined {
+	if (value === undefined) {
+		return undefined;
+	}
+	const list = groups
+		? groups.flatMap((group) => group.choices)
+		: (choices ?? []);
+	return list.find((choice) => choice.value === value)?.label;
+}
+
+function ChoiceOptions({
+	choices,
+	groups,
+}: {
+	choices?: readonly Choice[];
+	groups?: readonly ChoiceGroup[];
+}) {
+	if (groups && groups.length > 0) {
+		return (
+			<>
+				{groups.map((group) => (
+					<SelectGroup key={group.label}>
+						<SelectLabel>{group.label}</SelectLabel>
+						{group.choices.map((choice) => (
+							<ChoiceOption choice={choice} key={choice.value} />
+						))}
+					</SelectGroup>
+				))}
+			</>
+		);
+	}
+	return (
+		<>
+			{(choices ?? []).map((choice) => (
+				<ChoiceOption choice={choice} key={choice.value} />
+			))}
+		</>
+	);
+}
+
+/**
+ * 선택지 목록을 데이터로 받는 Select.
+ * 평면 목록(`choices`)과 그룹 목록(`groups`), 비활성 사유(`hint`), 크기(`size`),
+ * 반응형 `presentation="auto"`(데스크톱 팝오버 ↔ 터치 모바일 바텀 시트)를 한 seam에 모은다.
+ */
 export function ChoiceSelect(props: ChoiceSelectProps) {
 	const {
 		choices,
+		groups,
 		value,
 		onChange,
 		label,
 		labelledBy,
 		placeholder,
+		presentation = "auto",
+		size = "default",
 		className,
 		invalid,
 		id,
 		describedBy,
 		disabled,
 	} = props;
+	const selectedLabel = findChoiceLabel(value, choices, groups);
 	return (
 		<Select
 			disabled={disabled}
-			// items: 트리거에 값(opt_1) 대신 라벨을 보여준다. null = 선택 없음(placeholder)
-			items={choices}
 			onValueChange={(next) => {
 				if (next !== null) {
 					onChange(next);
 				}
 			}}
+			presentation={presentation}
 			value={value ?? null}
 		>
 			<SelectTrigger
@@ -100,19 +176,12 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
 				aria-labelledby={labelledBy}
 				className={cn("w-full", className)}
 				id={id}
+				size={size}
 			>
-				<SelectValue placeholder={placeholder} />
+				<SelectValue placeholder={placeholder}>{selectedLabel}</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
-				{choices.map((choice) => (
-					<SelectItem
-						disabled={choice.disabled}
-						key={choice.value}
-						value={choice.value}
-					>
-						{choice.label}
-					</SelectItem>
-				))}
+				<ChoiceOptions choices={choices} groups={groups} />
 			</SelectContent>
 		</Select>
 	);

@@ -34,11 +34,6 @@ const TEMPLATES = [
 ] as const;
 type Template = (typeof TEMPLATES)[number]["value"];
 
-/** 라디오 값은 느슨한 타입으로 온다. 선택지에 있는 값만 템플릿으로 인정한다 */
-function isTemplate(value: unknown): value is Template {
-	return TEMPLATES.some((template) => template.value === value);
-}
-
 const SLUG_PATTERN = "[a-z0-9][a-z0-9-]{1,60}";
 
 function TemplatePicker({
@@ -54,7 +49,7 @@ function TemplatePicker({
 			aria-label="템플릿"
 			className="grid gap-2 sm:grid-cols-2"
 			onValueChange={(next) => {
-				if (isTemplate(next)) {
+				if (next !== null) {
 					onChange(next);
 				}
 			}}

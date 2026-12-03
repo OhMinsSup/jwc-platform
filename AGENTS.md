@@ -134,10 +134,10 @@
 - 응답 시트 표 디자인·열 구성과 폼별 스프레드시트/탭 설정(관리자 폼 "설정" 탭)은 `docs/adr/0025`.
 - 폼 동작은 `packages/form-core`의 순수 함수가 정의(JSON)에서 파생한다. 라벨/옵션/금액을 코드 상수로 두지 않는다.
 - 부수효과(D1, Sheets, SMS, 큐)는 `apps/web/src/server/` 아래에만 둔다. env는 `src/server/runtime.ts`에서만 읽는다.
-- UI는 `packages/ui`(shadcn base-nova + Base UI). 결정 기록은 `docs/adr/0004`.
+- UI는 `packages/ui`(`@ui-sdk/react` 어댑터 + `presentation="auto"` 반응형 바텀 시트). 결정 기록은 `docs/adr/0029` (`docs/adr/0004` UI 항목 대체).
 - 툴체인은 Vite+(포맷/린트/번들 tsrs 타입/테스트/태스크 실행) + syncpack + knip. 결정 기록은 `docs/adr/0005`.
 - 공용 패키지(`common`, `google`, `submission-store`, `observability`, `security`, `analytics`, `ui-patterns`)와 앱의 기능 단위 구조(`features/`, `platform/`), 의존 방향은 `docs/adr/0007`.
-- 디자인 언어(토큰, 글꼴, 셸, 안내 상자 `Callout`)는 `docs/adr/0008`. 색은 상태·데이터에만 쓰고, 안내/오류 상자는 손으로 만들지 않고 `Callout`을 쓴다. 날짜/시각 입력은 `DatePicker`/`TimePicker`/`DateTimePicker`, 표시는 `DateTimeText`를 쓴다 (네이티브 date 입력·문자열 slice 금지).
+- 디자인 시스템(`DESIGN.md`, Montage v4.4.0 CSS-first 토큰·Wanted Sans Variable·타이포/엘리베이션·`Callout`/`StatusBadge`)은 `docs/adr/0030` (`docs/adr/0008` 대체). 모든 시맨틱 토큰은 `packages/ui/src/styles/globals.css`·`typography.css`와 `@jwc/ui/lib/tokens`에 두고, 임의 글꼴 크기·자간·하드코딩 HEX 색상은 린트 `jwc/no-arbitrary-design-tokens`로 차단한다. 안내/오류 상자는 `Callout`, 상태 배지는 `StatusBadge`(의미 `tone`)를 쓰고, 라이브 카탈로그는 `/design-system`(비노출)에서 확인한다. 날짜/시각 입력은 `DatePicker`/`TimePicker`/`DateTimePicker`, 표시는 `DateTimeText`를 쓴다 (네이티브 date 입력·문자열 slice 금지).
 - 검색/AI 노출은 홈·접수 중인 공개 폼만(root 기본은 noindex), 구조화 데이터(JSON-LD)·canonical·robots/sitemap/llms.txt는 `docs/adr/0023`. 경로와 정책은 `apps/web/src/platform/search.ts` 한 곳.
 - 서비스 이름(Formpass)·앱 아이콘·OG 이미지는 `docs/adr/0022`. 이름은 `apps/web/src/platform/brand.ts`, 이미지는 `public/favicon.svg`에서 `pnpm -C apps/web brand:images`로 파생한다. 관리자 인증 표기(JWC)는 바꾸지 않는다.
 - 패키지별 규칙: `apps/web/AGENTS.md`, `packages/form-core/AGENTS.md`, `packages/ui/AGENTS.md`.

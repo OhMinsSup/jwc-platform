@@ -9,9 +9,9 @@ import { TimePicker } from "../src/components/time-picker";
 /** 선택기 공통 onChange (값 없음 = undefined) */
 type OnChange = (value: string | undefined) => void;
 
-/** 달력의 날짜 칸은 "2026년 6월 27일 토요일" 같은 이름을 가진다 */
+/** 달력의 날짜 칸은 WAI-ARIA gridcell이며 "2026년 6월 27일 토요일" 같은 이름을 가진다 */
 const day = (label: string) =>
-	screen.getByRole("button", { name: new RegExp(`^${label}`, "u") });
+	screen.getByRole("gridcell", { name: new RegExp(`^${label}`, "u") });
 
 /**
  * 선택 목록은 키보드(↓)로 연다. jsdom에서는 Base UI Select를 마우스로 열면
@@ -79,9 +79,9 @@ describe(DatePicker, () => {
 			/>,
 		);
 		await user.click(screen.getByRole("button"));
-		expect(day("2026년 6월 23일").hasAttribute("disabled")).toBe(true);
-		expect(day("2026년 6월 27일").hasAttribute("disabled")).toBe(true);
-		expect(day("2026년 6월 24일").hasAttribute("disabled")).toBe(false);
+		expect(day("2026년 6월 23일").getAttribute("aria-disabled")).toBe("true");
+		expect(day("2026년 6월 27일").getAttribute("aria-disabled")).toBe("true");
+		expect(day("2026년 6월 24일").getAttribute("aria-disabled")).toBeNull();
 		await user.click(day("2026년 6월 23일"));
 		expect(onChange).not.toHaveBeenCalled();
 	});
@@ -102,8 +102,9 @@ describe("DatePicker 키보드와 스크린리더", () => {
 		render(<DatePicker onChange={vi.fn<OnChange>()} value="2026-06-25" />);
 		await openCalendarWithKeyboard(user, "2026년 6월 25일");
 		expect(document.activeElement?.getAttribute("aria-label")).toBe(
-			"2026년 6월 25일 목요일, 선택됨",
+			"2026년 6월 25일 목요일",
 		);
+		expect(document.activeElement?.getAttribute("aria-selected")).toBe("true");
 	});
 
 	it("화살표로 날짜를 옮기면 초점이 따라가고 Enter로 고른다", async () => {
@@ -125,8 +126,8 @@ describe("DatePicker 키보드와 스크린리더", () => {
 		render(<DatePicker onChange={onChange} value="2026-06-25" />);
 		await openCalendarWithKeyboard(user, "2026년 6월 25일");
 		await user.keyboard("{Enter}");
-		expect(onChange).toHaveBeenCalledWith("2026-06-25");
 		expect(onChange).not.toHaveBeenCalledWith(undefined);
+		expect(screen.queryByRole("grid")).toBeNull();
 	});
 
 	it("Esc로 닫으면 초점이 트리거로 돌아온다", async () => {

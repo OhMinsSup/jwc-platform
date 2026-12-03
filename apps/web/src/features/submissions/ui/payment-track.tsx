@@ -24,21 +24,17 @@ function collectedPercent(summary: PaymentSummary): number {
 /** 머리 수치: 화면의 질문("누가 아직 안 냈나")에 답하는 가장 큰 숫자 */
 function LeadFigure({ summary }: { summary: PaymentSummary }) {
 	if (summary.unpaidCount === 0) {
-		return (
-			<p className="text-[30px] leading-tight font-semibold tracking-tight">
-				모두 납입했습니다
-			</p>
-		);
+		return <p className="type-title2 font-bold">모두 납입했습니다</p>;
 	}
 	return (
 		<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<span className="text-[30px] leading-tight font-semibold tracking-tight tabular-nums">
+			<span className="type-title2 font-bold tabular-nums">
 				미납 {formatCount(summary.unpaidCount)}
-				<span className="text-muted-foreground ml-0.5 text-lg font-normal">
+				<span className="text-muted-foreground type-headline1 ml-0.5 font-normal">
 					명
 				</span>
 			</span>
-			<span className="text-muted-foreground text-lg tabular-nums">
+			<span className="text-muted-foreground type-headline1 tabular-nums">
 				{formatWon(summary.outstanding)} 남음
 			</span>
 		</p>
@@ -67,7 +63,7 @@ function Track({ summary }: { summary: PaymentSummary }) {
 					style={{ width: `${percent}%` }}
 				/>
 			</div>
-			<div className="mt-2 flex justify-between gap-4 text-[13px] tabular-nums">
+			<div className="type-label2 mt-2 flex justify-between gap-4 tabular-nums">
 				<span>
 					받음 {formatWon(summary.collected)}
 					<span className="text-muted-foreground">
@@ -100,11 +96,13 @@ function Groups({
 	}
 	return (
 		<div>
-			<h3 className="text-muted-foreground mb-2 text-[13px]">{groupLabel}별</h3>
+			<h3 className="text-muted-foreground type-label2 mb-2 font-medium">
+				{groupLabel}별
+			</h3>
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
 				{summary.groups.map((group) => (
 					<div key={group.label}>
-						<dt className="text-sm font-medium">
+						<dt className="type-label1 font-semibold">
 							{group.label}
 							{group.amount !== null && (
 								<span className="text-muted-foreground ml-1.5 font-normal tabular-nums">
@@ -112,7 +110,7 @@ function Groups({
 								</span>
 							)}
 						</dt>
-						<dd className="text-muted-foreground text-[13px] tabular-nums">
+						<dd className="text-muted-foreground type-label2 tabular-nums">
 							<span className="text-foreground">
 								{formatCount(group.count)}명
 							</span>{" "}
@@ -138,11 +136,11 @@ export function PaymentTrack({
 	return (
 		<section
 			aria-labelledby="payment-heading"
-			className="bg-card space-y-5 rounded-xl border p-5"
+			className="bg-card border-border space-y-5 rounded-2xl border p-5 sm:p-6"
 		>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<h2 className="text-base font-semibold" id="payment-heading">
+					<h2 className="type-headline2 font-semibold" id="payment-heading">
 						회비 납입
 					</h2>
 					<LeadFigure summary={summary} />
@@ -155,7 +153,7 @@ export function PaymentTrack({
 			</div>
 			<Track summary={summary} />
 			<Groups groupLabel={groupLabel} summary={summary} />
-			<p className="text-muted-foreground border-t pt-4 text-[13px]">
+			<p className="text-muted-foreground border-rule type-label2 border-t pt-4">
 				입금 계좌 <span className="text-foreground">{account}</span>
 			</p>
 		</section>

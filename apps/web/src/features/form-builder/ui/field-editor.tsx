@@ -1,16 +1,10 @@
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { FormRow } from "@jwc/ui-patterns/components/form-controls";
-import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
-import { Input } from "@jwc/ui/components/input";
 import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectTrigger,
-	SelectValue,
-} from "@jwc/ui/components/select";
+	ChoiceSelect,
+	LabeledSwitch,
+} from "@jwc/ui-patterns/components/pickers";
+import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useCallback, useMemo } from "react";
 
@@ -32,19 +26,26 @@ type Patch = (patch: FieldPatch) => void;
 const SUBHEADING =
 	"font-medium text-muted-foreground text-xs uppercase tracking-wide";
 
-/** 트리거에 유형 이름을 보여주기 위한 값 → 라벨 목록 (Base UI Select items) */
-const TYPE_ITEMS = FIELD_TYPE_ORDER.map((type) => ({
-	value: type,
-	label: FIELD_CATALOG[type].label,
+/** 그룹별 질문 유형 목록 (ChoiceSelect에 데이터로 전달) */
+const TYPE_GROUPS = FIELD_GROUPS.map(({ group, label }) => ({
+	label,
+	choices: FIELD_TYPE_ORDER.filter(
+		(type) => FIELD_CATALOG[type].group === group,
+	).map((type) => ({ value: type, label: FIELD_CATALOG[type].label })),
 }));
+
+function isFieldType(value: string): value is FieldDef["type"] {
+	return Object.hasOwn(FIELD_CATALOG, value);
+}
 
 function TypeSelect({ field, inputId }: { field: FieldDef; inputId: string }) {
 	const { dispatch } = useEditorActions();
 	return (
-		<Select
-			items={TYPE_ITEMS}
-			onValueChange={(type) => {
-				if (type !== null) {
+		<ChoiceSelect
+			groups={TYPE_GROUPS}
+			id={inputId}
+			onChange={(type) => {
+				if (isFieldType(type)) {
 					dispatch({
 						type: "field/changeType",
 						fieldId: field.id,
@@ -53,25 +54,7 @@ function TypeSelect({ field, inputId }: { field: FieldDef; inputId: string }) {
 				}
 			}}
 			value={field.type}
-		>
-			<SelectTrigger className="w-full" id={inputId}>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				{FIELD_GROUPS.map(({ group, label }) => (
-					<SelectGroup key={group}>
-						<SelectLabel>{label}</SelectLabel>
-						{FIELD_TYPE_ORDER.filter(
-							(type) => FIELD_CATALOG[type].group === group,
-						).map((type) => (
-							<SelectItem key={type} value={type}>
-								{FIELD_CATALOG[type].label}
-							</SelectItem>
-						))}
-					</SelectGroup>
-				))}
-			</SelectContent>
-		</Select>
+		/>
 	);
 }
 

@@ -1,3 +1,5 @@
+import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
+import type { StatusTone } from "@jwc/ui-patterns/components/status-badge";
 import { cn } from "@jwc/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -25,16 +27,16 @@ export interface AuditItem {
 	targetType: string;
 }
 
-/** 초대 상태 → 배지 색. 색 + 글자로 구분한다 */
-const INVITE_STATUS_CLASS: Record<InviteStatus, string> = {
-	pending: "bg-warning-soft text-warning",
-	used: "bg-success-soft text-success-ink",
-	expired: "bg-muted text-muted-foreground",
+/** 초대 상태 → 배지 의미 어조. 색 + 점 + 글자로 구분한다 */
+const INVITE_STATUS_TONE: Record<InviteStatus, StatusTone> = {
+	pending: "cautionary",
+	used: "positive",
+	expired: "neutral",
 };
 
 const TH =
-	"bg-muted/60 px-4 py-2.5 text-left font-medium text-muted-foreground text-xs";
-const TD = "px-4 py-2.5";
+	"bg-raised border-b border-rule px-4 py-2.5 text-left font-semibold text-faint-foreground type-caption1";
+const TD = "px-4 py-3";
 
 function isAuditAction(
 	action: string,
@@ -55,8 +57,8 @@ function TableFrame({
 	children: ReactNode;
 }) {
 	return (
-		<div className="bg-card overflow-auto rounded-xl border">
-			<table className="w-full text-sm whitespace-nowrap">
+		<div className="bg-card border-border overflow-auto rounded-2xl border">
+			<table className="type-label1 w-full whitespace-nowrap">
 				<caption className="sr-only">{caption}</caption>
 				{children}
 			</table>
@@ -66,14 +68,10 @@ function TableFrame({
 
 function InviteBadge({ status }: { status: InviteStatus }) {
 	return (
-		<span
-			className={cn(
-				"inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
-				INVITE_STATUS_CLASS[status],
-			)}
-		>
-			{INVITE_STATUS_LABELS[status]}
-		</span>
+		<StatusBadge
+			label={INVITE_STATUS_LABELS[status]}
+			tone={INVITE_STATUS_TONE[status]}
+		/>
 	);
 }
 

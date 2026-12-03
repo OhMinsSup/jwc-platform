@@ -1,17 +1,7 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { LiveRegion } from "@jwc/ui-patterns/components/live-region";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@jwc/ui/components/alert-dialog";
-import { Button } from "@jwc/ui/components/button";
 import {
 	Tabs,
 	TabsContent,
@@ -45,13 +35,7 @@ import type { CommandOutcome } from "./use-editor-session";
 import { useOpenCards } from "./use-open-cards";
 import type { OpenCards } from "./use-open-cards";
 
-const TABS = ["questions", "settings"] as const;
-type Tab = (typeof TABS)[number];
-
-/** 닫힌 탭 목록의 값이므로 알 수 없는 값은 오지 않는다. 와도 무시한다 */
-function isTab(value: unknown): value is Tab {
-	return TABS.some((tab) => tab === value);
-}
+type Tab = "questions" | "settings";
 
 export interface FormBuilderProps {
 	initial: FormDefinition;
@@ -102,7 +86,7 @@ function TabCount({ count }: { count: number }) {
 	);
 }
 
-const VIEW_TRIGGER = "h-8 rounded-md px-3 data-active:bg-background";
+const VIEW_TRIGGER = "h-8 rounded-md px-3 data-selected:bg-background";
 
 /** 편집 화면 전환 (툴바 왼쪽에 들어간다) */
 function ViewSwitch({ issues }: { issues: IssueIndex }) {
@@ -123,7 +107,7 @@ function ViewSwitch({ issues }: { issues: IssueIndex }) {
 	);
 }
 
-/** 비활성 화면은 Radix가 언마운트한다 → 보이는 화면의 DOM만 유지 (펼침 상태는 cards에 남는다) */
+/** 비활성 화면은 @ui-sdk Tabs가 언마운트한다 → 보이는 화면의 DOM만 유지 (펼침 상태는 cards에 남는다) */
 function EditorViews({
 	definition,
 	cards,
@@ -200,29 +184,19 @@ function LeaveConfirm({
 		}
 	};
 	return (
-		<AlertDialog
-			onOpenChange={(open) => !open && blocker.reset?.()}
+		<ConfirmDialog
+			cancelLabel="머무르기"
+			confirmLabel="저장하고 이동"
+			description="이동하기 전에 초안을 저장할까요? 저장하지 않으면 변경사항이 사라집니다."
+			onCancel={() => blocker.reset?.()}
+			onConfirm={saveAndLeave}
 			open={blocker.status === "blocked"}
-		>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>저장하지 않은 변경사항이 있습니다</AlertDialogTitle>
-					<AlertDialogDescription>
-						이동하기 전에 초안을 저장할까요? 저장하지 않으면 변경사항이
-						사라집니다.
-					</AlertDialogDescription>
-				</AlertDialogHeader>
-				<AlertDialogFooter className="gap-2 sm:gap-0">
-					<AlertDialogCancel>머무르기</AlertDialogCancel>
-					<Button onClick={() => blocker.proceed?.()} variant="ghost">
-						저장하지 않고 이동
-					</Button>
-					<AlertDialogAction onClick={saveAndLeave}>
-						저장하고 이동
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
-		</AlertDialog>
+			secondaryAction={{
+				label: "저장하지 않고 이동",
+				onClick: () => blocker.proceed?.(),
+			}}
+			title="저장하지 않은 변경사항이 있습니다"
+		/>
 	);
 }
 
@@ -254,7 +228,7 @@ export function FormBuilder({
 			<LiveRegion ref={announcer} />
 			<Tabs
 				onValueChange={(value) => {
-					if (isTab(value)) {
+					if (value !== null) {
 						setTab(value);
 					}
 				}}

@@ -1,6 +1,8 @@
 import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { DatePicker } from "@jwc/ui-patterns/components/date-picker";
 import { NumberInput } from "@jwc/ui-patterns/components/form-controls";
 import { ChoiceSelect } from "@jwc/ui-patterns/components/pickers";
+import { TimePicker } from "@jwc/ui-patterns/components/time-picker";
 import { Checkbox } from "@jwc/ui/components/checkbox";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
@@ -21,12 +23,6 @@ interface RuleValueInputProps {
 }
 
 const TRIGGER = "w-full bg-background sm:w-48";
-
-/** 날짜/시간 질문은 브라우저 기본 선택기로 같은 형식(YYYY-MM-DD, HH:mm)을 입력받는다 */
-const NATIVE_INPUT_TYPE: Partial<Record<FieldDef["type"], string>> = {
-	date: "date",
-	time: "time",
-};
 
 function OptionValues({ field, rule, label, onChange }: RuleValueInputProps) {
 	const groupId = useId();
@@ -50,7 +46,7 @@ function OptionValues({ field, rule, label, onChange }: RuleValueInputProps) {
 						<Checkbox
 							checked={selected.has(option.value)}
 							id={id}
-							onCheckedChange={(on) => toggle(option.value, on)}
+							onCheckedChange={(on) => toggle(option.value, on === true)}
 						/>
 						<Label className="font-normal" htmlFor={id}>
 							{option.label}
@@ -62,7 +58,36 @@ function OptionValues({ field, rule, label, onChange }: RuleValueInputProps) {
 	);
 }
 
-/** 질문 유형에 맞는 값 입력. 선택형/예·아니오는 실제 목록에서만 고르게 해서 오타 값이 생기지 않는다 */
+function TemporalRuleInput({
+	field,
+	rule,
+	label,
+	onChange,
+}: RuleValueInputProps) {
+	const raw =
+		typeof rule.value === "string" && rule.value ? rule.value : undefined;
+	if (field.type === "date") {
+		return (
+			<DatePicker
+				className={TRIGGER}
+				clearable
+				onChange={(value) => onChange({ ...rule, value: value ?? "" })}
+				placeholder={label}
+				value={raw}
+			/>
+		);
+	}
+	return (
+		<TimePicker
+			className="w-full sm:w-56"
+			onChange={(value) => onChange({ ...rule, value: value ?? "" })}
+			stepMinutes={field.type === "time" ? field.stepMinutes : undefined}
+			value={raw}
+		/>
+	);
+}
+
+/** 질문 유형에 맞는 값 입력. 선택형/예·아니오/날짜·시각은 전용 선택기를 써서 오타와 네이티브 입력 편차를 막는다 */
 export function RuleValueInput(props: RuleValueInputProps) {
 	const { field, rule, label, onChange } = props;
 	if (!opNeedsValue(rule.op)) {
@@ -84,6 +109,9 @@ export function RuleValueInput(props: RuleValueInputProps) {
 			/>
 		);
 	}
+	if (field.type === "date" || field.type === "time") {
+		return <TemporalRuleInput {...props} />;
+	}
 	if (RULE_SPEC_BY_TYPE[field.type].valueKind === "number") {
 		return (
 			<NumberInput
@@ -99,7 +127,7 @@ export function RuleValueInput(props: RuleValueInputProps) {
 			aria-label={label}
 			className={TRIGGER}
 			onChange={(event) => onChange({ ...rule, value: event.target.value })}
-			type={NATIVE_INPUT_TYPE[field.type] ?? "text"}
+			type="text"
 			value={String(rule.value ?? "")}
 		/>
 	);

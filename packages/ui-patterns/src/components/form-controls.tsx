@@ -47,12 +47,15 @@ export function FormRow({
 			<Label htmlFor={inputId}>{label}</Label>
 			{children({ inputId, describedBy, invalid: Boolean(error) })}
 			{hint && (
-				<p className="text-muted-foreground text-xs" id={hintId}>
+				<p className="text-faint-foreground type-caption1" id={hintId}>
 					{hint}
 				</p>
 			)}
 			{error && (
-				<p className="text-destructive text-xs" id={errorId}>
+				<p
+					className="text-destructive-ink type-caption1 font-medium"
+					id={errorId}
+				>
 					{error}
 				</p>
 			)}
@@ -60,7 +63,10 @@ export function FormRow({
 	);
 }
 
-type CommitInputProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
+type CommitInputProps = Omit<
+	ComponentProps<typeof Input>,
+	"value" | "onChange"
+> & {
 	value: string;
 	/** 포커스를 잃거나 Enter일 때 한 번만 호출. Escape는 되돌린다. */
 	onCommit: (value: string) => void;
@@ -110,8 +116,8 @@ export function CommitInput({
 }
 
 type NumberInputProps = Omit<
-	ComponentProps<"input">,
-	"value" | "onChange" | "type"
+	ComponentProps<typeof Input>,
+	"value" | "onChange" | "onValueChange" | "type"
 > & {
 	value: number | undefined;
 	onValueChange: (value: number | undefined) => void;
@@ -139,7 +145,7 @@ export function NumberInput({
 				}
 			}}
 			type="number"
-			value={value ?? ""}
+			value={value === undefined ? "" : String(value)}
 		/>
 	);
 }
@@ -158,15 +164,15 @@ export function IssueList({
 	return (
 		<ul
 			className={cn(
-				"border-destructive bg-destructive/5 space-y-1 rounded-md border px-3 py-2.5 text-sm",
+				"border-destructive-line bg-destructive-soft type-label1 space-y-1.5 rounded-xl border px-4 py-3",
 				className,
 			)}
 		>
 			{issues.map((issue) => (
-				<li className="flex gap-2" key={issue}>
+				<li className="flex gap-2.5" key={issue}>
 					<CircleAlert
 						aria-hidden
-						className="text-destructive mt-0.5 h-4 w-4 shrink-0"
+						className="text-destructive mt-0.5 size-4 shrink-0"
 					/>
 					<span>{issue}</span>
 				</li>
@@ -198,16 +204,16 @@ export function Section({
 	return (
 		<section
 			aria-labelledby={headingId}
-			className="bg-card scroll-mt-24 rounded-xl border p-5 sm:p-6"
+			className="bg-card border-border scroll-mt-24 rounded-2xl border p-5 sm:p-6"
 			id={id}
 		>
 			<div className="flex items-start justify-between gap-4">
 				<div className="space-y-1">
-					<h2 className="text-base font-semibold" id={headingId}>
+					<h2 className="type-headline2 font-semibold" id={headingId}>
 						{title}
 					</h2>
 					{description && (
-						<p className="text-muted-foreground text-sm">{description}</p>
+						<p className="text-muted-foreground type-label1">{description}</p>
 					)}
 				</div>
 				{action}
@@ -228,7 +234,7 @@ interface DisclosureProps {
 	label: string;
 }
 
-/** 펼치기/접기 영역. 접힌 동안 내용은 마운트하지 않는다 (Radix Collapsible) */
+/** 펼치기/접기 영역. 접힌 동안 내용은 마운트하지 않는다 (@ui-sdk/react Collapsible) */
 export function Disclosure({
 	label,
 	icon: Icon,

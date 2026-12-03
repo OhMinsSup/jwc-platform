@@ -7,8 +7,8 @@ export type SaveState = "saved" | "dirty" | "saving";
 
 const SAVE_STATE: Record<SaveState, { text: string; dot: string }> = {
 	saved: { text: "저장됨", dot: "bg-success" },
-	dirty: { text: "저장 안 됨", dot: "bg-warning" },
-	saving: { text: "저장 중…", dot: "bg-warning animate-pulse" },
+	dirty: { text: "저장 안 됨", dot: "bg-warning-accent" },
+	saving: { text: "저장 중…", dot: "bg-warning-accent animate-pulse" },
 };
 
 interface ToolbarProps {
@@ -63,7 +63,7 @@ function StatusLine({
 export function Toolbar(props: ToolbarProps) {
 	const { saveState, busy, notice, onSave, onPublish, views } = props;
 	return (
-		<div className="bg-background sticky top-16 z-20 rounded-xl border px-3 py-2.5 lg:top-4">
+		<div className="bg-card/95 border-border shadow-elev-sm sticky top-16 z-20 rounded-2xl border px-3.5 py-2.5 backdrop-blur lg:top-4">
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				{views}
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -77,7 +77,7 @@ export function Toolbar(props: ToolbarProps) {
 						>
 							{busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
 							초안 저장
-							<kbd className="bg-muted text-muted-foreground hidden rounded border px-1 font-sans text-[10px] sm:inline">
+							<kbd className="bg-muted text-muted-foreground border-border type-caption2 hidden rounded-sm border px-1 font-sans sm:inline">
 								⌘S
 							</kbd>
 						</Button>

@@ -27,17 +27,17 @@ function DonePage() {
 	return (
 		<PublicShell>
 			<div className="flex flex-col items-center py-16 text-center sm:py-24">
-				<CircleCheck aria-hidden className="text-success h-12 w-12" />
-				<h1 className="font-display mt-6 text-[30px] leading-tight font-bold tracking-[-0.03em] text-balance sm:text-[40px]">
+				<CircleCheck aria-hidden className="text-success size-12" />
+				<h1 className="type-title2 sm:type-display2 mt-6 font-bold text-balance">
 					{updated ? "신청 내용이 수정되었습니다" : "신청이 완료되었습니다"}
 				</h1>
-				<p className="text-muted-foreground mt-3 text-base">
+				<p className="text-muted-foreground type-body1 mt-3">
 					입력하신 연락처로 안내 문자가 발송됩니다.
 				</p>
 				<Button
-					className="mt-10 h-11 rounded-full px-6 text-[15px] font-semibold"
-					nativeButton={false}
+					className="mt-10 px-6"
 					render={<Link params={{ id }} to="/r/$id" />}
+					size="lg"
 				>
 					신청 내역 보기
 				</Button>

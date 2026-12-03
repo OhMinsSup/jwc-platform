@@ -40,7 +40,7 @@ function AuthField({ field }: { field: AuthFieldDef }) {
 	return (
 		<Field>
 			<Label
-				className="text-muted-foreground gap-1 text-[13px] font-normal"
+				className="text-muted-foreground type-label2 gap-1 font-medium"
 				htmlFor={field.name}
 			>
 				{field.label}
@@ -51,7 +51,6 @@ function AuthField({ field }: { field: AuthFieldDef }) {
 			<Input
 				aria-describedby={field.hint ? hintId : undefined}
 				autoComplete={field.autoComplete}
-				className="bg-card h-[38px] rounded-md px-3"
 				id={field.name}
 				minLength={field.minLength}
 				maxLength={field.maxLength}
@@ -62,7 +61,7 @@ function AuthField({ field }: { field: AuthFieldDef }) {
 				type={field.type}
 			/>
 			{field.hint && (
-				<p className="text-faint-foreground text-xs" id={hintId}>
+				<p className="text-faint-foreground type-caption1" id={hintId}>
 					{field.hint}
 				</p>
 			)}
@@ -88,17 +87,19 @@ function AuthHeading({
 	return (
 		<div>
 			<AppIcon className="mx-auto mb-6 h-10 w-10" />
-			<h1 className="text-2xl font-extrabold tracking-[-0.02em]">{title}</h1>
+			<h1 className="type-title3 font-bold">{title}</h1>
 			{description && (
-				<p className="text-muted-foreground mt-1 text-sm">{description}</p>
+				<p className="text-muted-foreground type-label1 mt-1.5">
+					{description}
+				</p>
 			)}
 		</div>
 	);
 }
 
 /**
- * 로그인/가입 화면 공용 (typie 로그인 구성): 모눈 바탕 가운데 400px 카드, 옅은 그림자, 표식 → 제목 → 입력 → 주 버튼.
- * 라벨 13px, 입력/버튼 38px. 필드 목록은 데이터로 받는다.
+ * 로그인/가입 화면 공용 (Montage 인증 카드): 중립 캔버스 가운데 400px 상승 카드, 표식 → 제목 → 입력 → 주 버튼.
+ * 필드 목록은 데이터로 받는다.
  */
 export function AuthCard({
 	title,
@@ -111,8 +112,8 @@ export function AuthCard({
 }: AuthCardProps) {
 	const { error, pending, handleSubmit } = useAuthSubmission(fields, onSubmit);
 	return (
-		<main className="bg-grid flex min-h-svh items-center justify-center p-5">
-			<div className="bg-card shadow-soft w-full max-w-[400px] rounded-xl px-6 py-10 sm:p-12">
+		<main className="bg-canvas flex min-h-svh items-center justify-center p-5">
+			<div className="bg-card border-border shadow-elev-sm w-full max-w-[400px] rounded-3xl border px-6 py-10 sm:p-10">
 				<form className="flex flex-col gap-6" onSubmit={handleSubmit}>
 					<AuthHeading description={description} title={title} />
 					{children}
@@ -122,11 +123,7 @@ export function AuthCard({
 						))}
 					</FieldGroup>
 					<AuthError message={error} />
-					<Button
-						className="shadow-soft-sm h-[38px] w-full font-semibold"
-						disabled={pending}
-						type="submit"
-					>
+					<Button className="w-full" disabled={pending} size="lg" type="submit">
 						{pending && (
 							<Loader2 aria-hidden className="h-4 w-4 animate-spin" />
 						)}

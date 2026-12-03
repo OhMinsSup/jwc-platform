@@ -9,7 +9,7 @@ export function NavigationProgress() {
 	return (
 		<output
 			aria-label="페이지 이동"
-			className="bg-foreground pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5"
+			className="bg-primary pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5"
 		>
 			<span className="sr-only">페이지를 불러오는 중입니다.</span>
 		</output>

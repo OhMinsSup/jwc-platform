@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <style>
-    .ink { fill: #17181c; }
+    .ink { fill: #171719; }
     .paper { fill: #ffffff; }
-    .cut { stroke: #17181c; }
+    .cut { stroke: #171719; }
     @media (prefers-color-scheme: dark) {
-      .ink { fill: #f1f1f7; }
-      .paper { fill: #0a0b0e; }
-      .cut { stroke: #f1f1f7; }
+      .ink { fill: #f7f7f8; }
+      .paper { fill: #0f0f10; }
+      .cut { stroke: #f7f7f8; }
     }
   </style>
   <rect class="ink" width="32" height="32" rx="8"/>

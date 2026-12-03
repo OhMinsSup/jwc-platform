@@ -171,6 +171,17 @@ const LAYER_RULES: OxlintOverride[] = [
 			],
 		},
 	},
+	{
+		// 디자인 시스템 거버넌스 (DESIGN.md, ADR-0030): UI 소스에서 임의 크기·자간·하드코딩 HEX 색상 유틸리티 금지
+		files: [
+			"apps/web/src/**/*.{ts,tsx}",
+			"packages/ui/src/**/*.{ts,tsx}",
+			"packages/ui-patterns/src/**/*.{ts,tsx}",
+		],
+		rules: {
+			"jwc/no-arbitrary-design-tokens": "error",
+		},
+	},
 ];
 
 const OVERRIDES: OxlintOverride[] = [
@@ -179,41 +190,6 @@ const OVERRIDES: OxlintOverride[] = [
 		files: ["apps/web/src/routes/**"],
 		plugins: ["typescript"],
 		rules: { "typescript/only-throw-error": "off" },
-	},
-	{
-		// shadcn 생성 코드: 생성기 출력을 손으로 고치지 않는다 (`ui-add`로 다시 받으면 수정이 사라진다).
-		// 아래는 생성 코드가 실제로 걸리는 규칙만이다. 앱 코드에는 모두 그대로 적용된다.
-		files: ["packages/ui/src/**"],
-		plugins: ["react", "jsx-a11y", "typescript"],
-		rules: {
-			complexity: "off",
-			"max-lines": "off",
-			"max-lines-per-function": "off",
-			"no-nested-ternary": "off",
-			"no-param-reassign": "off",
-			"no-shadow": "off",
-			"no-use-before-define": "off",
-			"jsx-a11y/click-events-have-key-events": "off",
-			"jsx-a11y/label-has-associated-control": "off",
-			"jsx-a11y/no-noninteractive-element-interactions": "off",
-			"jsx-a11y/prefer-tag-over-role": "off",
-			"react/button-has-type": "off",
-			"react/hook-use-state": "off",
-			"react/jsx-no-constructed-context-values": "off",
-			"react/no-array-index-key": "off",
-			"react/no-danger": "off",
-			"react/no-unstable-nested-components": "off",
-			"react/set-state-in-effect": "off",
-			"typescript/consistent-return": "off",
-			"typescript/no-deprecated": "off",
-			"typescript/no-unsafe-argument": "off",
-			"typescript/no-unsafe-assignment": "off",
-			"typescript/no-unsafe-member-access": "off",
-			"typescript/no-unsafe-type-assertion": "off",
-			"typescript/prefer-nullish-coalescing": "off",
-			"typescript/restrict-template-expressions": "off",
-			"typescript/strict-boolean-expressions": "off",
-		},
 	},
 	{
 		// 테스트는 시나리오 단위로 길어진다 (함수 길이 제한은 제품 코드 기준)
@@ -315,6 +291,7 @@ export default defineConfig({
 			"packages/observability",
 			"packages/security",
 			"packages/submission-store",
+			"packages/ui",
 			"packages/ui-patterns",
 		],
 	},

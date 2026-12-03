@@ -1,6 +1,6 @@
 # ADR-0008: typie 기준 디자인 언어 (토큰, 글꼴, 앱 셸, 안내 상자)
 
-- 상태: 채택 (Accepted)
+- 상태: 대체됨 (Superseded by [ADR-0030](./0030-montage-design-system.md))
 - 작성일: 2026-11-04
 
 ## Problem 1-Pager

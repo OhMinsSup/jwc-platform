@@ -151,9 +151,10 @@ function ReviewStep({
 			)}
 			<NavButtons onBack={onBack}>
 				<Button
-					className="h-12 flex-1 rounded-full text-[15px] font-semibold"
+					className="h-12 flex-1"
 					disabled={preview || submit.pending || !human.ready}
 					onClick={onSubmit}
+					size="lg"
 				>
 					{submit.pending ? (
 						<Loader2 className="h-5 w-5 animate-spin" />
@@ -245,10 +246,7 @@ function PageForm({
 /** 입력 페이지의 주 버튼 (폼 제출 = 검증 후 다음 단계) */
 function NextButton() {
 	return (
-		<Button
-			className="h-12 flex-1 rounded-full text-[15px] font-semibold"
-			type="submit"
-		>
+		<Button className="h-12 flex-1" size="lg" type="submit">
 			다음
 			<ArrowRight className="ml-2 h-4 w-4" />
 		</Button>
@@ -267,11 +265,11 @@ function StepHeader({
 }) {
 	return (
 		<header className="space-y-2">
-			<h2 className="font-display text-[26px] leading-tight font-bold tracking-[-0.03em] sm:text-[30px]">
-				{title}
-			</h2>
+			<h2 className="type-title2 sm:type-title1 font-bold">{title}</h2>
 			{description && (
-				<p className="text-muted-foreground leading-relaxed">{description}</p>
+				<p className="text-muted-foreground type-body1-reading">
+					{description}
+				</p>
 			)}
 		</header>
 	);
@@ -288,8 +286,9 @@ function NavButtons({
 		<div className="flex gap-3 pt-2">
 			{onBack && (
 				<Button
-					className="h-12 rounded-full px-5 text-[15px]"
+					className="h-12 px-5"
 					onClick={onBack}
+					size="lg"
 					type="button"
 					variant="outline"
 				>

@@ -4,17 +4,21 @@ import type { ESTree } from "vite-plus/lint/plugins";
 /**
  * 이 레포 전용 Oxlint JS 플러그인 (vite.config.ts의 lint.jsPlugins).
  *
- * jwc/no-reexport: 배럴 파일과 재노출을 막는다 (ADR-0007).
- * 모든 심볼은 정의한 파일에서 바로 import한다. 다른 모듈/패키지에서 가져온 것을 다시 내보내지 않는다.
- *   export * from "./x"                         → 금지
- *   export { a } from "./x" (type 포함)          → 금지
- *   import { a } from "./x"; export { a }       → 금지
- *   import a from "./x"; export default a       → 금지
- * 이 파일에서 정의한 것을 내보내는 것은 허용한다 (export { localThing }).
+ * 1) jwc/no-reexport: 배럴 파일과 재노출을 막는다 (ADR-0007).
+ *    모든 심볼은 정의한 파일에서 바로 import한다.
+ * 2) jwc/no-arbitrary-design-tokens: 디자인 시스템 거버넌스 (ADR-0030, DESIGN.md).
+ *    JSX/스타일 문자열에 임의 글꼴 크기(text-[15px]), 임의 자간(tracking-[-0.02em]),
+ *    하드코딩 HEX 색상 유틸리티(bg-[#...], text-[#...], border-[#...])를 쓰지 못하게 막는다.
  */
 
-const MESSAGE =
+const REEXPORT_MESSAGE =
 	"재노출 금지: 정의한 파일에서 직접 import하도록 바꾼다 (배럴/re-export 금지, ADR-0007)";
+
+const ARBITRARY_TOKEN_PATTERN =
+	/(?:^|[\s:"'`])(?:[a-z0-9-]+:)*(?:text-\[\d+(?:\.\d+)?(?:px|rem|em)\]|tracking-\[[^\]]+\]|(?:bg|text|border|ring|fill|stroke)-\[#[0-9a-fA-F]{3,8}\])(?=$|[\s"'`])/u;
+
+const DESIGN_TOKEN_MESSAGE =
+	"임의 디자인 값 금지: Montage 타이포(type-*)와 시맨틱 색 토큰(@jwc/ui/globals.css)을 사용한다 (DESIGN.md, ADR-0030)";
 
 function localName(specifier: ESTree.ExportSpecifier): string | null {
 	return specifier.local.type === "Identifier" ? specifier.local.name : null;
@@ -35,17 +39,17 @@ const noReexport = defineRule({
 				}
 			},
 			ExportAllDeclaration(node) {
-				context.report({ node, message: MESSAGE });
+				context.report({ node, message: REEXPORT_MESSAGE });
 			},
 			ExportNamedDeclaration(node) {
 				if (node.source !== null) {
-					context.report({ node, message: MESSAGE });
+					context.report({ node, message: REEXPORT_MESSAGE });
 					return;
 				}
 				for (const specifier of node.specifiers) {
 					const name = localName(specifier);
 					if (name !== null && imported.has(name)) {
-						context.report({ node: specifier, message: MESSAGE });
+						context.report({ node: specifier, message: REEXPORT_MESSAGE });
 					}
 				}
 			},
@@ -55,8 +59,35 @@ const noReexport = defineRule({
 					declaration.type === "Identifier" &&
 					imported.has(declaration.name)
 				) {
-					context.report({ node, message: MESSAGE });
+					context.report({ node, message: REEXPORT_MESSAGE });
 				}
+			},
+		};
+	},
+});
+
+const noArbitraryDesignTokens = defineRule({
+	meta: {
+		type: "problem",
+		docs: {
+			description:
+				"임의 글꼴 크기·자간·하드코딩 HEX 색상 Tailwind 유틸리티 사용을 금지한다",
+		},
+	},
+	create(context) {
+		function inspectText(node: ESTree.Node, text: string) {
+			if (ARBITRARY_TOKEN_PATTERN.test(text)) {
+				context.report({ node, message: DESIGN_TOKEN_MESSAGE });
+			}
+		}
+		return {
+			Literal(node) {
+				if (typeof node.value === "string") {
+					inspectText(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				inspectText(node, node.value.raw);
 			},
 		};
 	},
@@ -64,5 +95,8 @@ const noReexport = defineRule({
 
 export default definePlugin({
 	meta: { name: "jwc" },
-	rules: { "no-reexport": noReexport },
+	rules: {
+		"no-reexport": noReexport,
+		"no-arbitrary-design-tokens": noArbitraryDesignTokens,
+	},
 });

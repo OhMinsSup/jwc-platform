@@ -7,15 +7,16 @@ import { authenticate } from "./pages";
 import { PERFORMANCE_ORIGIN } from "./settings";
 
 const fontCss = readFileSync(
-	new URL("../../src/fonts/suit.css", import.meta.url),
+	new URL("../../src/fonts/wanted-05.css", import.meta.url),
 	"utf-8",
 );
-const fontUrl = /src:\s*url\("(?<url>[^"]+)"\)/u.exec(fontCss)?.groups?.url;
+const fontUrl = /src:\s*url\("(?<url>[^"]*split\.88\.woff2)"\)/u.exec(fontCss)
+	?.groups?.url;
 if (!fontUrl) {
 	throw new Error("회귀 검사에 사용할 앱 글꼴 주소가 없습니다.");
 }
 
-// Linux 대체 글꼴에서 재현한 설명 폭(295px / SUIT 254px)을 모사한다.
+// Linux 대체 글꼴에서 재현한 설명 폭(295px / 웹폰트 254px)을 모사한다.
 // 앱 글꼴 자체를 재사용해 OS에 설치된 글꼴과 바이너리 fixture에 의존하지 않는다.
 const FALLBACK_SIZE_ADJUST = "116%";
 

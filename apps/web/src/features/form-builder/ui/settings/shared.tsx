@@ -4,15 +4,11 @@ import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import { BUILTIN_TEMPLATE_KEYS } from "@jwc/form-core/definition/reserved";
 import { FormRow } from "@jwc/ui-patterns/components/form-controls";
 import type { FieldIds } from "@jwc/ui-patterns/components/form-controls";
-import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
-import { Button } from "@jwc/ui/components/button";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@jwc/ui/components/select";
+	ChoiceSelect,
+	LabeledSwitch,
+} from "@jwc/ui-patterns/components/pickers";
+import { Button } from "@jwc/ui/components/button";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
@@ -32,28 +28,6 @@ interface AnchorSelectProps {
 	value: string;
 }
 
-/** 기준 질문 목록. 고를 수 없는 질문은 비활성화하고 이유를 옆에 적는다 */
-function AnchorOptions({ choices }: { choices: readonly FieldChoice[] }) {
-	return (
-		<SelectContent>
-			{choices.map(({ field, disabledReason }) => (
-				<SelectItem
-					disabled={Boolean(disabledReason)}
-					key={field.id}
-					value={field.id}
-				>
-					{field.label}
-					{disabledReason && (
-						<span className="text-muted-foreground ml-2 text-xs">
-							({disabledReason})
-						</span>
-					)}
-				</SelectItem>
-			))}
-		</SelectContent>
-	);
-}
-
 /** 기준 질문 선택. 무결성 규칙에 안 맞는 질문은 이유와 함께 비활성화되어 고를 수 없다 */
 export function AnchorSelect({
 	label,
@@ -67,6 +41,12 @@ export function AnchorSelect({
 		value && !current
 			? "선택했던 질문이 없어졌습니다. 다시 선택해주세요"
 			: undefined;
+	const options = choices.map(({ field, disabledReason }) => ({
+		value: field.id,
+		label: field.label,
+		disabled: Boolean(disabledReason),
+		hint: disabledReason ?? undefined,
+	}));
 	return (
 		<FormRow
 			error={error}
@@ -74,28 +54,15 @@ export function AnchorSelect({
 			label={label}
 		>
 			{(ids) => (
-				<Select
-					items={choices.map(({ field }) => ({
-						value: field.id,
-						label: field.label,
-					}))}
-					onValueChange={(next) => {
-						if (next !== null) {
-							onChange(next);
-						}
-					}}
-					value={current ? value : null}
-				>
-					<SelectTrigger
-						aria-describedby={ids.describedBy}
-						aria-invalid={ids.invalid || !current}
-						className="w-full"
-						id={ids.inputId}
-					>
-						<SelectValue placeholder="질문 선택" />
-					</SelectTrigger>
-					<AnchorOptions choices={choices} />
-				</Select>
+				<ChoiceSelect
+					choices={options}
+					describedBy={ids.describedBy}
+					id={ids.inputId}
+					invalid={ids.invalid || !current}
+					onChange={onChange}
+					placeholder="질문 선택"
+					value={current ? value : undefined}
+				/>
 			)}
 		</FormRow>
 	);

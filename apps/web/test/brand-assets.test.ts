@@ -78,7 +78,7 @@ describe("브랜드 아이콘·manifest 계약", () => {
 
 	it("주소창 색(theme-color)은 화면 바탕 토큰(--background)과 같다", () => {
 		const css = readFileSync(
-			new URL("../src/styles.css", import.meta.url),
+			new URL("../../../packages/ui/src/styles/globals.css", import.meta.url),
 			"utf-8",
 		);
 		expect(css).toContain(`--background: ${BRAND_THEME_COLORS.light};`);

@@ -46,10 +46,10 @@ export function CountFilter<V extends string>({
 					<button
 						aria-pressed={selected}
 						className={cn(
-							"bg-card focus-visible:ring-ring flex min-w-0 flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+							"focus-visible:ring-ring-halo flex min-w-0 flex-col items-start rounded-xl border px-4 py-3 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none",
 							selected
-								? "border-foreground outline-foreground outline-[0.5px] outline-solid"
-								: "hover:border-border-strong",
+								? "border-primary bg-primary-subtle"
+								: "bg-card border-border hover:border-border-strong",
 						)}
 						key={option.value}
 						onClick={() => onChange(option.value)}
@@ -57,15 +57,15 @@ export function CountFilter<V extends string>({
 					>
 						<span
 							className={cn(
-								"text-[13px]",
+								"type-label2",
 								selected
-									? "text-foreground font-medium"
-									: "text-muted-foreground",
+									? "text-primary font-semibold"
+									: "text-muted-foreground font-medium",
 							)}
 						>
 							{option.label}
 						</span>
-						<span className="text-base font-semibold tabular-nums">
+						<span className="type-headline2 mt-0.5 font-bold tabular-nums">
 							{option.count ?? 0}
 						</span>
 					</button>

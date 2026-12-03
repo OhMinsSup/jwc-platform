@@ -66,7 +66,7 @@ function FieldTypeItem({
 }) {
 	const Icon = FIELD_ICONS[type];
 	return (
-		<DropdownMenuItem className="gap-3" onClick={() => onAdd(type)}>
+		<DropdownMenuItem className="gap-3" onSelect={() => onAdd(type)}>
 			<Icon aria-hidden className="text-muted-foreground h-4 w-4 shrink-0" />
 			<span className="flex flex-col">
 				<span>{FIELD_CATALOG[type].label}</span>
@@ -84,7 +84,7 @@ interface AddFieldMenuProps {
 	pageTitle: string;
 }
 
-/** 질문 유형 메뉴. Radix 메뉴라 화살표 키 이동/타이핑 검색/Esc가 기본 제공된다 */
+/** 질문 유형 메뉴. @ui-sdk/react Menu라 화살표 키 이동/타이핑 검색/Esc와 모바일 바텀 시트가 기본 제공된다 */
 export function AddFieldMenu({
 	onAdd,
 	disabled,

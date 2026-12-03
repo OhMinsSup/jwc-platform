@@ -93,7 +93,6 @@ function PreviewPage() {
 			<EmptyState
 				action={
 					<Button
-						nativeButton={false}
 						render={<Link params={{ formId }} to="/admin/forms/$formId" />}
 						variant="outline"
 					>

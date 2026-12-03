@@ -12,9 +12,11 @@ export function CenteredMessage({
 }) {
 	return (
 		<div className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
-			<h1 className="text-xl font-bold">{title}</h1>
+			<h1 className="type-heading2 font-bold">{title}</h1>
 			{description && (
-				<p className="text-muted-foreground max-w-md text-sm">{description}</p>
+				<p className="text-muted-foreground type-label1 max-w-md">
+					{description}
+				</p>
 			)}
 			{children}
 		</div>

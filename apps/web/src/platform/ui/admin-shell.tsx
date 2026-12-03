@@ -1,10 +1,10 @@
 import { Button } from "@jwc/ui/components/button";
 import {
-	Sheet,
-	SheetContent,
-	SheetTitle,
-	SheetTrigger,
-} from "@jwc/ui/components/sheet";
+	Drawer,
+	DrawerContent,
+	DrawerTitle,
+	DrawerTrigger,
+} from "@jwc/ui/components/drawer";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, FileText, LogOut, Menu, UsersRound } from "lucide-react";
 import { useState } from "react";
@@ -50,10 +50,8 @@ function BrandMark() {
 		>
 			<AppIcon className="h-7 w-7 shrink-0" />
 			<span className="leading-tight">
-				<span className="font-display block text-[15px] font-bold tracking-[-0.02em]">
-					{BRAND_NAME}
-				</span>
-				<span className="text-muted-foreground block text-[13px]">
+				<span className="type-body2 block font-bold">{BRAND_NAME}</span>
+				<span className="text-muted-foreground type-label2 block">
 					관리자 콘솔
 				</span>
 			</span>
@@ -73,14 +71,14 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 						<Link
 							activeOptions={{ exact: true }}
 							aria-current={current === to ? "page" : undefined}
-							className="text-muted-foreground hover:bg-muted hover:text-foreground data-[current=true]:bg-pressed data-[current=true]:text-foreground group/nav flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors data-[current=true]:font-semibold"
+							className="text-muted-foreground hover:bg-muted hover:text-foreground data-[current=true]:bg-primary-subtle data-[current=true]:text-primary group/nav type-label1 flex h-9 items-center gap-2.5 rounded-lg px-3 font-medium transition-colors data-[current=true]:font-semibold"
 							data-current={current === to}
 							onClick={onNavigate}
 							to={to}
 						>
 							<Icon
 								aria-hidden
-								className="group-data-[current=true]/nav:text-foreground h-4 w-4"
+								className="group-data-[current=true]/nav:text-primary size-4"
 							/>
 							{label}
 						</Link>
@@ -88,7 +86,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 				))}
 				<li>
 					<a
-						className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground type-label1 flex h-9 items-center gap-2.5 rounded-lg px-3 font-medium transition-colors"
 						href="/"
 						rel="noreferrer"
 						target="_blank"
@@ -123,7 +121,7 @@ function AccountFooter({ admin }: { admin: AdminUser }) {
 				<span className="block truncate text-sm font-medium">
 					{admin.name || "관리자"}
 				</span>
-				<span className="text-muted-foreground block truncate text-[13px]">
+				<span className="text-muted-foreground type-caption1 block truncate">
 					{admin.email}
 				</span>
 			</span>
@@ -165,26 +163,26 @@ function SidebarBody({
 function MobileTopbar({ admin }: { admin: AdminUser }) {
 	const [open, setOpen] = useState(false);
 	return (
-		<div className="bg-canvas sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 lg:hidden">
+		<div className="bg-card border-rule sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 lg:hidden">
 			<BrandMark />
-			<Sheet onOpenChange={setOpen} open={open}>
-				<SheetTrigger
+			<Drawer onOpenChange={setOpen} open={open} side="left">
+				<DrawerTrigger
 					render={<Button aria-label="메뉴 열기" size="icon" variant="ghost" />}
 				>
 					<Menu aria-hidden className="h-5 w-5" />
-				</SheetTrigger>
-				<SheetContent className="w-72 p-0" side="left">
-					<SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
+				</DrawerTrigger>
+				<DrawerContent className="w-72 p-0">
+					<DrawerTitle className="sr-only">관리자 메뉴</DrawerTitle>
 					<SidebarBody admin={admin} onNavigate={() => setOpen(false)} />
-				</SheetContent>
-			</Sheet>
+				</DrawerContent>
+			</Drawer>
 		</div>
 	);
 }
 
 /**
- * 관리자 화면 골격 (typie 앱 구성): 사이드바는 240px로 본문과 같은 바탕 위에 있고 1px 선 하나로만 나뉜다.
- * 상단 바 없음. 본문은 가운데 1152px 열, 흰 카드 + 1px 테두리. 작은 화면은 56px 상단 바 + 메뉴 시트.
+ * 관리자 화면 골격 (Montage 콘솔 구성): 240px 흰 표면 사이드바와 1px 반투명 경계선으로 본문 캔버스를 나눈다.
+ * 본문은 가운데 1152px 열, 작은 화면은 56px 상단 바 + 왼쪽 드로어.
  */
 export function AdminShell({
 	admin,
@@ -196,12 +194,12 @@ export function AdminShell({
 	return (
 		<div className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_1fr]">
 			<a
-				className="bg-background sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+				className="bg-card sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
 				href="#admin-main"
 			>
 				본문으로 건너뛰기
 			</a>
-			<aside className="bg-canvas sticky top-0 hidden h-svh border-r lg:block">
+			<aside className="bg-card border-rule sticky top-0 hidden h-svh border-r lg:block">
 				<SidebarBody admin={admin} />
 			</aside>
 			<MobileTopbar admin={admin} />

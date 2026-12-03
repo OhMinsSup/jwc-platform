@@ -1,11 +1,6 @@
 import type { ChoiceOption, FieldOf } from "@jwc/form-core/definition/fields";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@jwc/ui/components/select";
+import { ChoiceSelect } from "@jwc/ui-patterns/components/pickers";
+import { RadioGroup, RadioOption } from "@jwc/ui/components/radio-group";
 import { cn } from "@jwc/ui/lib/utils";
 import { Check } from "lucide-react";
 
@@ -19,7 +14,13 @@ function groupProps(inputId: string, invalid: boolean) {
 	return { id: inputId, "data-invalid": invalid || undefined };
 }
 
-function Chip({
+const CHIP_CLASS =
+	"focus-visible:ring-ring-halo border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none";
+
+const CARD_CLASS =
+	"focus-visible:ring-ring-halo border-input bg-card hover:border-border-strong group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary-subtle flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none";
+
+function ToggleChip({
 	selected,
 	onClick,
 	children,
@@ -32,11 +33,10 @@ function Chip({
 		<button
 			aria-pressed={selected}
 			className={cn(
-				// 띄어쓰기 없는 긴 선택지도 칩 안에서 줄을 바꾼다 (본문 keep-all이라 그대로면 칩이 화면 밖으로 넘친다)
-				"focus-visible:ring-ring max-w-full cursor-pointer rounded-full border px-5 py-2.5 text-sm font-medium [overflow-wrap:anywhere] transition-colors focus-visible:ring-2 focus-visible:outline-none",
+				"focus-visible:ring-ring-halo type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none",
 				selected
 					? "border-primary bg-primary text-primary-foreground"
-					: "border-border bg-card text-muted-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70",
+					: "border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70",
 			)}
 			onClick={onClick}
 			type="button"
@@ -46,27 +46,15 @@ function Chip({
 	);
 }
 
-function OptionCard({
+function RadioCard({
 	option,
 	selected,
-	onClick,
 }: {
 	option: ChoiceOption;
 	selected: boolean;
-	onClick: () => void;
 }) {
 	return (
-		<button
-			aria-pressed={selected}
-			className={cn(
-				"focus-visible:ring-ring flex w-full cursor-pointer items-center justify-between rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
-				selected
-					? "border-foreground bg-card outline-foreground outline-[0.5px] outline-solid"
-					: "border-border bg-card hover:bg-muted group-data-invalid/choice:border-destructive/70",
-			)}
-			onClick={onClick}
-			type="button"
-		>
+		<RadioOption className={CARD_CLASS} value={option.value}>
 			<span>
 				<span className="block font-semibold">{option.label}</span>
 				{option.description && (
@@ -75,8 +63,8 @@ function OptionCard({
 					</span>
 				)}
 			</span>
-			{selected && <Check className="text-foreground h-5 w-5" />}
-		</button>
+			{selected && <Check aria-hidden className="text-primary size-5" />}
+		</RadioOption>
 	);
 }
 
@@ -97,30 +85,15 @@ function ChoiceDropdown({
 	onSelect,
 }: SingleChoiceViewProps) {
 	return (
-		<Select
-			items={field.options}
-			onValueChange={(next) => {
-				if (next !== null) {
-					onSelect(next);
-				}
-			}}
-			value={selected ?? null}
-		>
-			<SelectTrigger
-				aria-invalid={invalid}
-				className="bg-card w-full px-3.5 data-[size=default]:h-12 md:text-[15px]"
-				id={inputId}
-			>
-				<SelectValue placeholder={field.placeholder ?? "선택하세요"} />
-			</SelectTrigger>
-			<SelectContent>
-				{field.options.map((option) => (
-					<SelectItem key={option.value} value={option.value}>
-						{option.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		<ChoiceSelect
+			choices={field.options}
+			id={inputId}
+			invalid={invalid}
+			onChange={onSelect}
+			placeholder={field.placeholder ?? "선택하세요"}
+			size="lg"
+			value={selected}
+		/>
 	);
 }
 
@@ -132,21 +105,25 @@ function ChoiceCards({
 	onSelect,
 }: SingleChoiceViewProps) {
 	return (
-		<div
+		<RadioGroup
 			{...groupProps(inputId, invalid)}
 			aria-invalid={invalid}
 			className="group/choice grid gap-3"
-			role="radiogroup"
+			onValueChange={(next) => {
+				if (next !== null) {
+					onSelect(next);
+				}
+			}}
+			value={selected ?? null}
 		>
 			{field.options.map((option) => (
-				<OptionCard
+				<RadioCard
 					key={option.value}
-					onClick={() => onSelect(option.value)}
 					option={option}
 					selected={selected === option.value}
 				/>
 			))}
-		</div>
+		</RadioGroup>
 	);
 }
 
@@ -158,22 +135,27 @@ function ChoiceChips({
 	onSelect,
 }: SingleChoiceViewProps) {
 	return (
-		<div
+		<RadioGroup
 			{...groupProps(inputId, invalid)}
 			aria-invalid={invalid}
 			className="group/choice flex flex-wrap gap-2"
-			role="radiogroup"
+			onValueChange={(next) => {
+				if (next !== null) {
+					onSelect(next);
+				}
+			}}
+			value={selected ?? null}
 		>
 			{field.options.map((option) => (
-				<Chip
+				<RadioOption
+					className={CHIP_CLASS}
 					key={option.value}
-					onClick={() => onSelect(option.value)}
-					selected={selected === option.value}
+					value={option.value}
 				>
 					{option.label}
-				</Chip>
+				</RadioOption>
 			))}
-		</div>
+		</RadioGroup>
 	);
 }
 
@@ -220,16 +202,26 @@ export function MultiChoiceField({
 			className="group/choice flex flex-wrap gap-2"
 		>
 			{field.options.map((option) => (
-				<Chip
+				<ToggleChip
 					key={option.value}
 					onClick={() => toggle(option.value)}
 					selected={selected.includes(option.value)}
 				>
 					{option.label}
-				</Chip>
+				</ToggleChip>
 			))}
 		</div>
 	);
+}
+
+function booleanKey(value: unknown): "true" | "false" | null {
+	if (value === true) {
+		return "true";
+	}
+	if (value === false) {
+		return "false";
+	}
+	return null;
 }
 
 export function BooleanField({
@@ -240,19 +232,24 @@ export function BooleanField({
 	onChange,
 }: FieldProps<FieldOf<"boolean">>) {
 	return (
-		<div
+		<RadioGroup
 			{...groupProps(inputId, invalid)}
 			aria-invalid={invalid}
 			className="group/choice flex gap-2"
-			role="radiogroup"
+			onValueChange={(next) => {
+				if (next !== null) {
+					onChange(next === "true");
+				}
+			}}
+			value={booleanKey(value)}
 		>
-			<Chip onClick={() => onChange(true)} selected={value === true}>
+			<RadioOption className={CHIP_CLASS} value="true">
 				{field.trueLabel}
-			</Chip>
-			<Chip onClick={() => onChange(false)} selected={value === false}>
+			</RadioOption>
+			<RadioOption className={CHIP_CLASS} value="false">
 				{field.falseLabel}
-			</Chip>
-		</div>
+			</RadioOption>
+		</RadioGroup>
 	);
 }
 
@@ -265,21 +262,22 @@ export function RatingField({
 }: FieldProps<FieldOf<"rating">>) {
 	const scores = Array.from({ length: field.scale }, (_, i) => i + 1);
 	return (
-		<div
+		<RadioGroup
 			{...groupProps(inputId, invalid)}
 			aria-invalid={invalid}
 			className="group/choice flex flex-wrap gap-2"
-			role="radiogroup"
+			onValueChange={(next) => {
+				if (next !== null) {
+					onChange(Number(next));
+				}
+			}}
+			value={typeof value === "number" ? String(value) : null}
 		>
 			{scores.map((score) => (
-				<Chip
-					key={score}
-					onClick={() => onChange(score)}
-					selected={value === score}
-				>
+				<RadioOption className={CHIP_CLASS} key={score} value={String(score)}>
 					{score}
-				</Chip>
+				</RadioOption>
 			))}
-		</div>
+		</RadioGroup>
 	);
 }

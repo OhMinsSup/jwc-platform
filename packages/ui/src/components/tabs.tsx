@@ -1,33 +1,21 @@
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { cn } from "@jwc/ui/lib/utils";
+import { partClass } from "@jwc/ui/lib/utils";
+import {
+	Tabs as UiTabs,
+	TabsList as UiTabsList,
+	TabsPanel as UiTabsPanel,
+	TabsTab as UiTabsTab,
+} from "@ui-sdk/react/tabs";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
-
-function Tabs({
-	className,
-	orientation = "horizontal",
-	...props
-}: TabsPrimitive.Root.Props) {
-	return (
-		<TabsPrimitive.Root
-			className={cn(
-				"group/tabs flex gap-2 data-horizontal:flex-col",
-				className,
-			)}
-			data-orientation={orientation}
-			data-slot="tabs"
-			{...props}
-		/>
-	);
-}
+import type { ComponentProps } from "react";
 
 const tabsListVariants = cva(
-	"group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center rounded-lg p-[3px] group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
+	"group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center rounded-xl p-1 group-data-horizontal/tabs:h-10 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none data-[variant=line]:p-0",
 	{
 		variants: {
 			variant: {
 				default: "bg-muted",
-				line: "gap-1 bg-transparent",
+				line: "border-rule gap-1 border-b bg-transparent",
 			},
 		},
 		defaultVariants: {
@@ -36,14 +24,35 @@ const tabsListVariants = cva(
 	},
 );
 
+const TABS_TRIGGER_CLASS =
+	"text-muted-foreground hover:text-foreground focus-visible:border-ring focus-visible:ring-ring-halo type-label1 relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-1 font-semibold whitespace-nowrap transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 group-data-[variant=default]/tabs-list:data-selected:shadow-elev-xs group-data-[variant=line]/tabs-list:data-selected:shadow-none data-selected:bg-card data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+
+function Tabs<T extends string = string>({
+	className,
+	orientation = "horizontal",
+	...props
+}: ComponentProps<typeof UiTabs<T>>) {
+	return (
+		<UiTabs
+			className={partClass(
+				"group/tabs flex gap-2 data-horizontal:flex-col",
+				className,
+			)}
+			data-slot="tabs"
+			orientation={orientation}
+			{...props}
+		/>
+	);
+}
+
 function TabsList({
 	className,
 	variant = "default",
 	...props
-}: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+}: ComponentProps<typeof UiTabsList> & VariantProps<typeof tabsListVariants>) {
 	return (
-		<TabsPrimitive.List
-			className={cn(tabsListVariants({ variant }), className)}
+		<UiTabsList
+			className={partClass(tabsListVariants({ variant }), className)}
 			data-slot="tabs-list"
 			data-variant={variant}
 			{...props}
@@ -51,26 +60,26 @@ function TabsList({
 	);
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTrigger({
+	className,
+	...props
+}: ComponentProps<typeof UiTabsTab>) {
 	return (
-		<TabsPrimitive.Tab
-			className={cn(
-				"text-foreground/60 hover:text-foreground focus-visible:border-ring focus-visible:outline-ring focus-visible:ring-ring/50 dark:text-muted-foreground dark:hover:text-foreground relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-				"group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
-				"data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground",
-				"after:bg-foreground after:absolute after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100",
-				className,
-			)}
+		<UiTabsTab
+			className={partClass(TABS_TRIGGER_CLASS, className)}
 			data-slot="tabs-trigger"
 			{...props}
 		/>
 	);
 }
 
-function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
+function TabsContent({
+	className,
+	...props
+}: ComponentProps<typeof UiTabsPanel>) {
 	return (
-		<TabsPrimitive.Panel
-			className={cn("flex-1 text-sm outline-none", className)}
+		<UiTabsPanel
+			className={partClass("flex-1 text-sm outline-none", className)}
 			data-slot="tabs-content"
 			{...props}
 		/>

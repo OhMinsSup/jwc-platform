@@ -80,7 +80,6 @@ function SmsOffConfirm({
 			onCancel={onClose}
 			onConfirm={() => {
 				dispatch({ type: "sms/set", phoneFieldId: null });
-				onClose();
 			}}
 			open={open}
 			title="SMS 알림을 끌까요?"

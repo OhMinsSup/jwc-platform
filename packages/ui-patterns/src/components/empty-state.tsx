@@ -17,11 +17,16 @@ export function EmptyState({
 	action,
 }: EmptyStateProps) {
 	return (
-		<div className="bg-card flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center">
-			<Icon aria-hidden className="text-muted-foreground h-5 w-5" />
-			<p className="mt-3 font-semibold">{title}</p>
+		<div className="bg-card border-border flex flex-col items-center rounded-2xl border border-dashed px-6 py-12 text-center">
+			<span
+				aria-hidden
+				className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-xl"
+			>
+				<Icon className="size-5" />
+			</span>
+			<p className="type-body1 mt-3.5 font-semibold">{title}</p>
 			{description && (
-				<p className="text-muted-foreground mt-1 max-w-sm text-sm">
+				<p className="text-muted-foreground type-label1 mt-1 max-w-sm">
 					{description}
 				</p>
 			)}

@@ -151,17 +151,17 @@ export function ogImageHtml(
 	return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 ${fontCss}
 * { box-sizing: border-box; margin: 0; }
-body { width: ${OG_IMAGE.width}px; height: ${OG_IMAGE.height}px; overflow: hidden; color: #17181c;
-  font-family: "SUIT Variable", sans-serif; letter-spacing: -0.015em; word-break: keep-all;
-  background: ${BRAND_THEME_COLORS.light}; background-image: linear-gradient(#eeeff2 1px, transparent 1px),
-  linear-gradient(90deg, #eeeff2 1px, transparent 1px); background-size: 30px 30px;
+body { width: ${OG_IMAGE.width}px; height: ${OG_IMAGE.height}px; overflow: hidden; color: #171719;
+  font-family: "Wanted Sans Variable", sans-serif; letter-spacing: 0.0057em; word-break: keep-all;
+  background: ${BRAND_THEME_COLORS.light}; background-image: linear-gradient(#70737c14 1px, transparent 1px),
+  linear-gradient(90deg, #70737c14 1px, transparent 1px); background-size: 30px 30px;
   display: flex; align-items: center; justify-content: space-between; padding: 0 96px; }
 .copy { max-width: 560px; }
 .brand { display: flex; align-items: center; gap: 20px; }
 .brand svg { width: 76px; height: 76px; }
-.name { font: 800 76px/1 "Wanted Sans Variable", sans-serif; letter-spacing: -0.035em; }
-.tagline { margin-top: 44px; font: 700 44px/1.25 "Wanted Sans Variable", sans-serif; letter-spacing: -0.03em; }
-.description { margin-top: 18px; font-size: 25px; line-height: 1.5; color: #4d4e51; }
+.name { font: 800 76px/1 "Wanted Sans Variable", sans-serif; letter-spacing: -0.0319em; }
+.tagline { margin-top: 44px; font: 700 44px/1.25 "Wanted Sans Variable", sans-serif; letter-spacing: -0.0282em; }
+.description { margin-top: 18px; font-size: 25px; line-height: 1.5; color: #5a5c63; }
 ${ticketCss()}
 </style></head><body>
 <div class="copy">
@@ -175,18 +175,18 @@ ${ticketHtml()}
 
 function ticketCss(): string {
 	return `.ticket { position: relative; width: 380px; height: 236px; transform: rotate(-6deg);
-  display: flex; background: #fff; border: 1px solid #dfe0e3; border-radius: 22px;
-  box-shadow: 0 24px 48px -24px rgb(23 24 28 / 0.25); }
+  display: flex; background: #fff; border: 1px solid #70737c29; border-radius: 22px;
+  box-shadow: 0 10px 15px -5px #1717171a, 0 24px 38px -10px #1717171f; }
 .ticket::before, .ticket::after { content: ""; position: absolute; top: 50%; width: 36px; height: 36px;
-  margin-top: -18px; border-radius: 50%; background: ${BRAND_THEME_COLORS.light}; border: 1px solid #dfe0e3; }
+  margin-top: -18px; border-radius: 50%; background: ${BRAND_THEME_COLORS.light}; border: 1px solid #70737c29; }
 .ticket::before { left: -19px; clip-path: inset(0 0 0 50%); }
 .ticket::after { right: -19px; clip-path: inset(0 50% 0 0); }
 .main { flex: 1; padding: 34px 30px; display: flex; flex-direction: column; gap: 14px; }
-.badge { align-self: flex-start; padding: 6px 14px; border-radius: 999px; font-size: 18px; font-weight: 700;
-  color: #005d3e; background: #effff6; border: 1px solid #00714a33; }
-.line { height: 14px; border-radius: 7px; background: #eff0f3; }
-.stub { width: 112px; border-left: 3px dashed #dfe0e3; display: grid; place-items: center; }
-.check { width: 58px; height: 58px; border-radius: 50%; background: #00714a; display: grid; place-items: center; }`;
+.badge { align-self: flex-start; padding: 6px 14px; border-radius: 8px; font-size: 18px; font-weight: 700;
+  color: #007a29; background: #00bf4014; border: 1px solid #00bf4047; }
+.line { height: 14px; border-radius: 7px; background: #70737c14; }
+.stub { width: 112px; border-left: 3px dashed #70737c38; display: grid; place-items: center; }
+.check { width: 58px; height: 58px; border-radius: 50%; background: #0066ff; display: grid; place-items: center; }`;
 }
 
 function ticketHtml(): string {

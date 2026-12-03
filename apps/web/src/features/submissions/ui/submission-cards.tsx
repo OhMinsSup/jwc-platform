@@ -55,11 +55,11 @@ export function SubmissionCards({
 							/>
 						</div>
 						{details && (
-							<p className="text-muted-foreground truncate text-[13px]">
+							<p className="text-muted-foreground type-label2 truncate">
 								{details}
 							</p>
 						)}
-						<p className="text-faint-foreground flex flex-wrap gap-x-2 text-xs tabular-nums">
+						<p className="text-faint-foreground type-caption1 flex flex-wrap gap-x-2 tabular-nums">
 							{row.amount !== null && (
 								<span className="text-foreground font-medium">
 									{formatWon(row.amount)}

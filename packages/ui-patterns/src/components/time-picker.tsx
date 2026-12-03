@@ -20,10 +20,9 @@ const DEFAULT_STEP_MINUTES = 30;
 const nameWithoutLabel = (id: string | undefined, name: string) =>
 	id === undefined ? name : undefined;
 
-/** 선택 트리거 크기 (Select 트리거는 data-size 높이를 쓰므로 같은 선택자로 덮는다) */
 const TRIGGER_SIZES: Record<PickerSize, string> = {
-	default: "bg-card min-w-24",
-	lg: "bg-card min-w-28 px-3.5 data-[size=default]:h-12 md:text-[15px]",
+	default: "min-w-24",
+	lg: "min-w-28",
 };
 
 export interface TimePickerProps {
@@ -42,6 +41,7 @@ export interface TimePickerProps {
 
 /** 간격이 1시간을 나누지 않을 때: 자정부터 간격마다의 시각 목록 */
 function SlotSelect(props: TimePickerProps & { step: number }) {
+	const size = props.size ?? "default";
 	const choices = timeSlots(props.step).map((slot) => ({
 		value: slot,
 		label: slot,
@@ -49,7 +49,7 @@ function SlotSelect(props: TimePickerProps & { step: number }) {
 	return (
 		<ChoiceSelect
 			choices={choices}
-			className={cn(TRIGGER_SIZES[props.size ?? "default"], props.className)}
+			className={cn(TRIGGER_SIZES[size], props.className)}
 			describedBy={props.describedBy}
 			disabled={props.disabled}
 			id={props.id}
@@ -57,6 +57,7 @@ function SlotSelect(props: TimePickerProps & { step: number }) {
 			label={nameWithoutLabel(props.id, "시각")}
 			onChange={props.onChange}
 			placeholder="시각 선택"
+			size={size}
 			value={props.value}
 		/>
 	);
@@ -73,7 +74,8 @@ export function TimePicker(props: TimePickerProps) {
 	}
 	const { value, onChange, id, describedBy, invalid, disabled, className } =
 		props;
-	const trigger = TRIGGER_SIZES[props.size ?? "default"];
+	const size = props.size ?? "default";
+	const trigger = TRIGGER_SIZES[size];
 	const time = parseTime(value);
 	return (
 		<div className={cn("grid grid-cols-2 gap-2", className)}>
@@ -89,6 +91,7 @@ export function TimePicker(props: TimePickerProps) {
 					onChange(toTimeString(Number(hour), time?.minute ?? 0))
 				}
 				placeholder="시"
+				size={size}
 				value={time === undefined ? undefined : String(time.hour)}
 			/>
 			<ChoiceSelect
@@ -101,6 +104,7 @@ export function TimePicker(props: TimePickerProps) {
 					onChange(toTimeString(time?.hour ?? 0, Number(minute)))
 				}
 				placeholder="분"
+				size={size}
 				value={time === undefined ? undefined : String(time.minute)}
 			/>
 		</div>

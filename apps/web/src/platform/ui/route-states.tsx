@@ -12,7 +12,7 @@ export function NotFound() {
 			description="주소를 다시 확인해주세요."
 			title="페이지를 찾을 수 없습니다"
 		>
-			<Button nativeButton={false} render={<Link to="/" />} variant="outline">
+			<Button render={<Link to="/" />} variant="outline">
 				처음으로
 			</Button>
 		</CenteredMessage>

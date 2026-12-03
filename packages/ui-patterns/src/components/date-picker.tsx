@@ -1,27 +1,24 @@
-import { Button } from "@jwc/ui/components/button";
-import { Calendar } from "@jwc/ui/components/calendar";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@jwc/ui/components/popover";
+	DatePickerClear,
+	DatePickerContent,
+	DatePickerRoot,
+	DatePickerTrigger,
+} from "@jwc/ui/components/date-picker";
 import { cn } from "@jwc/ui/lib/utils";
 import { CalendarDays } from "lucide-react";
-import { useId, useRef, useState } from "react";
-import type { Matcher } from "react-day-picker";
-import { ko } from "react-day-picker/locale";
+import { useId } from "react";
+import type { ComponentProps } from "react";
 
 import {
 	formatDateLabel,
 	formatDateLabelShort,
 	parseLocalDate,
-	toLocalDateString,
 } from "../lib/local-date";
 
-/** 크기: 관리자 기본(32px, 짧은 날짜) / 공개 신청 화면(48px, 15px 글자, 긴 날짜, 큰 달력 칸) */
+/** 크기: 관리자 기본(40px, 짧은 날짜) / 공개 신청 화면(48px, 15px 글자, 긴 날짜, 큰 달력 칸) */
 export const PICKER_SIZES = {
-	default: "",
-	lg: "h-12 px-3.5 md:text-[15px]",
+	default: "h-10 rounded-xl px-3",
+	lg: "h-12 rounded-xl px-3.5 md:type-body2",
 } as const;
 const CALENDAR_SIZES = {
 	default: "",
@@ -43,73 +40,10 @@ export interface DatePickerProps {
 	min?: string;
 	onChange: (value: string | undefined) => void;
 	placeholder?: string;
+	presentation?: "auto" | "popover" | "sheet";
 	size?: PickerSize;
-	/** "YYYY-MM-DD" (브라우저 date 입력과 같은 형식) */
+	/** "YYYY-MM-DD" (타임존 없는 로컬 날짜 문자열) */
 	value: string | undefined;
-}
-
-/** 달력에서 Tab으로 들어가는 날짜 칸 (고른 날짜, 없으면 오늘/첫 선택 가능일) */
-const DAY_FOCUS_TARGET = '[role="grid"] button[tabindex="0"]';
-
-/** min/max → 달력에서 막을 날짜 */
-function disabledDays(min: string | undefined, max: string | undefined) {
-	const matchers: Matcher[] = [];
-	const first = parseLocalDate(min);
-	const last = parseLocalDate(max);
-	if (first) {
-		matchers.push({ before: first });
-	}
-	if (last) {
-		matchers.push({ after: last });
-	}
-	return matchers;
-}
-
-interface CalendarPanelProps {
-	clearable: boolean;
-	size: PickerSize;
-	max: string | undefined;
-	min: string | undefined;
-	onCommit: (value: string | undefined) => void;
-	selected: Date | undefined;
-}
-
-/** 팝오버 안: 한국어 달력 + (선택 항목이면) 지우기 */
-function CalendarPanel({
-	selected,
-	min,
-	max,
-	clearable,
-	size,
-	onCommit,
-}: CalendarPanelProps) {
-	return (
-		<>
-			<Calendar
-				className={CALENDAR_SIZES[size]}
-				defaultMonth={selected ?? parseLocalDate(min)}
-				disabled={disabledDays(min, max)}
-				locale={ko}
-				mode="single"
-				onSelect={(day) => onCommit(toLocalDateString(day))}
-				// 고른 날짜를 다시 눌러도 선택이 풀리지 않게 한다 (지우기는 아래 버튼으로만)
-				required
-				selected={selected}
-			/>
-			{clearable && selected && (
-				<div className="border-t p-2">
-					<Button
-						className="w-full"
-						onClick={() => onCommit(undefined)}
-						size="sm"
-						variant="ghost"
-					>
-						날짜 지우기
-					</Button>
-				</div>
-			)}
-		</>
-	);
 }
 
 /**
@@ -125,27 +59,6 @@ function describedByIds(
 	return ids.filter(Boolean).join(" ") || undefined;
 }
 
-/**
- * 팝오버 본문. 열릴 때 초점은 Base UI 기본값(첫 버튼 = "이전 달로 이동")이 아니라
- * 날짜 칸으로 보낸다: 키보드 사용자가 바로 화살표로 고를 수 있게. 못 찾으면 기본 동작(true).
- */
-function CalendarPopup(props: CalendarPanelProps) {
-	const panel = useRef<HTMLDivElement>(null);
-	const focusDay = () =>
-		panel.current?.querySelector<HTMLElement>(DAY_FOCUS_TARGET) ?? true;
-	return (
-		<PopoverContent
-			align="start"
-			className="w-auto p-0"
-			initialFocus={focusDay}
-		>
-			<div ref={panel}>
-				<CalendarPanel {...props} />
-			</div>
-		</PopoverContent>
-	);
-}
-
 /** 입력 모양 트리거 버튼 클래스 (값이 없으면 placeholder 색) */
 function triggerClass(
 	hasValue: boolean,
@@ -153,63 +66,78 @@ function triggerClass(
 	className: string | undefined,
 ) {
 	return cn(
-		"bg-card w-full justify-start gap-2 px-2.5 font-normal",
-		!hasValue && "text-muted-foreground",
+		"bg-card w-full justify-start gap-2 font-normal",
+		!hasValue && "text-faint-foreground",
 		PICKER_SIZES[size],
 		className,
 	);
 }
 
+/** 기본 영어 aria-label("Choose date")을 제거해 바깥 <label> 또는 한국어 텍스트를 이름으로 쓴다 */
+function renderKoreanTrigger(slotProps: ComponentProps<"button">) {
+	const { "aria-label": _englishLabel, ...rest } = slotProps;
+	return <button {...rest} type="button" />;
+}
+
+function forwardSingleDate(
+	next: unknown,
+	onChange: (value: string | undefined) => void,
+) {
+	if (typeof next === "string") {
+		onChange(next);
+	} else if (next === null) {
+		onChange(undefined);
+	}
+}
+
+function ClearFooter({ show }: { show: boolean }) {
+	if (!show) {
+		return null;
+	}
+	return (
+		<div className="mt-2 border-t pt-2">
+			<DatePickerClear>날짜 지우기</DatePickerClear>
+		</div>
+	);
+}
+
 /**
- * 날짜 선택기: 입력 모양 버튼 + 한국어 달력 팝오버.
+ * 날짜 선택기: ui-sdk DatePicker 기반 (데스크톱 팝오버 ↔ 모바일 터치 바텀 시트).
  * 값은 타임존 없는 "YYYY-MM-DD" 문자열이라 브라우저 타임존과 무관하다. 고르면 바로 닫힌다.
  */
-export function DatePicker({
-	value,
-	onChange,
-	min,
-	max,
-	id,
-	describedBy,
-	invalid,
-	placeholder = "날짜 선택",
-	clearable = false,
-	size = "default",
-	className,
-}: DatePickerProps) {
-	const [open, setOpen] = useState(false);
+export function DatePicker(props: DatePickerProps) {
 	const valueId = useId();
-	const selected = parseLocalDate(value);
-	const commit = (next: string | undefined) => {
-		onChange(next);
-		setOpen(false);
-	};
+	const size = props.size ?? "default";
+	const selected = parseLocalDate(props.value);
+	const display = selected
+		? LABELS[size](selected)
+		: (props.placeholder ?? "날짜 선택");
 	return (
-		<Popover onOpenChange={setOpen} open={open}>
-			<PopoverTrigger
-				render={
-					<Button
-						aria-describedby={describedByIds(id, valueId, describedBy)}
-						aria-invalid={invalid}
-						className={triggerClass(Boolean(selected), size, className)}
-						id={id}
-						variant="outline"
-					/>
-				}
+		<DatePickerRoot
+			closeOnSelect
+			defaultMonth={(props.value ?? props.min)?.slice(0, 7)}
+			max={props.max}
+			min={props.min}
+			mode="single"
+			onValueChange={(next) => forwardSingleDate(next, props.onChange)}
+			presentation={props.presentation ?? "auto"}
+			value={props.value ?? null}
+		>
+			<DatePickerTrigger
+				aria-describedby={describedByIds(props.id, valueId, props.describedBy)}
+				aria-invalid={props.invalid}
+				className={triggerClass(Boolean(selected), size, props.className)}
+				id={props.id}
+				render={renderKoreanTrigger}
 			>
 				<CalendarDays aria-hidden className="text-muted-foreground size-4" />
 				<span className="truncate tabular-nums" id={valueId}>
-					{selected ? LABELS[size](selected) : placeholder}
+					{display}
 				</span>
-			</PopoverTrigger>
-			<CalendarPopup
-				clearable={clearable}
-				max={max}
-				min={min}
-				onCommit={commit}
-				selected={selected}
-				size={size}
-			/>
-		</Popover>
+			</DatePickerTrigger>
+			<DatePickerContent calendarClassName={CALENDAR_SIZES[size]}>
+				<ClearFooter show={Boolean(props.clearable && selected)} />
+			</DatePickerContent>
+		</DatePickerRoot>
 	);
 }

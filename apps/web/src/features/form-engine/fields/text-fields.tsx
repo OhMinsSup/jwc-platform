@@ -5,7 +5,7 @@ import { Textarea } from "@jwc/ui/components/textarea";
 
 import type { FieldProps } from "./types";
 
-const INPUT_CLASS = "bg-card h-12 px-3.5 md:text-[15px]";
+const INPUT_CLASS = "h-12 px-3.5 md:type-body2";
 
 function textValue(value: unknown): string {
 	return typeof value === "string" ? value : "";
@@ -41,7 +41,7 @@ export function LongTextField({
 	return (
 		<Textarea
 			aria-invalid={invalid}
-			className="bg-card min-h-28 resize-y px-3.5 py-3 md:text-[15px]"
+			className="md:type-body2 min-h-28 resize-y px-3.5 py-3"
 			id={inputId}
 			maxLength={field.maxLength}
 			onChange={(e) => onChange(e.target.value)}
@@ -118,7 +118,7 @@ export function NumberField({
 			placeholder={field.placeholder}
 			step={field.integer ? 1 : "any"}
 			type="number"
-			value={typeof value === "number" ? value : ""}
+			value={typeof value === "number" ? String(value) : ""}
 		/>
 	);
 }

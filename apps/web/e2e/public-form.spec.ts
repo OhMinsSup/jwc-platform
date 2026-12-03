@@ -18,7 +18,7 @@ async function openForm(page: Page) {
 async function pickDateWithKeyboard(page: Page) {
 	await page.getByLabel("방문 날짜").focus();
 	await page.keyboard.press("Enter");
-	const focusedDay = page.locator('[role="grid"] button:focus');
+	const focusedDay = page.locator('[role="grid"] [role="gridcell"]:focus');
 	await expect(focusedDay).toHaveAttribute("aria-label", /^2030년 1월 1일/u);
 	await page.keyboard.press("ArrowRight");
 	await expect(focusedDay).toHaveAttribute("aria-label", /^2030년 1월 2일/u);
@@ -124,7 +124,7 @@ test("독립 질문의 입력과 함께 조건부 질문의 표시·검증도 �
 	await openForm(page);
 	await expect(page.getByLabel("추가 요청 내용")).toHaveCount(0);
 	await page
-		.getByRole("button", { name: "추가 요청 있음", exact: true })
+		.getByRole("radio", { name: "추가 요청 있음", exact: true })
 		.click();
 	await expect(page.getByLabel("추가 요청 내용")).toBeVisible();
 	await page.getByRole("button", { name: "다음", exact: true }).click();
@@ -133,7 +133,7 @@ test("독립 질문의 입력과 함께 조건부 질문의 표시·검증도 �
 		"true",
 	);
 	await page
-		.getByRole("button", { name: "추가 요청 없음", exact: true })
+		.getByRole("radio", { name: "추가 요청 없음", exact: true })
 		.click();
 	await expect(page.getByLabel("추가 요청 내용")).toHaveCount(0);
 });
@@ -148,4 +148,23 @@ test("폰트 CDN을 사용할 수 없어도 본문과 입력을 사용할 수 �
 	).toBeVisible();
 	await page.getByLabel("이름").fill("폰트 장애 테스트");
 	await expect(page.getByLabel("이름")).toHaveValue("폰트 장애 테스트");
+});
+
+test.describe("모바일 터치 presentation='auto'", () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+	test("터치 모바일에서 날짜 선택기를 열면 바텀 시트(data-presentation='sheet')로 열린다", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await page.getByLabel("방문 날짜").tap();
+		const content = page.locator('[data-slot="date-picker-content"]');
+		await expect(content).toBeVisible();
+		await expect(content).toHaveAttribute("data-presentation", "sheet");
+		const targetDay = page.getByRole("gridcell", { name: /^2030년 1월 2일/u });
+		// 바텀 시트 열림 스프링이 끝나 뷰포트 안에 안착한 뒤 탭한다 (진행 중 scrollIntoView가 시트 스크롤을 건드리지 않게)
+		await expect(targetDay).toBeInViewport();
+		await targetDay.tap();
+		await expect(page.getByLabel("방문 날짜")).toContainText("2030년 1월 2일");
+	});
 });

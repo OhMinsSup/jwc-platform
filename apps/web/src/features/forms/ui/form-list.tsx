@@ -37,17 +37,17 @@ function FormRow({ form, origin }: { form: FormSummary; origin: string }) {
 	const publicPath = `/f/${form.slug}`;
 	return (
 		<li
-			className={`group hover:bg-muted/70 relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors ${ROW_GRID}`}
+			className={`group hover:bg-raised relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors ${ROW_GRID}`}
 		>
 			<div className="min-w-0">
 				<Link
-					className="focus-visible:after:ring-ring block truncate font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
+					className="focus-visible:after:ring-ring type-body2 block truncate font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
 					params={{ formId: form.id }}
 					to="/admin/forms/$formId"
 				>
 					{form.title}
 				</Link>
-				<span className="text-muted-foreground mt-0.5 flex items-center gap-1 text-[13px]">
+				<span className="text-muted-foreground type-label2 mt-0.5 flex items-center gap-1">
 					<span className="truncate">{publicPath}</span>
 					<CopyButton
 						label={`${form.title} 신청 링크 복사`}
@@ -65,7 +65,7 @@ function FormRow({ form, origin }: { form: FormSummary; origin: string }) {
 				</span>
 				<span className="text-muted-foreground ml-0.5">건</span>
 			</p>
-			<p className="text-muted-foreground text-right text-[13px] tabular-nums">
+			<p className="text-muted-foreground type-label2 text-right tabular-nums">
 				<span className="sr-only">마지막 수정 </span>
 				<DateTimeText value={form.updatedAt} />
 			</p>
@@ -124,9 +124,9 @@ export function FormList({ forms }: { forms: readonly FormSummary[] }) {
 				options={options}
 				value={status}
 			/>
-			<div className="bg-card rounded-xl border">
-				<div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-					<h2 className="text-base font-semibold">
+			<div className="bg-card border-border rounded-2xl border">
+				<div className="border-rule flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+					<h2 className="type-headline2 font-semibold">
 						{status === "all"
 							? "모든 폼"
 							: `${FORM_STATUS_META[status].label} 폼`}
