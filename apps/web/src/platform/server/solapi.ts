@@ -1,5 +1,5 @@
 import { hmacWithSecret } from "@jwc/common/crypto";
-import { bytesToHex } from "@jwc/common/encoding";
+import { bytesToHex, utf8 } from "@jwc/common/encoding";
 import { z } from "zod";
 
 /**
@@ -35,13 +35,22 @@ export interface SmsSender {
 	send: (to: string, text: string) => Promise<{ messageId: string }>;
 }
 
+function formatAuthHeader(
+	apiKey: string,
+	date: string,
+	salt: string,
+	signature: string,
+): string {
+	return `HMAC-SHA256 apiKey=${apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
+}
+
 export async function solapiAuthHeader(
 	config: SolapiConfig,
 	date: string,
 	salt: string,
 ): Promise<string> {
 	const signature = await hmacWithSecret(config.apiSecret, date + salt);
-	return `HMAC-SHA256 apiKey=${config.apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
+	return formatAuthHeader(config.apiKey, date, salt, signature);
 }
 
 export function createSolapiSender(
@@ -49,16 +58,35 @@ export function createSolapiSender(
 	fetchImpl: typeof fetch = fetch,
 	now: () => Date = () => new Date(),
 ): SmsSender {
+	let hmacKeyPromise: Promise<CryptoKey> | null = null;
+	const sign = async (payload: string): Promise<string> => {
+		hmacKeyPromise ??= crypto.subtle.importKey(
+			"raw",
+			utf8(config.apiSecret),
+			{ name: "HMAC", hash: "SHA-256" },
+			false,
+			["sign"],
+		);
+		const key = await hmacKeyPromise;
+		const signature = await crypto.subtle.sign("HMAC", key, utf8(payload));
+		return bytesToHex(new Uint8Array(signature));
+	};
 	return {
 		async send(to, text) {
 			const date = now().toISOString();
 			const salt = bytesToHex(
 				crypto.getRandomValues(new Uint8Array(SALT_BYTES)),
 			);
+			const authorization = formatAuthHeader(
+				config.apiKey,
+				date,
+				salt,
+				await sign(date + salt),
+			);
 			const response = await fetchImpl(SEND_URL, {
 				method: "POST",
 				headers: {
-					authorization: await solapiAuthHeader(config, date, salt),
+					authorization,
 					"content-type": "application/json",
 				},
 				body: JSON.stringify({ message: { to, from: config.sender, text } }),

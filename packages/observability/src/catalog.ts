@@ -38,12 +38,12 @@ export function allowedFields<C extends EventCatalog, E extends keyof C>(
 ): Record<string, FieldValue> {
 	const allowed: readonly string[] = catalog[event]?.fields ?? [];
 	const given: Partial<Record<string, FieldValue>> = fields;
-	const entries: [string, FieldValue][] = [];
+	const result: Record<string, FieldValue> = {};
 	for (const key of allowed) {
 		const value = given[key];
 		if (value !== undefined) {
-			entries.push([key, scrub(value)]);
+			result[key] = scrub(value);
 		}
 	}
-	return Object.fromEntries(entries);
+	return result;
 }

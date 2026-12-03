@@ -14,17 +14,34 @@ const GUARDDOG = z.object({
 	issues: z.number().int().nonnegative(),
 	risks: z.array(z.unknown()),
 });
-export function optionalPackages(source: string) {
+export interface ParsedLockfile {
+	locked: Set<string>;
+	optional: string[];
+}
+
+export function parseLockfile(source: string): ParsedLockfile {
 	const parsed: unknown = parse(source);
-	const lock = LOCK.parse(parsed);
+	const result = LOCK.safeParse(parsed);
+	if (!result.success) {
+		throw new Error("pnpm lockfile v9의 packages가 필요합니다.");
+	}
 	const entries = new Map<string, boolean>();
-	for (const [snapshot, value] of Object.entries(lock.snapshots)) {
+	for (const [snapshot, value] of Object.entries(result.data.snapshots)) {
 		const [key] = snapshot.split("(");
 		if (key) {
 			entries.set(key, (entries.get(key) ?? true) && value.optional === true);
 		}
 	}
-	return [...entries].filter(([, optional]) => optional).map(([key]) => key);
+	return {
+		locked: new Set(Object.keys(result.data.packages)),
+		optional: [...entries]
+			.filter(([, optional]) => optional)
+			.map(([key]) => key),
+	};
+}
+
+export function optionalPackages(source: string) {
+	return parseLockfile(source).optional;
 }
 
 const DEPENDENCY_GROUPS = [
@@ -34,12 +51,7 @@ const DEPENDENCY_GROUPS = [
 ];
 
 export function lockedPackages(source: string) {
-	const parsed: unknown = parse(source);
-	const result = LOCK.safeParse(parsed);
-	if (!result.success) {
-		throw new Error("pnpm lockfile v9의 packages가 필요합니다.");
-	}
-	return new Set(Object.keys(result.data.packages));
+	return parseLockfile(source).locked;
 }
 
 export function installedPaths(projects: unknown) {
@@ -57,8 +69,10 @@ export function installedPaths(projects: unknown) {
 				if (typeof dependency.path !== "string") {
 					throw new TypeError("설치된 패키지의 경로가 누락됐습니다.");
 				}
-				paths.add(dependency.path);
-				pending.push(dependency);
+				if (!paths.has(dependency.path)) {
+					paths.add(dependency.path);
+					pending.push(dependency);
+				}
 			}
 		}
 	}

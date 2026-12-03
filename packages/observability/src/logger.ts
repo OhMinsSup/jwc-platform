@@ -43,10 +43,16 @@ const CONSOLE: Record<LogLevel, (line: string) => void> = {
 	},
 };
 
+/** 한 요청/작업 범위가 메모리에 보관할 최대 PostHog 이벤트 수 (폭주 시 OOM 방지) */
+const MAX_CAPTURED_EVENTS = 100;
+
 /** 보고 대상 실패를 현재 범위의 PostHog 버퍼에 $exception으로 넣는다 (범위 밖이면 무시) */
 function captureException(failure: ReportableFailure, operation: string): void {
 	const scope = currentScope();
-	if (!(scope && failure.report)) {
+	if (
+		!(scope && failure.report) ||
+		scope.captured.length >= MAX_CAPTURED_EVENTS
+	) {
 		return;
 	}
 	scope.captured.push({
@@ -74,20 +80,25 @@ export function createLogger<C extends EventCatalog>(catalog: C): Logger<C> {
 	): void {
 		const scope = currentScope();
 		const safe = allowedFields(catalog, event, fields);
+		const timestamp = new Date().toISOString();
 		CONSOLE[level](
 			JSON.stringify({
 				level,
 				event,
-				at: new Date().toISOString(),
+				at: timestamp,
 				requestId: scope?.requestId,
 				...safe,
 			}),
 		);
-		if (scope && catalog[event]?.analytics === true) {
+		if (
+			scope &&
+			catalog[event]?.analytics === true &&
+			scope.captured.length < MAX_CAPTURED_EVENTS
+		) {
 			scope.captured.push({
 				event: event.replaceAll(".", "_"),
 				properties: safe,
-				timestamp: new Date().toISOString(),
+				timestamp,
 			});
 		}
 	}

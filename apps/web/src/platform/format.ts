@@ -8,11 +8,13 @@ export function formatDateTime(epochMs: number): string {
 	return formatInTimeZone(epochMs, ADMIN_TIME_ZONE).slice(0, 16);
 }
 
+const KO_NUMBER_FORMAT = new Intl.NumberFormat("ko-KR");
+
 export function formatCount(value: number): string {
-	return value.toLocaleString("ko-KR");
+	return KO_NUMBER_FORMAT.format(value);
 }
 
 /** 금액 → "65,000원" (단위는 붙여 쓰고, 화면에서는 숫자보다 작게/회색으로 둘 수 있게 숫자만 따로도 쓴다) */
 export function formatWon(value: number): string {
-	return `${value.toLocaleString("ko-KR")}원`;
+	return `${KO_NUMBER_FORMAT.format(value)}원`;
 }

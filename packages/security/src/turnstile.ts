@@ -25,17 +25,21 @@ export async function verifyTurnstile(
 	if (!token) {
 		return "missing";
 	}
-	const response = await fetchImpl(SITEVERIFY_URL, {
-		method: "POST",
-		body: new URLSearchParams({
-			secret: secretKey,
-			response: token,
-			remoteip: remoteIp,
-		}),
-	});
-	if (!response.ok) {
+	try {
+		const response = await fetchImpl(SITEVERIFY_URL, {
+			method: "POST",
+			body: new URLSearchParams({
+				secret: secretKey,
+				response: token,
+				remoteip: remoteIp,
+			}),
+		});
+		if (!response.ok) {
+			return "unavailable";
+		}
+		const parsed = SiteverifyResponseSchema.safeParse(await response.json());
+		return parsed.success && parsed.data.success ? "passed" : "rejected";
+	} catch {
 		return "unavailable";
 	}
-	const parsed = SiteverifyResponseSchema.safeParse(await response.json());
-	return parsed.success && parsed.data.success ? "passed" : "rejected";
 }

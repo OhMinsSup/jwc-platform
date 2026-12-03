@@ -4,7 +4,7 @@ import { columnHeaderOf } from "../definition/fields";
 import { checkFieldValue, sheetCellOf } from "../field-types/values";
 import { CELL_CODECS, PART_CODECS } from "./cells";
 import type { SheetCell } from "./cells";
-import { acceptedHeaders, findColumnByHeader, sheetColumns } from "./columns";
+import { columnIndexByHeader } from "./columns";
 import type { SheetColumn } from "./columns";
 import type { ParsedSheetRow, SheetRecord, SheetWriteCell } from "./record";
 import { SYSTEM_CELLS } from "./system-cells";
@@ -44,11 +44,7 @@ export function toSheetRow(
 	sheetHeaders: string[],
 	record: SheetRecord,
 ): SheetWriteCell[] {
-	const byHeader = new Map(
-		sheetColumns(definition).flatMap((column) =>
-			acceptedHeaders(column).map((header) => [header, column] as const),
-		),
-	);
+	const byHeader = columnIndexByHeader(definition);
 	return sheetHeaders.map((header) => {
 		const column = byHeader.get(header.trim());
 		return column ? cellFor(definition, column, record) : null;
@@ -72,11 +68,40 @@ function isSplitColumn(
 	return column?.kind === "field" && sheetCellOf(column.field).parts !== null;
 }
 
-/** 시트 행 → 레코드 (답변 원본은 시트이므로 읽기 경로에서 사용) */
-export function parseSheetRow(
+interface ResolvedHeader {
+	column: SheetColumn;
+	header: string;
+	index: number;
+	split: boolean;
+}
+
+/**
+ * 시트 헤더를 한 번만 해석해 행 파서를 만든다 (O(M) 준비 → 행마다 O(M)).
+ * 여러 행을 읽는 readAllRecords에서 행·셀마다 sheetColumns를 다시 계산하지 않는다.
+ */
+export function createSheetRowParser(
 	definition: FormDefinition,
-	sheetHeaders: string[],
-	cells: SheetCell[],
+	sheetHeaders: readonly string[],
+): (cells: readonly SheetCell[]) => ParsedSheetRow {
+	const byHeader = columnIndexByHeader(definition);
+	const resolved: ResolvedHeader[] = [];
+	for (const [index, header] of sheetHeaders.entries()) {
+		const column = byHeader.get(header.trim());
+		if (column) {
+			resolved.push({
+				index,
+				header,
+				column,
+				split: isSplitColumn(column),
+			});
+		}
+	}
+	return (cells) => parseResolvedRow(resolved, cells);
+}
+
+function parseResolvedRow(
+	resolved: readonly ResolvedHeader[],
+	cells: readonly SheetCell[],
 ): ParsedSheetRow {
 	const parsed: ParsedSheetRow = {
 		id: "",
@@ -85,10 +110,9 @@ export function parseSheetRow(
 		errors: {},
 	};
 	const split = new Map<string, SplitCells>();
-	for (const [index, header] of sheetHeaders.entries()) {
-		const column = findColumnByHeader(definition, header);
+	for (const { index, header, column, split: isSplit } of resolved) {
 		const cell = cells[index] ?? "";
-		if (isSplitColumn(column)) {
+		if (isSplit && column.kind === "field") {
 			const collected = split.get(column.field.id) ?? { field: column.field };
 			if (column.part === "whole") {
 				collected.whole = { cell, column, header };
@@ -96,7 +120,7 @@ export function parseSheetRow(
 				collected[column.part] = cell;
 			}
 			split.set(column.field.id, collected);
-		} else if (column) {
+		} else {
 			applyCell(parsed, column, header, cell);
 		}
 	}
@@ -104,6 +128,15 @@ export function parseSheetRow(
 		applySplit(parsed, collected);
 	}
 	return parsed;
+}
+
+/** 시트 행 → 레코드 (답변 원본은 시트이므로 읽기 경로에서 사용) */
+export function parseSheetRow(
+	definition: FormDefinition,
+	sheetHeaders: string[],
+	cells: SheetCell[],
+): ParsedSheetRow {
+	return createSheetRowParser(definition, sheetHeaders)(cells);
 }
 
 function isBlank(cell: SheetCell | undefined): cell is undefined {

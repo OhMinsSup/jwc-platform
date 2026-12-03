@@ -127,14 +127,24 @@ export function acceptedHeaders(column: SheetColumn): readonly string[] {
 		: [column.header];
 }
 
+/** 헤더 이름(이전 이름 포함) → 시트 컬럼 O(1) 조회 인덱스 */
+export function columnIndexByHeader(
+	definition: FormDefinition,
+): ReadonlyMap<string, SheetColumn> {
+	const index = new Map<string, SheetColumn>();
+	for (const column of sheetColumns(definition)) {
+		for (const header of acceptedHeaders(column)) {
+			index.set(header, column);
+		}
+	}
+	return index;
+}
+
 export function findColumnByHeader(
 	definition: FormDefinition,
 	header: string,
 ): SheetColumn | undefined {
-	const trimmed = header.trim();
-	return sheetColumns(definition).find((column) =>
-		acceptedHeaders(column).includes(trimmed),
-	);
+	return columnIndexByHeader(definition).get(header.trim());
 }
 
 /** 정의에는 있지만 시트 헤더에 (이전 이름으로도) 없는 컬럼의 헤더 */

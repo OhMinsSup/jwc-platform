@@ -21,14 +21,14 @@ export function allowedProps<C extends EventCatalog, E extends keyof C>(
 ): Record<string, PropValue> {
 	const allowed: readonly string[] = catalog[event] ?? [];
 	const given: Partial<Record<string, PropValue>> = props;
-	const entries: [string, PropValue][] = [];
+	const result: Record<string, PropValue> = {};
 	for (const key of allowed) {
 		const value = given[key];
 		if (value !== undefined) {
-			entries.push([key, value]);
+			result[key] = value;
 		}
 	}
-	return Object.fromEntries(entries);
+	return result;
 }
 
 /** URL을 담는 PostHog 기본 속성 (sanitizeUrl 대상) */

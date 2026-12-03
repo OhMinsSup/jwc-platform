@@ -4,6 +4,7 @@ import type { BuiltinTemplateKey } from "./definition/reserved";
 import { formatFieldValue } from "./field-types/values";
 
 const TEMPLATE_TOKEN = /\{\{\s*(?<key>[a-z][a-z0-9_]*)\s*\}\}/gu;
+const KO_NUMBER_FORMAT = new Intl.NumberFormat("ko-KR");
 
 /** 결제 금액. 결제 설정이 없거나 금액을 정할 수 없으면 null */
 export function computeAmount(
@@ -43,7 +44,7 @@ export function messageVariables(
 	const amount = computeAmount(definition, answers);
 	const builtins: Record<BuiltinTemplateKey, string> = {
 		title: definition.title,
-		amount: amount === null ? "" : amount.toLocaleString("ko-KR"),
+		amount: amount === null ? "" : KO_NUMBER_FORMAT.format(amount),
 		account: definition.payment?.account ?? "",
 		link: context.link,
 		submission_id: context.submissionId,

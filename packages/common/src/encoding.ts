@@ -1,9 +1,17 @@
 /** Workers/브라우저/Node 공통 바이트 인코딩 (Buffer 미사용) */
 
+const BASE64_CHUNK = 0x80_00;
+const HEX_TABLE = Array.from({ length: 256 }, (_, value) =>
+	value.toString(16).padStart(2, "0"),
+);
+const UTF8_ENCODER = new TextEncoder();
+
 export function bytesToBase64(bytes: Uint8Array): string {
 	let binary = "";
-	for (const byte of bytes) {
-		binary += String.fromCodePoint(byte);
+	for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK) {
+		binary += String.fromCodePoint(
+			...bytes.subarray(offset, offset + BASE64_CHUNK),
+		);
 	}
 	return btoa(binary);
 }
@@ -28,13 +36,15 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
 }
 
 export function bytesToHex(bytes: Uint8Array): string {
-	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-		"",
-	);
+	let hex = "";
+	for (const byte of bytes) {
+		hex += HEX_TABLE[byte] ?? "";
+	}
+	return hex;
 }
 
 export function utf8(text: string): Uint8Array<ArrayBuffer> {
-	return new TextEncoder().encode(text);
+	return UTF8_ENCODER.encode(text);
 }
 
 /** 길이 노출 없는 상수 시간 비교 (서명/시크릿 비교용) */

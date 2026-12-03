@@ -42,9 +42,10 @@ function requestIdOf(request: Request): string {
 
 async function flush(
 	scope: TelemetryScope,
+	config: PostHogConfig | null,
 	options: ObserveOptions,
 ): Promise<void> {
-	const result = await flushToPostHog(scope, options.posthog());
+	const result = await flushToPostHog(scope, config);
 	if (result.status !== undefined || result.error !== undefined) {
 		options.onFlushFailed?.(result);
 	}
@@ -67,6 +68,7 @@ function logsFor(config: PostHogConfig): PostHogLogs {
 	if (posthogLogs?.configKey === configKey) {
 		return posthogLogs;
 	}
+	const previous = posthogLogs;
 	// OpenTelemetry 3.x: Resource 클래스 대신 resourceFromAttributes, 프로세서는 생성자에서 등록하고
 	// 프로세서는 exporter를 옵션 객체로 받는다
 	const provider = new LoggerProvider({
@@ -85,6 +87,9 @@ function logsFor(config: PostHogConfig): PostHogLogs {
 		logger: provider.getLogger("jwc-form-posthog-log-exporter"),
 		provider,
 	};
+	if (previous) {
+		void previous.provider.shutdown().catch(() => false);
+	}
 	return posthogLogs;
 }
 
@@ -119,7 +124,7 @@ export function observeFetch<Env, Ctx extends WaitUntilContext>(
 		emitPostHogLog(config, "worker.fetch_received");
 		const response = await runInScope(scope, () => inner(request, env, ctx));
 		emitPostHogLog(config, "worker.fetch_responded");
-		ctx.waitUntil(flush(scope, options));
+		ctx.waitUntil(flush(scope, config, options));
 		if (config) {
 			ctx.waitUntil(flushPostHogLogs(config));
 		}
@@ -146,7 +151,7 @@ export async function observeTask<T>(
 	try {
 		return await runInScope(scope, run);
 	} finally {
-		ctx.waitUntil(flush(scope, options));
+		ctx.waitUntil(flush(scope, config, options));
 		if (config) {
 			ctx.waitUntil(flushPostHogLogs(config));
 		}

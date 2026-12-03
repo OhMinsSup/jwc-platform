@@ -15,8 +15,7 @@ import { z } from "zod";
 import {
 	guarddogExitCode,
 	installedPaths,
-	lockedPackages,
-	optionalPackages,
+	parseLockfile,
 	runChecks,
 } from "./model.ts";
 import { execute } from "./process.ts";
@@ -61,10 +60,8 @@ function readJson(directory: string, name: string): unknown {
 
 function packageTargets(projects: unknown, filter?: string) {
 	const source = readFileSync(path.join(ROOT, "pnpm-lock.yaml"), "utf-8");
-	const lock = lockedPackages(source);
-	const excluded = optionalPackages(source).map((key) =>
-		key.replaceAll("/", "+"),
-	);
+	const { locked: lock, optional } = parseLockfile(source);
+	const excluded = optional.map((key) => key.replaceAll("/", "+"));
 	const store = `${realpathSync(path.join(ROOT, "node_modules/.pnpm"))}${path.sep}`;
 	const targets = new Map<string, Target>();
 	let skipped = 0;

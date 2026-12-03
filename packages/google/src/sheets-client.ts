@@ -113,11 +113,14 @@ function shouldRetry(error: unknown, retryOn: RetryOn): boolean {
 		: error.status === TOO_MANY_REQUESTS;
 }
 
-type SheetsRequest = <T>(
-	path: string,
-	schema: z.ZodType<T>,
-	init?: JsonRequestInit,
-) => Promise<T>;
+interface SheetsTransport {
+	request: <T>(
+		path: string,
+		schema: z.ZodType<T>,
+		init?: JsonRequestInit,
+	) => Promise<T>;
+	send: (path: string, init: JsonRequestInit) => Promise<void>;
+}
 
 const AddSheetResponseSchema = z.object({
 	replies: z.array(
@@ -142,21 +145,37 @@ const BatchValuesResponseSchema = z.object({
 		.optional(),
 });
 
-/** 쓰기 응답 본문은 쓰지 않는다 */
-const IgnoredResponseSchema = z.unknown();
-
 function valuesPath(range: string): string {
 	return `/values/${encodeURIComponent(range)}`;
 }
 
-function createRequest(
+async function runWithRetry<T>(
+	retry: RetryPolicy,
+	retryOn: RetryOn,
+	action: () => Promise<T>,
+): Promise<T> {
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			// oxlint-disable-next-line no-await-in-loop -- 재시도는 앞 시도의 실패를 본 뒤에만 의미가 있다
+			return await action();
+		} catch (error) {
+			if (attempt >= retry.maxAttempts || !shouldRetry(error, retryOn)) {
+				throw error;
+			}
+			// oxlint-disable-next-line no-await-in-loop -- 위와 같은 이유로 순차 대기
+			await retry.sleep(retry.delayMs(attempt));
+		}
+	}
+}
+
+function createTransport(
 	spreadsheetId: string,
 	getToken: TokenProvider,
 	fetchImpl: typeof fetch,
 	retry: RetryPolicy,
-): SheetsRequest {
+): SheetsTransport {
 	const base = `${API_BASE}/${encodeURIComponent(spreadsheetId)}`;
-	const once: SheetsRequest = async (path, schema, init = {}) => {
+	const call = async (path: string, init: JsonRequestInit) => {
 		const token = await getToken();
 		const response = await fetchImpl(`${base}${path}`, {
 			method: init.method,
@@ -173,42 +192,43 @@ function createRequest(
 				`Sheets API ${response.status}: ${detail.slice(0, 300)}`,
 			);
 		}
-		const parsed = schema.safeParse(await response.json());
-		if (!parsed.success) {
-			throw new SheetsApiError(
-				INVALID_RESPONSE_STATUS,
-				`Sheets API 응답 형식이 올바르지 않습니다 (${path})`,
-			);
-		}
-		return parsed.data;
+		return response;
 	};
-	return async (path, schema, init = {}) => {
-		const retryOn = init.retryOn ?? "transient";
-		for (let attempt = 1; ; attempt += 1) {
-			try {
-				// oxlint-disable-next-line no-await-in-loop -- 재시도는 앞 시도의 실패를 본 뒤에만 의미가 있다
-				return await once(path, schema, init);
-			} catch (error) {
-				if (attempt >= retry.maxAttempts || !shouldRetry(error, retryOn)) {
-					throw error;
+	return {
+		request: (path, schema, init = {}) =>
+			runWithRetry(retry, init.retryOn ?? "transient", async () => {
+				const response = await call(path, init);
+				const parsed = schema.safeParse(await response.json());
+				if (!parsed.success) {
+					throw new SheetsApiError(
+						INVALID_RESPONSE_STATUS,
+						`Sheets API 응답 형식이 올바르지 않습니다 (${path})`,
+					);
 				}
-				// oxlint-disable-next-line no-await-in-loop -- 위와 같은 이유로 순차 대기
-				await retry.sleep(retry.delayMs(attempt));
-			}
-		}
+				return parsed.data;
+			}),
+		send: (path, init) =>
+			runWithRetry(retry, init.retryOn ?? "transient", async () => {
+				const response = await call(path, init);
+				try {
+					await response.body?.cancel();
+				} catch {
+					// 응답 본문은 쓰지 않으므로 이미 닫힌 스트림 오류는 무시한다
+				}
+			}),
 	};
 }
 
-async function listSheets(request: SheetsRequest): Promise<SheetInfo[]> {
-	const body = await request(
+async function listSheets(transport: SheetsTransport): Promise<SheetInfo[]> {
+	const body = await transport.request(
 		`?fields=${encodeURIComponent(SHEETS_FIELDS)}`,
 		SheetsResponseSchema,
 	);
 	return toSheetInfos(body);
 }
 
-async function addSheet(request: SheetsRequest, title: string) {
-	const body = await request(":batchUpdate", AddSheetResponseSchema, {
+async function addSheet(transport: SheetsTransport, title: string) {
+	const body = await transport.request(":batchUpdate", AddSheetResponseSchema, {
 		method: "POST",
 		body: JSON.stringify({
 			requests: [{ addSheet: { properties: { title } } }],
@@ -226,8 +246,8 @@ async function addSheet(request: SheetsRequest, title: string) {
 	return sheetId;
 }
 
-async function getValues(request: SheetsRequest, range: string) {
-	const body = await request(
+async function getValues(transport: SheetsTransport, range: string) {
+	const body = await transport.request(
 		`${valuesPath(range)}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
 		ValuesResponseSchema,
 	);
@@ -235,7 +255,7 @@ async function getValues(request: SheetsRequest, range: string) {
 }
 
 async function batchGetValues(
-	request: SheetsRequest,
+	transport: SheetsTransport,
 	ranges: readonly string[],
 ): Promise<ReadCell[][][]> {
 	if (ranges.length === 0) {
@@ -244,19 +264,11 @@ async function batchGetValues(
 	const params = ranges
 		.map((range) => `ranges=${encodeURIComponent(range)}`)
 		.join("&");
-	const body = await request(
+	const body = await transport.request(
 		`/values:batchGet?${params}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
 		BatchValuesResponseSchema,
 	);
 	return ranges.map((_, index) => body.valueRanges?.[index]?.values ?? []);
-}
-
-async function send(
-	request: SheetsRequest,
-	path: string,
-	init: JsonRequestInit,
-): Promise<void> {
-	await request(path, IgnoredResponseSchema, init);
 }
 
 export function createSheetsClient(
@@ -265,19 +277,19 @@ export function createSheetsClient(
 	fetchImpl: typeof fetch = fetch,
 	retry: RetryPolicy = DEFAULT_RETRY,
 ): SheetsClient {
-	const request = createRequest(spreadsheetId, getToken, fetchImpl, retry);
+	const transport = createTransport(spreadsheetId, getToken, fetchImpl, retry);
 	return {
-		listSheets: () => listSheets(request),
-		addSheet: (title) => addSheet(request, title),
-		getValues: (range) => getValues(request, range),
-		batchGetValues: (ranges) => batchGetValues(request, ranges),
+		listSheets: () => listSheets(transport),
+		addSheet: (title) => addSheet(transport, title),
+		getValues: (range) => getValues(transport, range),
+		batchGetValues: (ranges) => batchGetValues(transport, ranges),
 		updateValues: (range, rows) =>
-			send(request, `${valuesPath(range)}?valueInputOption=RAW`, {
+			transport.send(`${valuesPath(range)}?valueInputOption=RAW`, {
 				method: "PUT",
 				body: JSON.stringify({ values: rows }),
 			}),
 		appendTableRows: (target, rows) =>
-			send(request, ":batchUpdate", {
+			transport.send(":batchUpdate", {
 				method: "POST",
 				body: JSON.stringify({
 					requests: [appendTableRowsRequest(target, rows)],
@@ -286,8 +298,7 @@ export function createSheetsClient(
 				retryOn: "rateLimitOnly",
 			}),
 		appendValues: (range, rows) =>
-			send(
-				request,
+			transport.send(
 				`${valuesPath(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
 				{
 					method: "POST",
@@ -296,7 +307,7 @@ export function createSheetsClient(
 				},
 			),
 		batchUpdate: (requests) =>
-			send(request, ":batchUpdate", {
+			transport.send(":batchUpdate", {
 				method: "POST",
 				body: JSON.stringify({ requests }),
 			}),

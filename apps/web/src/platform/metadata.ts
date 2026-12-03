@@ -11,6 +11,19 @@ const SHARE_IMAGE = {
 	alt: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
 } as const;
 
+function truncateGraphemes(text: string, maxLength: number): string {
+	let result = "";
+	let count = 0;
+	for (const part of GRAPHEMES.segment(text)) {
+		if (count >= maxLength) {
+			break;
+		}
+		result += part.segment;
+		count += 1;
+	}
+	return result;
+}
+
 /** 설명은 일반 텍스트로 정규화한다. HTML 출력 인코딩은 TanStack HeadContent가 맡는다. */
 export function pageMeta({
 	title,
@@ -21,12 +34,10 @@ export function pageMeta({
 }) {
 	const pageTitle = `${title} | ${BRAND_NAME}`;
 	const normalized = description?.replaceAll(/\s+/gu, " ").trim() ?? "";
-	const summary = Array.from(
-		GRAPHEMES.segment(normalized.length > 0 ? normalized : BRAND_DESCRIPTION),
-		(part) => part.segment,
-	)
-		.slice(0, MAX_DESCRIPTION_LENGTH)
-		.join("");
+	const summary = truncateGraphemes(
+		normalized.length > 0 ? normalized : BRAND_DESCRIPTION,
+		MAX_DESCRIPTION_LENGTH,
+	);
 	return [
 		{ title: pageTitle },
 		{ name: "description", content: summary },

@@ -23,6 +23,7 @@ const TRAILING_SLASH = /\/$/u;
 const MAX_CACHED_STORES = 64;
 
 let keys: Promise<DataKeys> | null = null;
+let cachedOrigin: { origin: string; url: string } | null = null;
 /** 스프레드시트 ID → 저장소 (폼마다 다른 스프레드시트를 쓸 수 있다. isolate당 상한을 둔다) */
 const stores = new Map<string, SubmissionStore>();
 /** 서비스 계정 토큰은 스프레드시트와 무관하므로 저장소들이 함께 쓴다 */
@@ -48,8 +49,17 @@ export function authSmsSender(): SmsSender {
 	return smsSender();
 }
 
+async function loadDataKeys(): Promise<DataKeys> {
+	try {
+		return await deriveDataKeys(env.DATA_KEY);
+	} catch (error) {
+		keys = null;
+		throw error;
+	}
+}
+
 export function dataKeys(): Promise<DataKeys> {
-	keys ??= deriveDataKeys(env.DATA_KEY);
+	keys ??= loadDataKeys();
 	return keys;
 }
 
@@ -149,7 +159,13 @@ export function posthogConfig(): PostHogConfig | null {
 
 /** 사이트 출처 (예: https://forms.example.org) — 교차 출처 요청 판정 */
 export function siteOrigin(): string {
-	return new URL(env.SITE_URL).origin;
+	const url = env.SITE_URL;
+	if (cachedOrigin?.url === url) {
+		return cachedOrigin.origin;
+	}
+	const { origin } = new URL(url);
+	cachedOrigin = { origin, url };
+	return origin;
 }
 
 export interface TurnstileConfig {

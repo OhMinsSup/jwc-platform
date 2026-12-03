@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildCsp, privacyHeaders, withHeaders } from "../src/headers";
 import { createRateLimiter, RateLimitExceededError } from "../src/rate-limit";
 import type { BucketStore } from "../src/rate-limit";
-import { judgeRequest } from "../src/request-policy";
+import { inspectRequest, judgeRequest } from "../src/request-policy";
 import type { RequestPolicy } from "../src/request-policy";
 import { verifyTurnstile } from "../src/turnstile";
 
@@ -73,6 +73,21 @@ describe(judgeRequest, () => {
 		expect(
 			judgeRequest(post("/page", { origin: "https://evil.example" }), POLICY),
 		).toStrictEqual({ kind: "allow" });
+	});
+
+	it("inspectRequest는 경로·보호 여부·판정을 한 번에 돌려준다", () => {
+		expect(
+			inspectRequest(post("/api/login/email", { origin: SITE }), POLICY),
+		).toStrictEqual({
+			guarded: true,
+			pathname: "/api/login/email",
+			verdict: { kind: "rate_limit", rule: "login" },
+		});
+		expect(inspectRequest(new Request(`${SITE}/page`), POLICY)).toStrictEqual({
+			guarded: false,
+			pathname: "/page",
+			verdict: { kind: "allow" },
+		});
 	});
 });
 
@@ -146,6 +161,9 @@ describe(createRateLimiter, () => {
 	});
 });
 
+const FAILING_FETCH: typeof fetch = () =>
+	Promise.reject(new Error("network down"));
+
 describe(verifyTurnstile, () => {
 	it("토큰이 없으면 요청하지 않고 missing", async () => {
 		const fake = recordingFetch([]);
@@ -171,6 +189,16 @@ describe(verifyTurnstile, () => {
 	it("검증 서버 장애는 unavailable (통과로 보지 않는다)", async () => {
 		const fake = recordingFetch([new Response("down", { status: 503 })]);
 		await expect(verifyTurnstile("s", "t", "ip", fake.impl)).resolves.toBe(
+			"unavailable",
+		);
+	});
+
+	it("네트워크 오류나 잘못된 본문은 unavailable", async () => {
+		await expect(verifyTurnstile("s", "t", "ip", FAILING_FETCH)).resolves.toBe(
+			"unavailable",
+		);
+		const badJson = recordingFetch([new Response("not-json", { status: 200 })]);
+		await expect(verifyTurnstile("s", "t", "ip", badJson.impl)).resolves.toBe(
 			"unavailable",
 		);
 	});

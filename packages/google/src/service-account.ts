@@ -102,44 +102,61 @@ interface CachedToken {
 
 export type TokenProvider = () => Promise<string>;
 
-/** isolate 메모리에 토큰을 캐시하는 공급자. fetchImpl 주입으로 테스트 가능. */
+async function fetchAccessToken(
+	account: ServiceAccount,
+	fetchImpl: typeof fetch,
+	now: () => number,
+): Promise<CachedToken> {
+	const assertion = await signServiceAccountJwt(
+		account,
+		Math.floor(now() / 1000),
+	);
+	const response = await fetchImpl(TOKEN_URL, {
+		method: "POST",
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams({
+			grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+			assertion,
+		}),
+	});
+	if (!response.ok) {
+		throw new GoogleAuthError(
+			`Google 토큰 발급 실패 (HTTP ${response.status})`,
+			{ status: response.status },
+		);
+	}
+	const parsed = TokenResponseSchema.safeParse(await response.json());
+	if (!parsed.success) {
+		throw new GoogleAuthError("Google 토큰 응답 형식이 올바르지 않습니다");
+	}
+	return {
+		accessToken: parsed.data.access_token,
+		expiresAt: now() + parsed.data.expires_in * 1000,
+	};
+}
+
+/** isolate 메모리에 토큰을 캐시하는 공급자. 동시 갱신 요청은 하나로 합친다. fetchImpl 주입으로 테스트 가능. */
 export function createTokenProvider(
 	account: ServiceAccount,
 	fetchImpl: typeof fetch = fetch,
 	now: () => number = Date.now,
 ): TokenProvider {
 	let cached: CachedToken | null = null;
+	let inflight: Promise<string> | null = null;
+	const refresh = async (): Promise<string> => {
+		try {
+			const token = await fetchAccessToken(account, fetchImpl, now);
+			cached = token;
+			return token.accessToken;
+		} finally {
+			inflight = null;
+		}
+	};
 	return async () => {
 		if (cached && cached.expiresAt - REFRESH_MARGIN_MS > now()) {
 			return cached.accessToken;
 		}
-		const assertion = await signServiceAccountJwt(
-			account,
-			Math.floor(now() / 1000),
-		);
-		const response = await fetchImpl(TOKEN_URL, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body: new URLSearchParams({
-				grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-				assertion,
-			}),
-		});
-		if (!response.ok) {
-			throw new GoogleAuthError(
-				`Google 토큰 발급 실패 (HTTP ${response.status})`,
-				{ status: response.status },
-			);
-		}
-		const parsed = TokenResponseSchema.safeParse(await response.json());
-		if (!parsed.success) {
-			throw new GoogleAuthError("Google 토큰 응답 형식이 올바르지 않습니다");
-		}
-		const body = parsed.data;
-		cached = {
-			accessToken: body.access_token,
-			expiresAt: now() + body.expires_in * 1000,
-		};
-		return cached.accessToken;
+		inflight ??= refresh();
+		return await inflight;
 	};
 }

@@ -1,3 +1,5 @@
+import type { z } from "zod";
+
 import type { AnswerValue } from "../answers/value";
 import type { FieldDef } from "../definition/fields";
 import { columnHeaderOf } from "../definition/fields";
@@ -14,8 +16,20 @@ export type ValueCheck =
 	| { ok: true; value: AnswerValue }
 	| { ok: false; message: string };
 
+const FIELD_SCHEMA_CACHE = new WeakMap<FieldDef, z.ZodType<AnswerValue>>();
+
+function schemaFor(field: FieldDef): z.ZodType<AnswerValue> {
+	const cached = FIELD_SCHEMA_CACHE.get(field);
+	if (cached) {
+		return cached;
+	}
+	const created = specOf(field).valueSchema(field);
+	FIELD_SCHEMA_CACHE.set(field, created);
+	return created;
+}
+
 export function checkFieldValue(field: FieldDef, raw: unknown): ValueCheck {
-	const result = specOf(field).valueSchema(field).safeParse(raw);
+	const result = schemaFor(field).safeParse(raw);
 	if (result.success) {
 		return { ok: true, value: result.data };
 	}

@@ -8,6 +8,7 @@ import { base64ToBytes, bytesToBase64, bytesToHex, utf8 } from "./encoding";
 const CIPHER_VERSION = "v1";
 const IV_BYTES = 12;
 const MASTER_KEY_BYTES = 32;
+const UTF8_DECODER = new TextDecoder();
 
 export class CryptoConfigError extends Error {
 	override name = "CryptoConfigError";
@@ -80,7 +81,7 @@ export async function decryptText(
 		key,
 		base64ToBytes(cipher),
 	);
-	return new TextDecoder().decode(plain);
+	return UTF8_DECODER.decode(plain);
 }
 
 /** 키 기반 해시. 전화번호처럼 경우의 수가 작은 값도 키 없이는 역산할 수 없다. */

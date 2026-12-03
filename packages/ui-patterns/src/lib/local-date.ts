@@ -38,9 +38,16 @@ export function toLocalDateString(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("ko-KR", { weekday: "short" });
+const LONG_DATE_FORMAT = new Intl.DateTimeFormat("ko-KR", {
+	year: "numeric",
+	month: "long",
+	day: "numeric",
+});
+
 /** 요일 한 글자 ("목") */
 function weekdayOf(date: Date): string {
-	return new Intl.DateTimeFormat("ko-KR", { weekday: "short" }).format(date);
+	return WEEKDAY_FORMAT.format(date);
 }
 
 /** 좁은 칸용 "2026.06.25 (목)" */
@@ -50,12 +57,7 @@ export function formatDateLabelShort(date: Date): string {
 
 /** "2026년 6월 25일 (목)" — 서버/브라우저가 같은 글자를 내도록 Intl 한국어 형식만 쓴다 */
 export function formatDateLabel(date: Date): string {
-	const text = new Intl.DateTimeFormat("ko-KR", {
-		year: "numeric",
-		month: "long",
-		day: "numeric",
-	}).format(date);
-	return `${text} (${weekdayOf(date)})`;
+	return `${LONG_DATE_FORMAT.format(date)} (${weekdayOf(date)})`;
 }
 
 /** "HH:mm" → { hour, minute }. 형식이 틀리면 undefined */
@@ -73,13 +75,23 @@ export function toTimeString(hour: number, minute: number): string {
 	return `${pad(hour)}:${pad(minute)}`;
 }
 
-/** 0~23시 선택지. 표시는 "오전 9시"/"오후 3시" (24시간 숫자는 값으로만) */
-export function hourOptions(): { value: string; label: string }[] {
-	return Array.from({ length: HOURS_PER_DAY }, (_, hour) => {
+const HOUR_OPTIONS: readonly {
+	readonly value: string;
+	readonly label: string;
+}[] = Object.freeze(
+	Array.from({ length: HOURS_PER_DAY }, (_, hour) => {
 		const half = hour < NOON ? "오전" : "오후";
 		const shown = hour % NOON === 0 ? NOON : hour % NOON;
-		return { value: String(hour), label: `${half} ${shown}시` };
-	});
+		return Object.freeze({ value: String(hour), label: `${half} ${shown}시` });
+	}),
+);
+
+/** 0~23시 선택지. 표시는 "오전 9시"/"오후 3시" (24시간 숫자는 값으로만) */
+export function hourOptions(): readonly {
+	readonly value: string;
+	readonly label: string;
+}[] {
+	return HOUR_OPTIONS;
 }
 
 /** 간격이 1시간을 나누어떨어지면 시/분 두 선택으로 고를 수 있다 (아니면 시각 목록 하나) */

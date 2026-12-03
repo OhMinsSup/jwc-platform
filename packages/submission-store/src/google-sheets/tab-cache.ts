@@ -48,30 +48,54 @@ async function resolveHandle(
 	return { sheetId: info.sheetId, tableId: ownTableOf(info)?.tableId ?? null };
 }
 
+const MAX_CACHED_TABS = 128;
+
 export function createTabCache(client: SheetsClient): TabCache {
-	// 읽기에 성공한 탭만 남긴다 (탭이 없거나 실패하면 다음 쓰기에서 다시 읽는다).
-	// 처음 쓰기가 동시에 몰리면 각자 한 번씩 읽을 수 있지만, 서식 요청은 같은 결과라 문제없다
+	// 읽기에 성공한 탭만 남긴다 (상한 초과 시 가장 오래된 항목 제거).
+	// 동시 첫 쓰기는 같은 탭 키의 진행 중 프로미스를 공유해 중복 listSheets/서식 호출을 막는다.
 	const handles = new Map<string, TabHandle>();
+	const pending = new Map<string, Promise<TabHandle | null>>();
 	return {
 		forget: (sheetName) => {
-			handles.delete(sheetTitleKey(sheetName));
+			const key = sheetTitleKey(sheetName);
+			handles.delete(key);
+			pending.delete(key);
 		},
-		handle: async (sheetName, definition, headers) => {
+		handle: (sheetName, definition, headers) => {
 			const key = sheetTitleKey(sheetName);
 			const cached = handles.get(key);
 			if (cached) {
-				return cached;
+				return Promise.resolve(cached);
 			}
-			const resolved = await resolveHandle(
-				client,
-				sheetName,
-				definition,
-				headers,
-			);
-			if (resolved) {
-				handles.set(key, resolved);
+			const inflight = pending.get(key);
+			if (inflight) {
+				return inflight;
 			}
-			return resolved;
+			const load = async (): Promise<TabHandle | null> => {
+				try {
+					const resolved = await resolveHandle(
+						client,
+						sheetName,
+						definition,
+						headers,
+					);
+					if (resolved) {
+						if (handles.size >= MAX_CACHED_TABS) {
+							const oldest = handles.keys().next().value;
+							if (oldest !== undefined) {
+								handles.delete(oldest);
+							}
+						}
+						handles.set(key, resolved);
+					}
+					return resolved;
+				} finally {
+					pending.delete(key);
+				}
+			};
+			const loading = load();
+			pending.set(key, loading);
+			return loading;
 		},
 	};
 }

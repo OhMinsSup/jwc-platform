@@ -1,4 +1,4 @@
-import { useImperativeHandle, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Ref } from "react";
 
 /** 부모가 ref로 받는 알림 함수 */
@@ -12,13 +12,30 @@ export interface LiveRegionHandle {
  */
 export function LiveRegion({ ref }: { ref: Ref<LiveRegionHandle> }) {
 	const [message, setMessage] = useState("");
+	const rafRef = useRef<number | null>(null);
+	// 언마운트 시 예약된 requestAnimationFrame 콜백을 취소해 해제된 컴포넌트 상태 갱신을 막는다
+	useEffect(
+		() => () => {
+			if (rafRef.current !== null) {
+				cancelAnimationFrame(rafRef.current);
+				rafRef.current = null;
+			}
+		},
+		[],
+	);
 	useImperativeHandle(
 		ref,
 		() => ({
 			announce: (next) => {
+				if (rafRef.current !== null) {
+					cancelAnimationFrame(rafRef.current);
+				}
 				// 같은 문장을 연속으로 알려도 다시 읽히도록 한 번 비운다
 				setMessage("");
-				requestAnimationFrame(() => setMessage(next));
+				rafRef.current = requestAnimationFrame(() => {
+					rafRef.current = null;
+					setMessage(next);
+				});
 			},
 		}),
 		[],

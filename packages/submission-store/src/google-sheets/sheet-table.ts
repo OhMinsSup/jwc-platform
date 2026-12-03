@@ -12,7 +12,11 @@ import type {
 	SheetRecord,
 	SheetWriteCell,
 } from "@jwc/form-core/sheet/record";
-import { parseSheetRow, toSheetRow } from "@jwc/form-core/sheet/rows";
+import {
+	createSheetRowParser,
+	parseSheetRow,
+	toSheetRow,
+} from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
@@ -237,10 +241,11 @@ export async function readAllRecords(
 		range(sheetName, "A:ZZ"),
 	);
 	const headers = headerCells.map((header) => String(header).trim());
+	const parseRow = createSheetRowParser(definition, headers);
 	const seen = new Set<string>();
 	const records: ParsedSheetRow[] = [];
 	for (const cells of rows) {
-		const parsed = parseSheetRow(definition, headers, cells);
+		const parsed = parseRow(cells);
 		if (parsed.id && !seen.has(parsed.id)) {
 			seen.add(parsed.id);
 			records.push(parsed);

@@ -2,6 +2,7 @@
  * 타임존 유틸. Intl만 사용하므로 Workers/브라우저/Node 어디서나 동작하며 DST를 자동 반영한다.
  */
 
+const MAX_CACHED_ZONES = 64;
 const PARTS_CACHE = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
@@ -19,18 +20,23 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 		second: "2-digit",
 		hourCycle: "h23",
 	});
+	if (PARTS_CACHE.size >= MAX_CACHED_ZONES) {
+		const oldest = PARTS_CACHE.keys().next().value;
+		if (oldest !== undefined) {
+			PARTS_CACHE.delete(oldest);
+		}
+	}
 	PARTS_CACHE.set(timeZone, formatter);
 	return formatter;
 }
 
 /** epoch ms → 해당 타임존의 "YYYY-MM-DD HH:mm:ss" */
 export function formatInTimeZone(epochMs: number, timeZone: string): string {
-	const parts = Object.fromEntries(
-		formatterFor(timeZone)
-			.formatToParts(new Date(epochMs))
-			.map((part) => [part.type, part.value]),
-	);
-	return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+	const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+	for (const part of formatterFor(timeZone).formatToParts(new Date(epochMs))) {
+		parts[part.type] = part.value;
+	}
+	return `${parts.year ?? ""}-${parts.month ?? ""}-${parts.day ?? ""} ${parts.hour ?? ""}:${parts.minute ?? ""}:${parts.second ?? ""}`;
 }
 
 /** epoch ms → 해당 타임존의 로컬 "YYYY-MM-DDTHH:mm" (closesAt 비교용) */
@@ -65,7 +71,12 @@ export function isRealDate(value: string): boolean {
 /** "HH:mm" → 자정부터 분. 유효하지 않으면 null */
 export function minutesOfDay(value: string): number | null {
 	const [hour, minute] = value.split(":").map(Number);
-	if (hour === undefined || minute === undefined) {
+	if (
+		hour === undefined ||
+		minute === undefined ||
+		!Number.isInteger(hour) ||
+		!Number.isInteger(minute)
+	) {
 		return null;
 	}
 	if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {

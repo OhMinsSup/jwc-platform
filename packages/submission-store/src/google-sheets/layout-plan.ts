@@ -1,7 +1,7 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import {
 	columnCellOf,
-	findColumnByHeader,
+	columnIndexByHeader,
 	missingHeaders,
 } from "@jwc/form-core/sheet/columns";
 import type { SheetColumn } from "@jwc/form-core/sheet/columns";
@@ -146,23 +146,19 @@ function tableColumnSpec(
 }
 
 function tableColumns(
-	definition: FormDefinition,
+	columnsByHeader: ReadonlyMap<string, SheetColumn>,
 	headers: string[],
 	from: number,
 ): TableColumnSpec[] {
 	return headers
 		.slice(from)
 		.map((header, offset) =>
-			tableColumnSpec(
-				findColumnByHeader(definition, header),
-				header,
-				from + offset,
-			),
+			tableColumnSpec(columnsByHeader.get(header), header, from + offset),
 		);
 }
 
 interface TableInput {
-	definition: FormDefinition;
+	columnsByHeader: ReadonlyMap<string, SheetColumn>;
 	headers: string[];
 	sheetName: string;
 	tab: TabState;
@@ -171,7 +167,7 @@ interface TableInput {
 /** 이미 있는 응답 표: 새 열이 생길 때만 넓힌다 (기존 열 속성은 운영자 설정 그대로) */
 function planExistingTable(
 	own: TableInfo,
-	definition: FormDefinition,
+	columnsByHeader: ReadonlyMap<string, SheetColumn>,
 	headers: string[],
 ): TablePlan {
 	const end = own.range.endColumnIndex ?? 0;
@@ -184,7 +180,7 @@ function planExistingTable(
 		range: { ...own.range, endColumnIndex: headers.length },
 		columnProperties: [
 			...own.columnProperties,
-			...tableColumns(definition, headers, end),
+			...tableColumns(columnsByHeader, headers, end),
 		],
 	};
 }
@@ -200,14 +196,14 @@ function bandingsAtOrigin(info: SheetInfo | undefined): number[] {
 }
 
 function planTable({
-	definition,
+	columnsByHeader,
 	headers,
 	sheetName,
 	tab,
 }: TableInput): TablePlan {
 	const own = ownTableOf(tab.info);
 	if (own) {
-		return planExistingTable(own, definition, headers);
+		return planExistingTable(own, columnsByHeader, headers);
 	}
 	if ((tab.info?.tables.length ?? 0) > 0) {
 		return { action: "skip" };
@@ -216,19 +212,19 @@ function planTable({
 		action: "create",
 		name: tableNameFor(sheetName, tab.tableNames),
 		rowCount: Math.max(tab.rowCount, MIN_TABLE_ROWS),
-		columns: tableColumns(definition, headers, 0),
+		columns: tableColumns(columnsByHeader, headers, 0),
 		removeBandingIds: bandingsAtOrigin(tab.info),
 		clearBasicFilter: tab.info?.hasBasicFilter ?? false,
 	};
 }
 
 function planColumns(
-	definition: FormDefinition,
+	columnsByHeader: ReadonlyMap<string, SheetColumn>,
 	headers: string[],
 	firstNewColumn: number,
 ): ColumnPlan[] {
 	return headers.flatMap((header, index) => {
-		const column = findColumnByHeader(definition, header);
+		const column = columnsByHeader.get(header);
 		if (!column) {
 			return [];
 		}
@@ -251,7 +247,8 @@ export function planSheetLayout(
 ): SheetLayoutPlan {
 	const firstNewColumn = tab.headers.length;
 	const headers = [...tab.headers, ...missingHeaders(definition, tab.headers)];
-	const table = planTable({ definition, headers, sheetName, tab });
+	const columnsByHeader = columnIndexByHeader(definition);
+	const table = planTable({ columnsByHeader, headers, sheetName, tab });
 	return {
 		headers,
 		firstNewColumn,
@@ -260,7 +257,7 @@ export function planSheetLayout(
 		columns:
 			table.action === "skip"
 				? []
-				: planColumns(definition, headers, firstNewColumn),
+				: planColumns(columnsByHeader, headers, firstNewColumn),
 	};
 }
 
@@ -276,7 +273,9 @@ export function planValueFormats(
 	if (!ownTableOf(info) && info.tables.length > 0) {
 		return [];
 	}
-	return planColumns(definition, headers, headers.length).filter(
-		(column) => column.numberFormat !== null,
-	);
+	return planColumns(
+		columnIndexByHeader(definition),
+		headers,
+		headers.length,
+	).filter((column) => column.numberFormat !== null);
 }

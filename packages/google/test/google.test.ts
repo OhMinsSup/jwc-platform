@@ -118,6 +118,14 @@ describe("서비스 계정 JWT", () => {
 			createTokenProvider(account, fake.impl)(),
 		).rejects.toBeInstanceOf(GoogleAuthError);
 	});
+
+	it("동시 호출은 하나의 토큰 요청으로 합친다", async () => {
+		const fake = recordingFetch([tokenResponse("shared")]);
+		const provider = createTokenProvider(account, fake.impl, () => 0);
+		const tokens = await Promise.all([provider(), provider(), provider()]);
+		expect(tokens).toStrictEqual(["shared", "shared", "shared"]);
+		expect(fake.calls).toHaveLength(1);
+	});
 });
 
 describe("Sheets REST 클라이언트", () => {

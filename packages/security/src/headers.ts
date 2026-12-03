@@ -29,24 +29,28 @@ export function securityHeaders(csp: string): Record<string, string> {
 	};
 }
 
+const PRIVATE_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+	"cache-control": "no-store",
+	"x-robots-tag": "noindex, nofollow",
+	"referrer-policy": "no-referrer",
+});
+
+const EMPTY_HEADERS: Readonly<Record<string, string>> = Object.freeze({});
+
 /** 개인정보가 보이는 경로: 공유 캐시에 남기지 않고 검색에 노출하지 않는다 */
 export function privacyHeaders(
 	pathname: string,
 	privatePaths: readonly RegExp[],
-): Record<string, string> {
+): Readonly<Record<string, string>> {
 	return privatePaths.some((pattern) => pattern.test(pathname))
-		? {
-				"cache-control": "no-store",
-				"x-robots-tag": "noindex, nofollow",
-				"referrer-policy": "no-referrer",
-			}
-		: {};
+		? PRIVATE_HEADERS
+		: EMPTY_HEADERS;
 }
 
 /** 응답 헤더를 덧붙인 새 응답 (본문 스트림은 그대로) */
 export function withHeaders(
 	response: Response,
-	extra: Record<string, string>,
+	extra: Readonly<Record<string, string>>,
 ): Response {
 	const headers = new Headers(response.headers);
 	for (const [name, value] of Object.entries(extra)) {

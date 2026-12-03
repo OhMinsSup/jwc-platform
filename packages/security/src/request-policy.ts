@@ -47,15 +47,70 @@ function isCrossSite(request: Request, siteOrigin: string): boolean {
 	);
 }
 
+export interface RequestInspection<R extends string> {
+	guarded: boolean;
+	pathname: string;
+	verdict: RequestVerdict<R>;
+}
+
+function matchesGuardedMutation<R extends string>(
+	method: string,
+	pathname: string,
+	policy: RequestPolicy<R>,
+): boolean {
+	return (
+		!SAFE_METHODS.has(method) &&
+		policy.guardedPrefixes.some((prefix) => pathname.startsWith(prefix))
+	);
+}
+
 export function isGuardedMutation<R extends string>(
 	request: Request,
 	policy: RequestPolicy<R>,
 ): boolean {
-	const { pathname } = new URL(request.url);
-	return (
-		!SAFE_METHODS.has(request.method) &&
-		policy.guardedPrefixes.some((prefix) => pathname.startsWith(prefix))
+	return matchesGuardedMutation(
+		request.method,
+		new URL(request.url).pathname,
+		policy,
 	);
+}
+
+/** URL을 한 번만 파싱해 경로·보호 대상 여부·판정을 함께 돌려준다 */
+export function inspectRequest<R extends string>(
+	request: Request,
+	policy: RequestPolicy<R>,
+): RequestInspection<R> {
+	const { pathname } = new URL(request.url);
+	const guarded = matchesGuardedMutation(request.method, pathname, policy);
+	if (!guarded) {
+		return { guarded, pathname, verdict: ALLOW };
+	}
+	if (declaredBodySize(request) > policy.maxBodyBytes) {
+		return {
+			guarded,
+			pathname,
+			verdict: {
+				kind: "reject",
+				status: PAYLOAD_TOO_LARGE,
+				message: "요청 본문이 너무 큽니다",
+			},
+		};
+	}
+	if (isCrossSite(request, policy.siteOrigin)) {
+		return {
+			guarded,
+			pathname,
+			verdict: {
+				kind: "reject",
+				status: FORBIDDEN,
+				message: "허용되지 않은 출처입니다",
+			},
+		};
+	}
+	const rule = policy.rules.find((candidate) =>
+		pathname.startsWith(candidate.prefix),
+	);
+	return { guarded, pathname, verdict: rule ? rule.action : ALLOW };
 }
 
 /** 판정 순서: 검사 대상 여부 → 본문 크기 → 교차 출처 → 경로 규칙 */
@@ -63,26 +118,5 @@ export function judgeRequest<R extends string>(
 	request: Request,
 	policy: RequestPolicy<R>,
 ): RequestVerdict<R> {
-	const { pathname } = new URL(request.url);
-	if (!isGuardedMutation(request, policy)) {
-		return ALLOW;
-	}
-	if (declaredBodySize(request) > policy.maxBodyBytes) {
-		return {
-			kind: "reject",
-			status: PAYLOAD_TOO_LARGE,
-			message: "요청 본문이 너무 큽니다",
-		};
-	}
-	if (isCrossSite(request, policy.siteOrigin)) {
-		return {
-			kind: "reject",
-			status: FORBIDDEN,
-			message: "허용되지 않은 출처입니다",
-		};
-	}
-	const rule = policy.rules.find((candidate) =>
-		pathname.startsWith(candidate.prefix),
-	);
-	return rule ? rule.action : ALLOW;
+	return inspectRequest(request, policy).verdict;
 }
