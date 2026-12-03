@@ -12,8 +12,7 @@
 		"./hooks/*": "./src/hooks/*.ts"
 	},
 	"scripts": {
-		"clean": "git clean -xdf .cache .turbo dist node_modules",
-		"typecheck": "jwc-typecheck --noEmit",
+		"clean": "git clean -xdf .cache dist node_modules",
 		"typecheck:tsc": "tsc --noEmit",
 		"ui-add": "pnpm dlx shadcn@latest add && pnpm -w exec vp check --fix packages/ui/src"
 	},
@@ -40,7 +39,6 @@
 	},
 	"devDependencies": {
 		"@jwc/tsconfig": "workspace:*",
-		"@jwc/typecheck": "workspace:*",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:react19",
 		"@types/react-dom": "catalog:react19",

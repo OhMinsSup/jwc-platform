@@ -13,7 +13,6 @@
 	},
 	"scripts": {
 		"test": "vp test run --passWithNoTests",
-		"typecheck": "jwc-typecheck --noEmit",
 		"typecheck:tsc": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -23,7 +22,6 @@
 	},
 	"devDependencies": {
 		"@jwc/tsconfig": "workspace:*",
-		"@jwc/typecheck": "workspace:*",
 		"@types/node": "catalog:",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"

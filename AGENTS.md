@@ -77,9 +77,9 @@
 
 ## 정적 검사 규칙 (Vite+ / syncpack / knip)
 
-- 포맷/린트/테스트는 Vite+(`vp`) 하나로 한다. 설정은 루트 `vite.config.ts` 하나뿐이다(`fmt`/`lint`/`staged`, 규칙 기반은 ultracite 프리셋). 패키지별 린트/포맷 설정이나 `lint`/`format` 스크립트를 만들지 않고, 예외는 `OVERRIDES`에 경로와 이유를 함께 둔다.
-- 검사는 `pnpm check`, 자동수정은 `pnpm fix`(`vp check --fix`), 테스트는 `pnpm test`(`vp test run`). 의존성 버전은 `pnpm check:deps`(syncpack), 안 쓰는 파일/export/의존성은 `pnpm check:unused`(knip). 전체 검증은 `pnpm verify`.
-- 타입 검증은 `pnpm typecheck`(tsrs, 미지원 플랫폼은 tsc 폴백). 비교가 필요하면 `pnpm typecheck:tsc`. 린트의 타입 정보 규칙은 켜되 타입 검사 자체는 tsrs가 맡는다.
+- 포맷/린트/타입 검사/테스트/태스크 실행은 Vite+(`vp`) 하나로 한다. 설정은 루트 `vite.config.ts` 하나뿐이다(`fmt`/`lint`/`staged`/`run`, 규칙 기반은 ultracite 프리셋). 패키지별 린트/포맷 설정이나 `lint`/`format` 스크립트를 만들지 않고, 예외는 `OVERRIDES`에 경로와 이유를 함께 둔다.
+- 검사는 `pnpm check`(포맷+린트+Vite+ 번들 tsrs 타입 검사), 자동수정은 `pnpm fix`(`vp check --fix`), 테스트는 `pnpm test`(`vp test run`). 의존성 버전은 `pnpm check:deps`(syncpack), 안 쓰는 파일/export/의존성은 `pnpm check:unused`(knip). 전체 검증은 `pnpm verify`.
+- 타입 검사만 따로 실행하려면 `pnpm typecheck`(`vp check --no-fmt --no-lint`, Vite+ 번들 tsrs). 비교가 필요하면 `pnpm typecheck:tsc`.
 - 자동수정은 safe(`--fix`)만 쓴다. safe 수정도 의미를 바꿀 수 있으므로 적용 후 diff를 읽고 `pnpm typecheck`/`pnpm test`를 다시 돌린다. 의미가 바뀔 수 있는 자동수정은 피한다.
 - 규칙 설정을 바꿀 때는 변경 이유와 기대 효과를 `vite.config.ts` 주석에 적고, 변경 후 `pnpm check`로 모든 파일이 설정을 준수하는지 확인한다.
 - 의도된 예외는 해당 줄에 `// oxlint-disable-next-line <plugin/rule> -- <이유>`로 남긴다. 파일 단위 disable은 쓰지 않는다.
@@ -135,7 +135,7 @@
 - 폼 동작은 `packages/form-core`의 순수 함수가 정의(JSON)에서 파생한다. 라벨/옵션/금액을 코드 상수로 두지 않는다.
 - 부수효과(D1, Sheets, SMS, 큐)는 `apps/web/src/server/` 아래에만 둔다. env는 `src/server/runtime.ts`에서만 읽는다.
 - UI는 `packages/ui`(shadcn base-nova + Base UI). 결정 기록은 `docs/adr/0004`.
-- 툴체인은 Vite+(포맷/린트/테스트) + tsrs(타입) + syncpack + knip. 결정 기록은 `docs/adr/0005`.
+- 툴체인은 Vite+(포맷/린트/번들 tsrs 타입/테스트/태스크 실행) + syncpack + knip. 결정 기록은 `docs/adr/0005`.
 - 공용 패키지(`common`, `google`, `submission-store`, `observability`, `security`, `analytics`, `ui-patterns`)와 앱의 기능 단위 구조(`features/`, `platform/`), 의존 방향은 `docs/adr/0007`.
 - 디자인 언어(토큰, 글꼴, 셸, 안내 상자 `Callout`)는 `docs/adr/0008`. 색은 상태·데이터에만 쓰고, 안내/오류 상자는 손으로 만들지 않고 `Callout`을 쓴다. 날짜/시각 입력은 `DatePicker`/`TimePicker`/`DateTimePicker`, 표시는 `DateTimeText`를 쓴다 (네이티브 date 입력·문자열 slice 금지).
 - 검색/AI 노출은 홈·접수 중인 공개 폼만(root 기본은 noindex), 구조화 데이터(JSON-LD)·canonical·robots/sitemap/llms.txt는 `docs/adr/0023`. 경로와 정책은 `apps/web/src/platform/search.ts` 한 곳.

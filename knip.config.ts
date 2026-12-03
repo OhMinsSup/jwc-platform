@@ -31,11 +31,6 @@ const config: KnipConfig = {
 			// 공용 세트로 유지하므로 모든 공개 파일을 entry로 둔다.
 			entry: ["src/components/*.tsx", "src/hooks/*.ts", "src/lib/*.ts"],
 		},
-		"tooling/typecheck": {
-			// cli.mjs가 플랫폼에 따라 `require.resolve(`${compiler}/package.json`)`로 고른다.
-			// 정적 import가 없어 knip이 사용처를 보지 못한다.
-			ignoreDependencies: ["tsrs"],
-		},
 	},
 };
 

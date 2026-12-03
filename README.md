@@ -2,11 +2,11 @@
 
 폼을 **데이터(JSON 정의)** 로 구성하는 신청 폼 서비스. void.cloud(Cloudflare Workers) + TanStack Start.
 
-> 공개 화면의 서비스 이름은 Formpass(ADR-0022)다. 저장소·패키지 이름(`jwc-form`, `@jwc/*`)과 관리자 로그인·2단계 인증 표기(`JWC 신청서`, `[JWC]`)는 그대로 둔다.
+> 공개 화면의 서비스 이름은 Formpass(ADR-0022)다. 저장소·패키지 이름(`jwc-form`, `@jwc/*`)과 관리자 로그인 표기(`JWC 신청서`, `[JWC]`)는 그대로 둔다.
 
 - 폼 구성 데이터 → D1 (불변 버전으로 발행)
 - 응답 → 응답 저장소 어댑터 (기본 Google Sheets = 주 DB, 폼마다 탭 1개). 운영자가 시트에서 고친 값(납입 여부 등)이 그대로 원본이다
-- 관리자 → Better Auth (허용 이메일 + 초대 가입, SMS 가입 확인 + 필수 TOTP, 감사 기록)
+- 관리자 → Better Auth (허용 이메일 + 초대 가입, 이메일/비밀번호 + SMS 인증, 감사 기록)
 - 관측 → 구조화 로그(requestId) + PostHog(분석/오류 추적/마스킹된 리플레이/기능 플래그, 선택)
 - 알림 → Solapi SMS (신청/수정 완료 알림), 큐로 비동기 처리
 
@@ -28,7 +28,6 @@ packages/analytics            브라우저 PostHog (카탈로그 기반)
 packages/common               인코딩·Web Crypto·공용 유틸
 packages/ui                   shadcn 컴포넌트 (base-nova + Base UI)
 packages/ui-patterns          @jwc/ui 위의 재사용 UI 패턴 + 의미 색 토큰
-tooling/typecheck             타입 검사 진입점 (tsrs / tsc 폴백)
 tooling/typescript            공용 tsconfig
 tooling/lint-plugins          레포 전용 린트 규칙 (배럴/재노출 금지)
 ```
@@ -53,13 +52,13 @@ AI·자동 검증은 실제 `.env`를 사용하지 않고 `pnpm test`, `pnpm -C 
 
 ## 검사
 
-| 명령                                    | 내용                                                            |
-| --------------------------------------- | --------------------------------------------------------------- |
-| `pnpm check` / `pnpm fix`               | 포맷 + 린트 (Vite+: Oxfmt + Oxlint), `fix`는 safe 자동 수정     |
-| `pnpm test`                             | 전체 테스트 (`vp test run`)                                     |
-| `pnpm typecheck`                        | 타입 검사 (tsrs, 미지원 플랫폼은 tsc)                           |
-| `pnpm check:deps` / `pnpm check:unused` | 의존성 버전 일관성(syncpack) / 안 쓰는 파일·export·의존성(knip) |
-| `pnpm verify`                           | 위 전부 (CI 기준)                                               |
+| 명령                                    | 내용                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm check` / `pnpm fix`               | 포맷 + 린트 + 타입 검사 (Vite+: Oxfmt + Oxlint + tsrs), `fix`는 safe 자동 수정 |
+| `pnpm test`                             | 전체 테스트 (`vp test run`)                                                    |
+| `pnpm typecheck`                        | 타입 검사만 실행 (`vp check --no-fmt --no-lint`, Vite+ 번들 tsrs)              |
+| `pnpm check:deps` / `pnpm check:unused` | 의존성 버전 일관성(syncpack) / 안 쓰는 파일·export·의존성(knip)                |
+| `pnpm verify`                           | 위 전부 (CI 기준)                                                              |
 
 커밋 시 스테이징 파일에 `vp check --fix`가 자동 실행된다. 툴체인 결정: `docs/adr/0005-*.md`
 

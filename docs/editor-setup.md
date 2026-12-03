@@ -2,7 +2,7 @@
 
 ## Problem 1-Pager
 
-- 배경: pnpm 모노레포이며 TypeScript 7, Vite+, Tailwind CSS 4를 사용한다. CLI 타입 검증은 `jwc-typecheck`가 담당한다.
+- 배경: pnpm 모노레포이며 TypeScript 7, Vite+, Tailwind CSS 4를 사용한다. CLI 타입 검증은 Vite+(`vp check` / `pnpm typecheck`, 번들 tsrs)가 담당한다.
 - 문제: 기존 VS Code 설정은 레거시 TypeScript 서버 선택 방식이고, Zed는 기본 vtsls를 사용한다. TypeScript 7은 `tsserver.js`를 제공하지 않아 에디터가 다른 버전으로 폴백할 수 있다. Tailwind 설정도 앱에서 추가한 토큰을 읽지 못한다.
 - 목표: 두 에디터가 설치된 TypeScript 7과 루트 `vite.config.ts`를 읽고, 앱·공용 UI의 클래스 자동완성 및 같은 개발·검증 명령을 제공한다.
 - 비목표: 앱 동작·디자인·컴파일러 버전 변경, 개인 에디터 설정 덮어쓰기, 실제 환경 파일 조회·연동 검증, 서버·E2E 자동 실행.

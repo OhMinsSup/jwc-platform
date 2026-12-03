@@ -3,7 +3,7 @@
  *
  * - 포맷/린트 설정은 이 파일 하나뿐이다. 패키지별 설정을 만들지 않고, 예외는 아래 overrides에 이유와 함께 둔다.
  * - 규칙의 기반은 ultracite 프리셋(core/react/tanstack/vitest)이고, 이 프로젝트 규칙(AGENTS.md)을 덧씌운다.
- * - 타입 검사는 tsrs(`pnpm typecheck`)가 맡는다. 여기서는 타입 정보를 쓰는 린트 규칙만 켠다(typeCheck: false).
+ * - 타입 검사는 Vite+ 번들 tsrs(`lint.options.typeCheck: true`)가 `vp check` / `pnpm typecheck`에서 직접 실행한다.
  * - 앱 빌드/개발 설정은 각 앱의 vite.config.ts에 있다.
  */
 import core from "ultracite/oxlint/core";
@@ -277,7 +277,7 @@ export default defineConfig({
 		// 레포 전용 규칙 (tooling/lint-plugins/jwc.ts): jwc/no-reexport
 		jsPlugins: ["./tooling/lint-plugins/jwc.ts"],
 		ignorePatterns: IGNORE_PATTERNS,
-		options: { typeAware: true, typeCheck: false },
+		options: { typeAware: true, typeCheck: true },
 		overrides: [...(presets.overrides ?? []), ...OVERRIDES, ...LAYER_RULES],
 		rules: {
 			...presets.rules,
@@ -292,6 +292,10 @@ export default defineConfig({
 	staged: {
 		// 커밋 전: 스테이징된 파일만 포맷 + 안전한 자동 수정 + 린트
 		"*": "vp check --fix",
+	},
+	run: {
+		// 기본은 스크립트 캐시 끔(dev/deploy 등 부수효과 보호). build/typecheck만 루트 스크립트에서 --cache로 켠다.
+		cache: { scripts: false, tasks: true },
 	},
 	test: {
 		// 각 패키지의 테스트 설정을 그대로 쓴다 (앱 플러그인을 테스트에 싣지 않기 위해)
@@ -312,7 +316,6 @@ export default defineConfig({
 			"packages/security",
 			"packages/submission-store",
 			"packages/ui-patterns",
-			"tooling/typecheck",
 		],
 	},
 });

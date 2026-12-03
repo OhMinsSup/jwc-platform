@@ -148,9 +148,6 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
-# Turbo
-.turbo
-
 # env
 .env
 .DS_Store

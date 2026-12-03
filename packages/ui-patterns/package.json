@@ -9,7 +9,6 @@
 		"./styles.css": "./src/styles/patterns.css"
 	},
 	"scripts": {
-		"typecheck": "jwc-typecheck --noEmit",
 		"typecheck:tsc": "tsc --noEmit",
 		"test": "vp test run --passWithNoTests"
 	},
@@ -21,7 +20,6 @@
 	},
 	"devDependencies": {
 		"@jwc/tsconfig": "workspace:*",
-		"@jwc/typecheck": "workspace:*",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.14",

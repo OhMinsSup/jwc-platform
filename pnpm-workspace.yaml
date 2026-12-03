@@ -11,9 +11,6 @@ allowBuilds:
 
 # 두 패키지 이상이 쓰는 의존성은 catalog에서만 버전을 정한다 (syncpack이 `pnpm check:deps`로 검사)
 catalog:
-  # 타입 검증: tsrs(Rust)를 기본으로, 미검증 플랫폼은 tsc로 폴백 (tooling/typecheck)
-  # tsrs는 검증된 버전으로 고정한다 (올릴 때 tooling/typecheck 테스트로 확인)
-  tsrs: 7.1.0-beta.tsrs9
   typescript: ^7.0.2
   "@types/node": ^26.6.11
   # 포맷/린트/테스트는 Vite+(vp) 하나로. vite-plus를 올릴 때 아래 oxlint/oxfmt/vitest와
