@@ -11,19 +11,10 @@ import { layoutRequests } from "./layout-requests";
  * 발행할 때마다 다시 실행해도 안전하다 (계획이 운영자 수정을 덮지 않는다).
  */
 
-const HEADER_ROW = "1:1";
 const ALL_COLUMNS = "A:ZZ";
 
 export function a1(sheetName: string, ref: string): string {
 	return `${quoteSheetName(sheetName)}!${ref}`;
-}
-
-export async function readHeaders(
-	client: SheetsClient,
-	sheetName: string,
-): Promise<string[]> {
-	const [headers = []] = await client.getValues(a1(sheetName, HEADER_ROW));
-	return headers.map((header) => String(header).trim());
 }
 
 /** 탭이 없으면 만들고, 빠진 헤더를 오른쪽에 더한 뒤 표와 서식을 건다. 준비 후의 헤더를 돌려준다 */

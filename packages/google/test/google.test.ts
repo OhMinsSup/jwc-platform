@@ -240,4 +240,35 @@ describe("Sheets REST 클라이언트", () => {
 		await rejectionOf(client.getValues("'a'!1:1"), SheetsApiError);
 		expect(fake.calls).toHaveLength(1);
 	});
+
+	it("batchGetValues는 여러 범위를 한 번의 요청으로 읽고 빈 범위도 순서를 유지한다", async () => {
+		const fake = recordingFetch([
+			Response.json({
+				valueRanges: [{ values: [["응답 ID", "이름"]] }, {}],
+			}),
+		]);
+		const client = createSheetsClient(
+			"id",
+			() => Promise.resolve("t"),
+			fake.impl,
+			NO_RETRY,
+		);
+		const result = await client.batchGetValues(["'a'!1:1", "'a'!A:A"]);
+		expect(result).toStrictEqual([[["응답 ID", "이름"]], []]);
+		expect(fake.calls).toHaveLength(1);
+		expect(fake.calls[0]?.url).toContain("/values:batchGet?");
+		expect(fake.calls[0]?.url).toContain("valueRenderOption=UNFORMATTED_VALUE");
+	});
+
+	it("batchGetValues에 빈 배열을 넘기면 네트워크 요청 없이 빈 배열을 돌려준다", async () => {
+		const fake = recordingFetch([]);
+		const client = createSheetsClient(
+			"id",
+			() => Promise.resolve("t"),
+			fake.impl,
+			NO_RETRY,
+		);
+		await expect(client.batchGetValues([])).resolves.toStrictEqual([]);
+		expect(fake.calls).toHaveLength(0);
+	});
 });

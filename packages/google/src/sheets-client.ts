@@ -42,6 +42,7 @@ export interface SheetsClient {
 	/** 시트 "표"의 본문 끝(첫 빈 행)에 행을 더한다. 표 범위가 함께 늘어난다 */
 	appendTableRows: (target: TableTarget, rows: CellValue[][]) => Promise<void>;
 	appendValues: (range: string, rows: CellValue[][]) => Promise<void>;
+	batchGetValues: (ranges: readonly string[]) => Promise<ReadCell[][][]>;
 	batchUpdate: (requests: unknown[]) => Promise<void>;
 	getValues: (range: string) => Promise<ReadCell[][]>;
 	listSheets: () => Promise<SheetInfo[]>;
@@ -127,9 +128,17 @@ const AddSheetResponseSchema = z.object({
 });
 
 /** UNFORMATTED_VALUE: 글자, 숫자(날짜는 일련번호), 체크박스는 불리언 */
+const CellGridSchema = z.array(
+	z.array(z.union([z.string(), z.number(), z.boolean()])),
+);
+
 const ValuesResponseSchema = z.object({
-	values: z
-		.array(z.array(z.union([z.string(), z.number(), z.boolean()])))
+	values: CellGridSchema.optional(),
+});
+
+const BatchValuesResponseSchema = z.object({
+	valueRanges: z
+		.array(z.object({ values: CellGridSchema.optional() }))
 		.optional(),
 });
 
@@ -225,6 +234,23 @@ async function getValues(request: SheetsRequest, range: string) {
 	return body.values ?? [];
 }
 
+async function batchGetValues(
+	request: SheetsRequest,
+	ranges: readonly string[],
+): Promise<ReadCell[][][]> {
+	if (ranges.length === 0) {
+		return [];
+	}
+	const params = ranges
+		.map((range) => `ranges=${encodeURIComponent(range)}`)
+		.join("&");
+	const body = await request(
+		`/values:batchGet?${params}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
+		BatchValuesResponseSchema,
+	);
+	return ranges.map((_, index) => body.valueRanges?.[index]?.values ?? []);
+}
+
 async function send(
 	request: SheetsRequest,
 	path: string,
@@ -244,6 +270,7 @@ export function createSheetsClient(
 		listSheets: () => listSheets(request),
 		addSheet: (title) => addSheet(request, title),
 		getValues: (range) => getValues(request, range),
+		batchGetValues: (ranges) => batchGetValues(request, ranges),
 		updateValues: (range, rows) =>
 			send(request, `${valuesPath(range)}?valueInputOption=RAW`, {
 				method: "PUT",

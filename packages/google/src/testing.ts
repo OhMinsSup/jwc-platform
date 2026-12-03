@@ -137,6 +137,14 @@ export class FakeSheets implements SheetsClient {
 			),
 		);
 	}
+	async batchGetValues(ranges: readonly string[]) {
+		const results: ReadCell[][][] = [];
+		for (const range of ranges) {
+			// oxlint-disable-next-line no-await-in-loop -- 메모리 조회라 순서대로 읽고 첫 잘못된 범위에서 실제 API처럼 400을 던진다
+			results.push(await this.getValues(range));
+		}
+		return results;
+	}
 	updateValues(range: string, rows: CellValue[][]) {
 		const { grid, col1, row1 } = this.parse(range);
 		for (const [r, cells] of rows.entries()) {

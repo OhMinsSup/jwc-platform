@@ -21,14 +21,48 @@ const PAYLOAD_TOO_LARGE = 413;
 
 /**
  * 워커 fetch 앞단 보안: 정책 표(policy.ts)로 요청을 판정하고, 모든 응답에 보안 헤더를 붙인다.
+ * isolate 수명 동안 바뀌지 않는 기본 보안 헤더와 요청 정책은 설정 키로 캐시해 매 요청 재계산을 피한다.
  */
+
+type AppRequestPolicy = ReturnType<typeof requestPolicy>;
+
+let cachedHeaders: { key: string; headers: Record<string, string> } | null =
+	null;
+let cachedPolicy: { origin: string; policy: AppRequestPolicy } | null = null;
+
+function currentPolicy(): AppRequestPolicy {
+	const origin = siteOrigin();
+	if (cachedPolicy?.origin === origin) {
+		return cachedPolicy.policy;
+	}
+	const policy = requestPolicy(origin);
+	cachedPolicy = { origin, policy };
+	return policy;
+}
+
+function baseSecurityHeaders(): Record<string, string> {
+	const dev = import.meta.env.DEV;
+	const posthogHost = posthogConfig()?.host ?? null;
+	const turnstile = turnstileConfig() !== null;
+	const key = `${String(dev)}:${posthogHost ?? ""}:${String(turnstile)}`;
+	if (cachedHeaders?.key === key) {
+		return cachedHeaders.headers;
+	}
+	const csp = buildCsp(cspDirectives({ dev, posthogHost, turnstile }));
+	const headers = securityHeaders(csp);
+	cachedHeaders = { key, headers };
+	return headers;
+}
 
 function jsonError(status: number, message: string): Response {
 	return Response.json({ ok: false, message }, { status });
 }
 
-async function judge(request: Request): Promise<Response | null> {
-	const verdict = judgeRequest(request, requestPolicy(siteOrigin()));
+async function judge(
+	request: Request,
+	policy: AppRequestPolicy,
+): Promise<Response | null> {
+	const verdict = judgeRequest(request, policy);
 	if (verdict.kind === "reject") {
 		return jsonError(verdict.status, verdict.message);
 	}
@@ -51,15 +85,8 @@ async function judge(request: Request): Promise<Response | null> {
 }
 
 function responseHeaders(pathname: string): Record<string, string> {
-	const csp = buildCsp(
-		cspDirectives({
-			dev: import.meta.env.DEV,
-			posthogHost: posthogConfig()?.host ?? null,
-			turnstile: turnstileConfig() !== null,
-		}),
-	);
 	return {
-		...securityHeaders(csp),
+		...baseSecurityHeaders(),
 		...privacyHeaders(pathname, PRIVATE_PATHS),
 	};
 }
@@ -69,8 +96,8 @@ async function dispatch(
 	request: Request,
 	env: Parameters<WorkerFetch>[1],
 	ctx: Parameters<WorkerFetch>[2],
+	policy: AppRequestPolicy,
 ): Promise<Response> {
-	const policy = requestPolicy(siteOrigin());
 	try {
 		const bounded = isGuardedMutation(request, policy)
 			? await limitRequestBody(request, policy.maxBodyBytes)
@@ -86,8 +113,10 @@ async function dispatch(
 
 export function secureFetch(inner: WorkerFetch): WorkerFetch {
 	return async (request, env, ctx) => {
-		const rejected = await judge(request);
-		const response = rejected ?? (await dispatch(inner, request, env, ctx));
+		const policy = currentPolicy();
+		const rejected = await judge(request, policy);
+		const response =
+			rejected ?? (await dispatch(inner, request, env, ctx, policy));
 		return withHeaders(
 			response,
 			responseHeaders(new URL(request.url).pathname),

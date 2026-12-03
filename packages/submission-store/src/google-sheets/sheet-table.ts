@@ -17,7 +17,7 @@ import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
 
-import { a1 as range, ensureSheetLayout, readHeaders } from "./sheet-layout";
+import { a1 as range, ensureSheetLayout } from "./sheet-layout";
 import type { TabCache } from "./tab-cache";
 
 /**
@@ -27,6 +27,7 @@ import type { TabCache } from "./tab-cache";
  */
 
 const HEADER_RANGE_COLUMNS = "1:1";
+const DEFAULT_ID_COLUMN = "A:A";
 const BAD_REQUEST = 400;
 
 export class SheetLayoutError extends Error {
@@ -48,15 +49,30 @@ async function readValuesIfTabExists(
 	}
 }
 
-async function readHeadersIfTabExists(
+/**
+ * 1행(헤더)과 기본 ID 열(A:A)을 batchGet 1회로 함께 읽는다.
+ * 탭이 없으면(400) null을 돌려준다.
+ */
+async function readHeaderAndDefaultId(
 	client: SheetsClient,
 	sheetName: string,
-): Promise<string[]> {
-	const [headers = []] = await readValuesIfTabExists(
-		client,
-		range(sheetName, HEADER_RANGE_COLUMNS),
-	);
-	return headers.map((header) => String(header).trim());
+): Promise<{ headers: string[]; colA: ReadCell[][] } | null> {
+	try {
+		const [headerRows = [], colA = []] = await client.batchGetValues([
+			range(sheetName, HEADER_RANGE_COLUMNS),
+			range(sheetName, DEFAULT_ID_COLUMN),
+		]);
+		const [firstRow = []] = headerRows;
+		return {
+			headers: firstRow.map((header) => String(header).trim()),
+			colA,
+		};
+	} catch (error) {
+		if (isBadRequest(error)) {
+			return null;
+		}
+		throw error;
+	}
 }
 
 function idColumnIndex(headers: string[]): number {
@@ -69,19 +85,28 @@ function idColumnIndex(headers: string[]): number {
 	return index;
 }
 
-/** 응답 ID로 시트 행 번호(1-base)를 찾는다. 없으면 null */
+function matchRowNumber(cells: ReadCell[][], id: string): number | null {
+	const index = cells.findIndex(
+		(row, i) => i > 0 && String(row[0] ?? "").trim() === id,
+	);
+	return index === -1 ? null : index + 1;
+}
+
+/** 응답 ID로 시트 행 번호(1-base)를 찾는다. 기본 위치(A열)면 미리 읽은 colA를 재사용한다 */
 async function findRowNumber(
 	client: SheetsClient,
 	sheetName: string,
 	headers: string[],
 	id: string,
+	colA?: ReadCell[][],
 ): Promise<number | null> {
-	const letter = columnLetter(idColumnIndex(headers) + 1);
+	const colIndex = idColumnIndex(headers);
+	if (colIndex === 0 && colA !== undefined) {
+		return matchRowNumber(colA, id);
+	}
+	const letter = columnLetter(colIndex + 1);
 	const cells = await client.getValues(range(sheetName, `${letter}:${letter}`));
-	const index = cells.findIndex(
-		(row, i) => i > 0 && String(row[0] ?? "").trim() === id,
-	);
-	return index === -1 ? null : index + 1;
+	return matchRowNumber(cells, id);
 }
 
 function isBadRequest(error: unknown): boolean {
@@ -141,13 +166,22 @@ export async function writeRecord(
 	definition: FormDefinition,
 	record: SheetRecord,
 ): Promise<void> {
-	let headers = await readHeadersIfTabExists(client, sheetName);
+	const initial = await readHeaderAndDefaultId(client, sheetName);
+	let headers = initial?.headers ?? [];
+	let colA = initial?.colA;
 	if (missingHeaders(definition, headers).length > 0) {
 		headers = await ensureSheetLayout(client, sheetName, definition);
 		tabs.forget(sheetName);
+		colA = undefined;
 	}
 	const row = toSheetRow(definition, headers, record);
-	const rowNumber = await findRowNumber(client, sheetName, headers, record.id);
+	const rowNumber = await findRowNumber(
+		client,
+		sheetName,
+		headers,
+		record.id,
+		colA,
+	);
 	if (rowNumber === null) {
 		await appendRow(client, tabs, { sheetName, definition, headers, row });
 		return;
@@ -167,14 +201,18 @@ export async function writePaidCell(
 	id: string,
 	paid: boolean,
 ): Promise<boolean> {
-	const headers = await readHeaders(client, sheetName);
+	const initial = await readHeaderAndDefaultId(client, sheetName);
+	if (!initial) {
+		return false;
+	}
+	const { headers, colA } = initial;
 	const paidIndex = systemColumnIndex(headers, "paid");
 	if (paidIndex === -1) {
 		throw new SheetLayoutError(
 			`시트에 "${systemColumnOf("paid").header}" 컬럼이 없습니다`,
 		);
 	}
-	const rowNumber = await findRowNumber(client, sheetName, headers, id);
+	const rowNumber = await findRowNumber(client, sheetName, headers, id, colA);
 	if (rowNumber === null) {
 		return false;
 	}
@@ -211,18 +249,19 @@ export async function readAllRecords(
 	return records;
 }
 
-/** 단일 응답 읽기 (헤더 + ID 컬럼 + 행, API 호출 3회). 탭이 없으면 null */
+/** 단일 응답 읽기 (헤더+ID 열 batchGet 1회 + 행 1회 = API 호출 2회). 탭이 없으면 null */
 export async function readRecord(
 	client: SheetsClient,
 	sheetName: string,
 	definition: FormDefinition,
 	id: string,
 ): Promise<ParsedSheetRow | null> {
-	const headers = await readHeadersIfTabExists(client, sheetName);
-	if (headers.length === 0) {
+	const initial = await readHeaderAndDefaultId(client, sheetName);
+	if (!initial || initial.headers.length === 0) {
 		return null;
 	}
-	const rowNumber = await findRowNumber(client, sheetName, headers, id);
+	const { headers, colA } = initial;
+	const rowNumber = await findRowNumber(client, sheetName, headers, id, colA);
 	if (rowNumber === null) {
 		return null;
 	}
