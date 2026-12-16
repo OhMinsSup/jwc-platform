@@ -1,3 +1,5 @@
+import { DEFAULT_TEMPLATES } from "@jwc/form-builder/defaults";
+import { anchorChoices } from "@jwc/form-builder/derive";
 import type {
 	FormDefinition,
 	NotificationKind,
@@ -7,8 +9,6 @@ import { Section } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
 import { useMemo, useState } from "react";
 
-import { anchorChoices } from "../../model/derive";
-import { DEFAULT_TEMPLATES } from "../../model/reducer-settings";
 import {
 	useEditorActions,
 	useEditorIndex,

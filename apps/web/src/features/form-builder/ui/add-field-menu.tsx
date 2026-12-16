@@ -1,3 +1,8 @@
+import {
+	FIELD_CATALOG,
+	FIELD_GROUPS,
+	FIELD_TYPE_ORDER,
+} from "@jwc/form-builder/field-catalog";
 import type { FieldType } from "@jwc/form-core/definition/fields";
 import { Button } from "@jwc/ui/components/button";
 import {
@@ -27,12 +32,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Fragment } from "react";
-
-import {
-	FIELD_CATALOG,
-	FIELD_GROUPS,
-	FIELD_TYPE_ORDER,
-} from "../model/field-catalog";
 
 /** 질문 유형 → 아이콘. 카탈로그(모델)는 UI 라이브러리를 모르게 두고 여기서만 매핑 */
 export const FIELD_ICONS: Record<FieldType, LucideIcon> = {

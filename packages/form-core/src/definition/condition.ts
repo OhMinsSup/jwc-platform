@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * 조건 표현식.
- * 필드/페이지 표시 여부를 데이터로 표현한다(왈라폼의 "로직"에 해당).
+ * 필드/페이지 표시 여부를 데이터로 표현한다.
  */
 export type Condition =
 	| { op: "equals"; fieldId: string; value: string | number | boolean }

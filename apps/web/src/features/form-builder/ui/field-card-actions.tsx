@@ -1,12 +1,12 @@
+import { moveTarget } from "@jwc/form-builder/derive";
+import { nextFieldId } from "@jwc/form-builder/ids";
+import { referencesTo } from "@jwc/form-builder/references";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { IconButton } from "@jwc/ui-patterns/components/pickers";
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { moveTarget } from "../model/derive";
-import { nextFieldId } from "../model/ids";
-import { referencesTo } from "../model/references";
 import { useEditorActions } from "./editor-context";
 
 export const fieldDomId = (fieldId: string) => `field-${fieldId}`;

@@ -1,5 +1,6 @@
 import type { FormDefinition } from "../definition/definition";
 import { isDisplayOnly } from "../definition/fields";
+import { formLayout } from "../definition/layout";
 import { checkFieldValue } from "../field-types/values";
 import { resolveVisibility } from "../logic/visibility";
 import type { Answers } from "./value";
@@ -22,15 +23,19 @@ export function validateAnswers(
 	raw: Record<string, unknown>,
 	scope?: ReadonlySet<string>,
 ): AnswerValidation {
+	const layout = formLayout(definition);
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 표시 판정은 값을 비교/복사만 하고, 남는 값은 아래 checkFieldValue가 하나씩 검증한다
-	const visibility = resolveVisibility(definition, raw as Answers);
-	const fields = new Map(definition.fields.map((field) => [field.id, field]));
+	const visibility = resolveVisibility(layout, raw as Answers);
 	const answers: Answers = {};
 	const errors: Record<string, string> = {};
 
-	for (const id of visibility.fieldIds) {
-		const field = fields.get(id);
-		if (!field || isDisplayOnly(field) || (scope && !scope.has(id))) {
+	for (const [slot, field] of layout.fields.entries()) {
+		const { id } = field;
+		if (
+			visibility.fieldVisible[slot] !== 1 ||
+			isDisplayOnly(field) ||
+			(scope && !scope.has(id))
+		) {
 			continue;
 		}
 		const value = visibility.answers[id];
@@ -61,4 +66,13 @@ export function validatePage(
 ): AnswerValidation {
 	const page = definition.pages.find((p) => p.id === pageId);
 	return validateAnswers(definition, raw, new Set(page?.fieldIds));
+}
+
+/** 단일 필드 하나만 검사 (대화형 채팅 모드에서 문항별 전송 전 검증에 사용) */
+export function validateField(
+	definition: FormDefinition,
+	raw: Record<string, unknown>,
+	fieldId: string,
+): AnswerValidation {
+	return validateAnswers(definition, raw, new Set([fieldId]));
 }

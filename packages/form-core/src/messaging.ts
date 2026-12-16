@@ -2,27 +2,10 @@ import type { Answers } from "./answers/value";
 import type { FormDefinition, NotificationKind } from "./definition/definition";
 import type { BuiltinTemplateKey } from "./definition/reserved";
 import { formatFieldValue } from "./field-types/values";
+import { computeAmount, exemptionOf } from "./payment";
 
 const TEMPLATE_TOKEN = /\{\{\s*(?<key>[a-z][a-z0-9_]*)\s*\}\}/gu;
 const KO_NUMBER_FORMAT = new Intl.NumberFormat("ko-KR");
-
-/** 결제 금액. 결제 설정이 없거나 금액을 정할 수 없으면 null */
-export function computeAmount(
-	definition: FormDefinition,
-	answers: Answers,
-): number | null {
-	const amount = definition.payment?.amount;
-	if (!amount) {
-		return null;
-	}
-	if (amount.kind === "fixed") {
-		return amount.value;
-	}
-	const selected = answers[amount.fieldId];
-	return typeof selected === "string"
-		? (amount.amounts[selected] ?? null)
-		: null;
-}
 
 export interface MessageContext {
 	link: string;
@@ -63,9 +46,15 @@ export function renderTemplate(
 	);
 }
 
+/** 보낼 알림 문구. 면제 응답이고 면제 전용 문구가 있으면 그 문구, 아니면 기본 문구 */
 export function templateFor(
 	definition: FormDefinition,
 	kind: NotificationKind,
+	answers: Answers,
 ): string | undefined {
-	return definition.notifications?.[kind];
+	const exempt = exemptionOf(definition, answers) !== null;
+	const exemptTemplate = definition.payment?.exemption?.notifications?.[kind];
+	return exempt && exemptTemplate !== undefined
+		? exemptTemplate
+		: definition.notifications?.[kind];
 }

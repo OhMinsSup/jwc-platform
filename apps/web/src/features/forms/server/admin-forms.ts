@@ -4,18 +4,10 @@ import type { FormDefinitionInput } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
 
+import { formsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
-import {
-	findFormById,
-	findFormBySlug,
-	insertForm,
-	latestVersionNumber,
-	publishVersion,
-	updateDraft,
-	updateStatus,
-} from "./forms-repository";
-import type { FormRow } from "./forms-repository";
+import { requireForm } from "./definitions";
 import {
 	firstFreeSheetName,
 	prepareStore,
@@ -32,25 +24,17 @@ export const FORM_TEMPLATES = {
 } as const;
 export type FormTemplate = keyof typeof FORM_TEMPLATES;
 
-export async function requireForm(id: string): Promise<FormRow> {
-	const form = await findFormById(id);
-	if (!form) {
-		throw domainError("not_found", "폼을 찾을 수 없습니다");
-	}
-	return form;
-}
-
 export async function createForm(
 	input: { slug: string; title: string; template: FormTemplate },
 	now: number,
 ): Promise<string> {
-	if (await findFormBySlug(input.slug)) {
+	if (await formsRepo.findFormBySlug(input.slug)) {
 		throw domainError("conflict", "이미 사용 중인 주소(slug)입니다");
 	}
 	// 새 폼은 기본 스프레드시트의 주소 이름 탭에 저장한다 (겹치면 번호를 붙인다. 설정 화면에서 바꿀 수 있다)
 	const sheetName = await firstFreeSheetName(input.slug);
 	const id = randomId();
-	const outcome = await insertForm({
+	const outcome = await formsRepo.insertForm({
 		id,
 		slug: input.slug,
 		status: "draft",
@@ -66,13 +50,14 @@ export async function createForm(
 			"방금 같은 주소나 시트 탭으로 만든 폼이 있습니다. 다시 시도해주세요",
 		);
 	}
+	log.info("form.created", { formId: id, template: input.template });
 	return id;
 }
 
 /** 초안은 검증 실패해도 저장한다 (편집 도중 상태 보존). 검증 결과는 함께 반환한다. */
 export async function saveDraft(formId: string, draft: unknown, now: number) {
 	await requireForm(formId);
-	await updateDraft(formId, draft, now);
+	await formsRepo.updateDraft(formId, draft, now);
 	const parsed = parseFormDefinition(draft);
 	return parsed.ok
 		? { valid: true as const, issues: [] }
@@ -100,8 +85,8 @@ export async function publishDraft(
 		);
 	}
 	await prepareStore(responseStore(responseSheetOf(form), parsed.definition));
-	const version = (await latestVersionNumber(formId)) + 1;
-	const outcome = await publishVersion(
+	const version = (await formsRepo.latestVersionNumber(formId)) + 1;
+	const outcome = await formsRepo.publishVersion(
 		{
 			id: randomId(),
 			formId,
@@ -131,5 +116,6 @@ export async function setFormStatus(
 	if (status === "open" && !form.publishedVersionId) {
 		throw domainError("conflict", "발행된 버전이 없어 접수를 열 수 없습니다");
 	}
-	await updateStatus(formId, status, now);
+	await formsRepo.updateStatus(formId, status, now);
+	log.info("form.status_changed", { formId, status });
 }

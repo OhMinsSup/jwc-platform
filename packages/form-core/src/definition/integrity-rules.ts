@@ -23,8 +23,12 @@ export function checkNotifications(
 	definition: DefinitionShape,
 ): IntegrityIssue[] {
 	const { notifications } = definition;
+	const exempt = definition.payment?.exemption?.notifications;
 	const issues: IntegrityIssue[] = [];
-	if (hasAnyTemplate(notifications) && !definition.contact) {
+	if (
+		(hasAnyTemplate(notifications) || hasAnyTemplate(exempt)) &&
+		!definition.contact
+	) {
 		issues.push({
 			path: ["contact"],
 			message: "알림을 보내려면 contact.phoneFieldId가 필요합니다",

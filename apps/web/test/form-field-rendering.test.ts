@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import type { AnswerValue } from "@jwc/form-core/answers/value";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { act, createElement } from "react";
+import { BoundFieldView } from "@jwc/ui-patterns/form/field-view";
+import { act, createElement, memo, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
 	afterEach,
@@ -11,30 +13,13 @@ import {
 	vi,
 } from "vite-plus/test";
 
-import { DraftField } from "../src/features/form-engine/field-view";
-import type { FieldProps } from "../src/features/form-engine/fields/types";
-import { useDraft, useDraftStore } from "../src/features/form-engine/store";
+import {
+	clearDraft,
+	setDraftAnswer,
+	useDraft,
+} from "../src/features/form-engine/store";
 
-const renderField = vi.hoisted(() => vi.fn<(id: string) => void>());
-vi.mock(
-	import("../src/features/form-engine/fields/registry"),
-	async (importOriginal) => {
-		const original = await importOriginal();
-		return {
-			FIELD_RENDERERS: {
-				...original.FIELD_RENDERERS,
-				short_text: ({ field, value, inputId }: FieldProps) => {
-					renderField(field.id);
-					return createElement("input", {
-						id: inputId,
-						value: typeof value === "string" ? value : "",
-						readOnly: true,
-					});
-				},
-			},
-		};
-	},
-);
+const renderField = vi.fn<(id: string) => void>();
 
 const SLUG = "render-test";
 const fields: FieldDef[] = Array.from({ length: 200 }, (_, index) => ({
@@ -45,17 +30,40 @@ const fields: FieldDef[] = Array.from({ length: 200 }, (_, index) => ({
 	maxLength: 200,
 }));
 
+const TrackedField = memo(function TrackedFieldView({
+	field,
+	value,
+	onSetAnswer,
+}: {
+	field: FieldDef;
+	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
+	value: AnswerValue | undefined;
+}) {
+	renderField(field.id);
+	return createElement(BoundFieldView, {
+		error: undefined,
+		field,
+		onSetAnswer,
+		value,
+	});
+});
+
 function Questions() {
 	const answers = useDraft(SLUG);
+	const handleSetAnswer = useCallback(
+		(fieldId: string, value: AnswerValue | undefined) =>
+			setDraftAnswer(SLUG, fieldId, value),
+		[],
+	);
 	return createElement(
 		"div",
 		{ "data-answered": Object.keys(answers).length },
 		fields.map((field) =>
-			createElement(DraftField, {
-				key: field.id,
+			createElement(TrackedField, {
 				field,
-				slug: SLUG,
-				error: undefined,
+				key: field.id,
+				onSetAnswer: handleSetAnswer,
+				value: answers[field.id],
 			}),
 		),
 	);
@@ -68,12 +76,12 @@ async function flush(run: () => void) {
 	});
 }
 
-describe("공개 폼 질문 렌더링", () => {
+describe("공개 폼 질문 렌더링 (TanStack Store + @jwc/ui-patterns)", () => {
 	let root: ReturnType<typeof createRoot>;
 	let container: HTMLDivElement;
 	beforeEach(async () => {
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-		useDraftStore.getState().clear(SLUG);
+		clearDraft(SLUG);
 		container = document.createElement("div");
 		root = createRoot(container);
 		await flush(() => root.render(createElement(Questions)));
@@ -81,14 +89,12 @@ describe("공개 폼 질문 렌더링", () => {
 	});
 	afterEach(async () => {
 		await flush(() => root.unmount());
-		useDraftStore.getState().clear(SLUG);
+		clearDraft(SLUG);
 		vi.unstubAllGlobals();
 	});
 
 	it("한 답변을 바꿔도 독립적인 다른 질문은 다시 그리지 않는다", async () => {
-		await flush(() =>
-			useDraftStore.getState().setAnswer(SLUG, "question_0", "수정"),
-		);
+		await flush(() => setDraftAnswer(SLUG, "question_0", "수정"));
 		expect(container.querySelector("input")?.value).toBe("수정");
 		expect(container.querySelectorAll("input")).toHaveLength(200);
 		expect(

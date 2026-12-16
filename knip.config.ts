@@ -11,6 +11,10 @@ const config: KnipConfig = {
 	// 에이전트 스킬 (외부 원본을 그대로 커밋, 레포 코드가 아님)
 	ignore: [".agents/**"],
 	workspaces: {
+		".": {
+			// 에이전트가 `pnpm exec intent list/load`로만 부르는 CLI (AGENTS.md의 intent-skills 안내). import하지 않는다
+			ignoreDependencies: ["@tanstack/intent"],
+		},
 		"apps/web": {
 			entry: [
 				// void가 정적으로 읽는 런타임 진입점 (워커, 환경 스키마, 큐/크론 소비자)
@@ -25,6 +29,10 @@ const config: KnipConfig = {
 				"src/routes/**/*.{ts,tsx}",
 			],
 			project: ["**/*.{ts,tsx,css}"],
+		},
+		"packages/performance": {
+			// database.ts가 apps/web 작업 디렉터리에서 apps/web에 설치된 void CLI를 호출한다
+			ignoreBinaries: ["void"],
 		},
 	},
 };

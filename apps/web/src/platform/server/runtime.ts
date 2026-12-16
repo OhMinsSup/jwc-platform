@@ -15,17 +15,14 @@ import type { SmsSender } from "./solapi";
 
 /**
  * 환경 변수 → 외부 클라이언트 조립. env를 읽는 유일한 경계.
- * isolate 수명 동안 재사용되도록 지연 생성 후 캐시한다.
+ * isolate 수명 동안 변하지 않는 자격(데이터 키, 서비스 계정 토큰, SMS 발송기)은 처음 쓸 때 한 번 만든다.
  */
 
 const TRAILING_SLASH = /\/$/u;
 
-const MAX_CACHED_STORES = 64;
-
 let keys: Promise<DataKeys> | null = null;
-let cachedOrigin: { origin: string; url: string } | null = null;
-/** 스프레드시트 ID → 저장소 (폼마다 다른 스프레드시트를 쓸 수 있다. isolate당 상한을 둔다) */
-const stores = new Map<string, SubmissionStore>();
+/** 메모리 저장소의 데이터 자체. 스프레드시트 ID마다 격리한다 */
+const memoryStores = new Map<string, SubmissionStore>();
 /** 서비스 계정 토큰은 스프레드시트와 무관하므로 저장소들이 함께 쓴다 */
 let googleToken: TokenProvider | null = null;
 let sender: SmsSender | null = null;
@@ -79,30 +76,23 @@ export function serviceAccountEmail(): string {
  * 폼 설정의 기본값(null) 해석은 features/forms/server/response-sheet.ts가 한다.
  */
 export function submissionStore(id: string): SubmissionStore {
-	const cacheKey = `${env.SUBMISSION_STORE}:${id}`;
-	const cached = stores.get(cacheKey);
-	if (cached) {
-		return cached;
+	if (env.SUBMISSION_STORE === "memory") {
+		return memoryStore(id);
 	}
-	const created =
-		env.SUBMISSION_STORE === "memory"
-			? createMemorySubmissionStore()
-			: createGoogleSheetsStore(
-					createSheetsClient(
-						id,
-						(googleToken ??= createTokenProvider({
-							email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-							privateKeyPem: env.GOOGLE_PRIVATE_KEY,
-						})),
-					),
-				);
-	if (stores.size >= MAX_CACHED_STORES) {
-		const oldest = stores.keys().next().value;
-		if (oldest !== undefined) {
-			stores.delete(oldest);
-		}
+	googleToken ??= createTokenProvider({
+		email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+		privateKeyPem: env.GOOGLE_PRIVATE_KEY,
+	});
+	return createGoogleSheetsStore(createSheetsClient(id, googleToken));
+}
+
+function memoryStore(id: string): SubmissionStore {
+	const existing = memoryStores.get(id);
+	if (existing) {
+		return existing;
 	}
-	stores.set(cacheKey, created);
+	const created = createMemorySubmissionStore();
+	memoryStores.set(id, created);
 	return created;
 }
 
@@ -159,13 +149,7 @@ export function posthogConfig(): PostHogConfig | null {
 
 /** 사이트 출처 (예: https://forms.example.org) — 교차 출처 요청 판정 */
 export function siteOrigin(): string {
-	const url = env.SITE_URL;
-	if (cachedOrigin?.url === url) {
-		return cachedOrigin.origin;
-	}
-	const { origin } = new URL(url);
-	cachedOrigin = { origin, url };
-	return origin;
+	return new URL(env.SITE_URL).origin;
 }
 
 export interface TurnstileConfig {

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { ADMIN_AUTH_POLICY } from "./admin-auth-policy";
 import { AdminPhoneSchema } from "./admin-phone";
 
-const MAX_EMAIL_LENGTH = 254;
+/** RFC 5321 주소 길이 상한 */
+export const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 50;
 const MAX_INVITE_CODE_LENGTH = 64;
 

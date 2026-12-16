@@ -1,6 +1,7 @@
 import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import { isDisplayOnly } from "../definition/fields";
+import { formLayout } from "../definition/layout";
 import {
 	SYSTEM_COLUMN_TABLE,
 	systemColumnOf,
@@ -20,7 +21,7 @@ import { SYSTEM_CELLS } from "./system-cells";
 /**
  * 시트 열 하나. 질문 열의 part는 답변의 어느 부분을 담는지:
  * "whole" = 답변 전체, "date"/"time" = 일시 답변의 날짜/시간 (fieldSheetColumns).
- * legacyOnly 열은 새 탭에 만들지 않고, 이전 버전이 만든 탭에 있으면 읽고 쓴다.
+ * legacyOnly 열은 새 탭에 만들지 않고, 시트에 있으면 읽고 쓴다.
  */
 export type SheetColumn =
 	| { kind: "system"; key: SystemColumnKey; header: string }
@@ -50,14 +51,7 @@ function systemColumnsAt(
 
 /** 표시되는 질문들 (페이지 순서 → 페이지 안 순서) */
 function displayedFields(definition: FormDefinition): FieldDef[] {
-	const byId = new Map(definition.fields.map((field) => [field.id, field]));
-	return definition.pages
-		.flatMap((page) => page.fieldIds)
-		.map((id) => byId.get(id))
-		.filter(
-			(field): field is FieldDef =>
-				field !== undefined && !isDisplayOnly(field),
-		);
+	return formLayout(definition).fields.filter((field) => !isDisplayOnly(field));
 }
 
 /** 이미 쓰인 헤더를 쓰는 열은 버린다 (먼저 나온 열이 이긴다) */
@@ -79,10 +73,10 @@ function withoutTakenHeaders(columns: SheetColumn[]): SheetColumn[] {
  * 시트 컬럼 구성은 정의에서 결정적으로 파생된다 (별도 저장 불필요).
  * 순서: 앞쪽 운영 컬럼(ID, 신청일시), 질문(표시 순서, 일시는 날짜·시간 열), 뒤쪽 운영 컬럼(납입여부)
  *
- * 헤더가 겹치면 먼저 나온 열이 이긴다: 운영 컬럼 → 앞쪽 질문 순. 새 정의는 무결성 검사가 겹침을 막고,
- * 규칙이 생기기 전에 발행된 옛 정의만 여기에 걸린다 (진 질문 열은 시트에 쓰이지 않는다).
+ * 헤더가 겹치면 먼저 나온 열이 이긴다: 운영 컬럼 → 앞쪽 질문 순. 편집·발행하는 정의는 무결성 검사가 겹침을 막고,
+ * 저장된 정의를 읽을 때만 여기에 걸린다 (진 질문 열은 시트에 쓰이지 않는다).
  */
-export function sheetColumns(definition: FormDefinition): SheetColumn[] {
+function sheetColumns(definition: FormDefinition): SheetColumn[] {
 	const fields: SheetColumn[] = displayedFields(definition).flatMap((field) =>
 		fieldSheetColumns(field).map((column) => ({
 			kind: "field" as const,
@@ -109,51 +103,55 @@ function placementRank(column: SheetColumn): number {
 	return systemColumnOf(column.key).placement === "start" ? 0 : 2;
 }
 
-/** 새 탭에 만드는 열들 (이전 버전 전용 열 제외) */
-function createdColumns(definition: FormDefinition): SheetColumn[] {
-	return sheetColumns(definition).filter(
+/** 새 탭에 만드는 열들 (legacyOnly 열 제외) */
+function createdColumns(columns: readonly SheetColumn[]): SheetColumn[] {
+	return columns.filter(
 		(column) => column.kind === "system" || !column.legacyOnly,
 	);
 }
 
 export function headerRow(definition: FormDefinition): string[] {
-	return createdColumns(definition).map((column) => column.header);
+	return createdColumns(sheetColumns(definition)).map(
+		(column) => column.header,
+	);
 }
 
-/** 컬럼으로 인식하는 헤더들 (현재 이름 + 이전 버전 이름) */
-export function acceptedHeaders(column: SheetColumn): readonly string[] {
+/** 컬럼으로 인식하는 헤더들 (현재 이름 + 대체 이름) */
+function acceptedHeaders(column: SheetColumn): readonly string[] {
 	return column.kind === "system"
 		? [column.header, ...systemColumnOf(column.key).legacyHeaders]
 		: [column.header];
 }
 
-/** 헤더 이름(이전 이름 포함) → 시트 컬럼 O(1) 조회 인덱스 */
-export function columnIndexByHeader(
-	definition: FormDefinition,
-): ReadonlyMap<string, SheetColumn> {
-	const index = new Map<string, SheetColumn>();
-	for (const column of sheetColumns(definition)) {
+/**
+ * 정의 하나의 시트 열 계획. 쓰기·읽기·탭 준비 한 번에 한 번 만들어 그 작업의 모든 단계가 함께 쓴다.
+ */
+export interface SheetPlan {
+	/** 헤더 이름(대체 이름 포함) → 열 */
+	byHeader: ReadonlyMap<string, SheetColumn>;
+	/** 배치 순서의 열 */
+	columns: readonly SheetColumn[];
+	definition: FormDefinition;
+}
+
+export function sheetPlan(definition: FormDefinition): SheetPlan {
+	const columns = sheetColumns(definition);
+	const byHeader = new Map<string, SheetColumn>();
+	for (const column of columns) {
 		for (const header of acceptedHeaders(column)) {
-			index.set(header, column);
+			byHeader.set(header, column);
 		}
 	}
-	return index;
+	return { definition, columns, byHeader };
 }
 
-export function findColumnByHeader(
-	definition: FormDefinition,
-	header: string,
-): SheetColumn | undefined {
-	return columnIndexByHeader(definition).get(header.trim());
-}
-
-/** 정의에는 있지만 시트 헤더에 (이전 이름으로도) 없는 컬럼의 헤더 */
+/** 정의에는 있지만 시트 헤더에 (대체 이름으로도) 없는 컬럼의 헤더 */
 export function missingHeaders(
-	definition: FormDefinition,
+	plan: SheetPlan,
 	sheetHeaders: readonly string[],
 ): string[] {
 	const present = new Set(sheetHeaders.map((header) => header.trim()));
-	return createdColumns(definition)
+	return createdColumns(plan.columns)
 		.filter(
 			(column) =>
 				!acceptedHeaders(column).some((header) => present.has(header)),
@@ -161,7 +159,7 @@ export function missingHeaders(
 		.map((column) => column.header);
 }
 
-/** 운영 컬럼의 위치(0부터). 이전 이름도 찾는다. 없으면 -1 */
+/** 운영 컬럼의 위치(0부터). 대체 이름도 찾는다. 없으면 -1 */
 export function systemColumnIndex(
 	sheetHeaders: readonly string[],
 	key: SystemColumnKey,
@@ -171,7 +169,10 @@ export function systemColumnIndex(
 }
 
 /** 열의 시트 칸 정보 (값 종류, 드롭다운 선택지). 운영 컬럼은 모두 글자 칸이다 */
-export function columnCellOf(column: SheetColumn): SheetCellInfo {
+export function columnCellOf(
+	column: SheetColumn,
+	definition: FormDefinition,
+): SheetCellInfo {
 	if (column.kind === "field") {
 		return column.part === "whole"
 			? sheetCellOf(column.field)
@@ -179,7 +180,7 @@ export function columnCellOf(column: SheetColumn): SheetCellInfo {
 	}
 	return {
 		value: "text",
-		choices: SYSTEM_CELLS[column.key].choices ?? null,
+		choices: SYSTEM_CELLS[column.key].choices?.(definition) ?? null,
 		parts: null,
 	};
 }

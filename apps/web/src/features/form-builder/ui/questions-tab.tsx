@@ -1,3 +1,4 @@
+import { nextFieldId, nextPageId } from "@jwc/form-builder/ids";
 import { DEFINITION_LIMITS } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldType } from "@jwc/form-core/definition/fields";
@@ -7,7 +8,6 @@ import { Button } from "@jwc/ui/components/button";
 import { Plus } from "lucide-react";
 import { useCallback } from "react";
 
-import { nextFieldId, nextPageId } from "../model/ids";
 import {
 	useEditorActions,
 	useEditorIndex,
@@ -59,7 +59,7 @@ function Outline({ definition }: { definition: FormDefinition }) {
 	);
 }
 
-/** 과거 JSON 편집으로 어느 페이지에도 없는 질문이 있으면 배치하도록 안내 */
+/** 어느 페이지에도 없는 질문이 있으면 배치하도록 안내 */
 function UnplacedFields({ definition }: { definition: FormDefinition }) {
 	const { dispatch } = useEditorActions();
 	const { unplaced } = useEditorIndex();

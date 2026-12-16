@@ -1,6 +1,6 @@
 /*
  * @jwc/ui 전역 스타일 (@ui-sdk/react + Wanted Montage v4.4.0 디자인 언어)
- * Tailwind v4 CSS-first 단일 시맨틱 토큰 소스 (ADR-0029, ADR-0030).
+ * Tailwind v4 CSS-first 단일 시맨틱 토큰 소스.
  * @layer ui-sdk를 먼저 선언해 @ui-sdk/core 리셋 규칙이 Tailwind 유틸리티 아래에 놓이게 한다.
  */
 @layer ui-sdk;
@@ -15,6 +15,7 @@
 @custom-variant data-closed (&:where([data-closed]:not([data-closed="false"])));
 @custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
 @custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-pressed (&:where([data-pressed]:not([data-pressed="false"])));
 @custom-variant data-selected (&:where([data-selected]:not([data-selected="false"])));
 @custom-variant data-highlighted (&:where([data-highlighted]:not([data-highlighted="false"])));
 @custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));

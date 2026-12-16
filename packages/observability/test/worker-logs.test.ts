@@ -84,7 +84,7 @@ describe("PostHog Logs 전송", () => {
 			"cron:logs-test",
 			{ waitUntil: (promise) => pending.push(promise) },
 			() => Promise.resolve("done"),
-			{ posthog: () => config },
+			{ posthog: () => config, serviceName: "test-worker" },
 		);
 		await Promise.all(pending);
 		const logs = collector.received.filter(
@@ -94,6 +94,6 @@ describe("PostHog Logs 전송", () => {
 		expect(logs[0]?.method).toBe("POST");
 		expect(logs[0]?.authorization).toBe(`Bearer ${API_KEY}`);
 		expect(logs[0]?.body).toContain("worker.task_started");
-		expect(logs[0]?.body).toContain("jwc-form-worker");
+		expect(logs[0]?.body).toContain("test-worker");
 	});
 });

@@ -50,12 +50,6 @@ const AmountSchema = z.discriminatedUnion("kind", [
 	}),
 ]);
 
-const PaymentSchema = z.object({
-	/** 입금 계좌 안내 문구 (예: "카카오뱅크 3333-00-0000000 홍길동") */
-	account: z.string().trim().min(1, "입금 계좌를 입력해주세요").max(100),
-	amount: AmountSchema,
-});
-
 const template = z
 	.string()
 	.trim()
@@ -65,6 +59,53 @@ const template = z
 const NotificationsSchema = z.object({
 	onCreate: template.optional(),
 	onUpdate: template.optional(),
+});
+
+/** 면제 이름 최대 길이 (예: "VIP") — 관리자 표·신청 내역에 짧게 표시된다 */
+const MAX_EXEMPTION_LABEL = 30;
+
+/**
+ * 회비 면제: 예/아니오 질문(fieldId)에 "예"로 답한 응답은 금액이 0원이다.
+ * notifications가 있으면 면제 응답에는 기본 알림 문구 대신 이 문구를 보낸다 (계좌 안내가 필요 없으므로).
+ */
+const ExemptionSchema = z.object({
+	fieldId: z.string(),
+	label: z
+		.string()
+		.trim()
+		.min(1, "면제 이름을 입력해주세요")
+		.max(MAX_EXEMPTION_LABEL),
+	notifications: NotificationsSchema.optional(),
+});
+
+const PaymentSchema = z.object({
+	/** 입금 계좌 안내 문구 (예: "카카오뱅크 3333-00-0000000 홍길동") */
+	account: z.string().trim().min(1, "입금 계좌를 입력해주세요").max(100),
+	amount: AmountSchema,
+	exemption: ExemptionSchema.optional(),
+});
+
+/**
+ * 진입 질문: 신청 화면에 들어오면 첫 페이지보다 먼저 팝업으로 묻는 예/아니오 질문.
+ * 질문 제목이 팝업 제목, 질문 설명이 본문, 예/아니오 문구가 버튼이 된다.
+ * 이후 화면 분기(전용 질문·페이지)는 이 질문을 참조하는 표시 조건(showIf)으로 표현한다.
+ */
+const EntrySchema = z.object({ fieldId: z.string() });
+
+/**
+ * 공개 신청 화면 표시 방식.
+ * - form(기본): 페이지 단위 입력 폼
+ * - chat: 에이전트가 한 문항씩 대화하듯 묻는 채팅 UI
+ */
+export const FormPresentationModeSchema = z.enum(["form", "chat"]);
+export type FormPresentationMode = z.infer<typeof FormPresentationModeSchema>;
+
+const PresentationSchema = z.object({
+	mode: FormPresentationModeSchema.default("form"),
+	/** 에이전트 채팅 모드에서 표시할 진행자 이름 (비우면 서비스 이름 사용) */
+	assistantName: z.string().trim().min(1).max(40).optional(),
+	/** 에이전트 채팅 모드 첫 인사말 (비우면 폼 소개 문구 사용) */
+	welcomeMessage: z.string().trim().min(1).max(500).optional(),
 });
 
 const BaseDefinitionSchema = z.object({
@@ -84,10 +125,14 @@ const BaseDefinitionSchema = z.object({
 	identity: z.object({ fieldId: z.string() }),
 	/** SMS 수신 번호로 쓸 phone 필드 */
 	contact: z.object({ phoneFieldId: z.string() }).optional(),
+	/** 첫 페이지보다 먼저 팝업으로 묻는 예/아니오 질문 */
+	entry: EntrySchema.optional(),
 	payment: PaymentSchema.optional(),
 	notifications: NotificationsSchema.optional(),
 	/** 완료 화면 안내 문구 */
 	completionMessage: z.string().max(1000).optional(),
+	/** 공개 신청 화면 표시 방식 (생략 시 기본 폼 방식) */
+	presentation: PresentationSchema.optional(),
 });
 
 function definitionSchema(rules: HeaderRules) {
@@ -111,10 +156,10 @@ export const FormDefinitionSchema = definitionSchema({
 	headersOf: (field) => fieldSheetColumns(field).map((column) => column.header),
 });
 
-/** 이미 발행돼 저장된 정의용: 나중에 예약한 헤더 이름은 막지 않는다 (STORED_RESERVED_HEADERS) */
+/** 저장된 정의를 읽을 때 쓰는 스키마: STORED_RESERVED_HEADERS만 막고, 헤더 겹침은 질문당 대표 열 하나로 판정한다 */
 const StoredFormDefinitionSchema = definitionSchema({
 	reservedHeaders: STORED_RESERVED_HEADERS,
-	// 질문당 열 하나였던 시절의 규칙. 나눈 열 이름이 다른 질문과 겹치면 시트에서 앞선 열이 이긴다 (sheet/columns.ts)
+	// 나눈 열 이름이 다른 질문과 겹치면 시트에서 앞선 열이 이긴다 (sheet/columns.ts)
 	headersOf: (field) => [columnHeaderOf(field)],
 });
 
@@ -122,8 +167,17 @@ export type FormDefinition = z.output<typeof FormDefinitionSchema>;
 export type FormDefinitionInput = z.input<typeof FormDefinitionSchema>;
 export type PageDef = z.infer<typeof PageSchema>;
 export type PaymentDef = z.infer<typeof PaymentSchema>;
+export type ExemptionDef = z.infer<typeof ExemptionSchema>;
+export type PresentationDef = z.infer<typeof PresentationSchema>;
 export const NotificationKindSchema = NotificationsSchema.keyof();
 export type NotificationKind = z.infer<typeof NotificationKindSchema>;
+
+/** 공개 신청 화면의 표시 방식. 생략된 기존 정의는 모두 기본 폼("form")으로 동작한다. */
+export function presentationModeOf(
+	definition: Pick<FormDefinition, "presentation">,
+): FormPresentationMode {
+	return definition.presentation?.mode ?? "form";
+}
 
 export type DefinitionParseResult =
 	| { ok: true; definition: FormDefinition }

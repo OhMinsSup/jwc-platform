@@ -129,7 +129,7 @@ function posthogOrigins(host: string | null): string[] {
 }
 
 /**
- * CSP 지시어 표. script-src는 SSR 하이드레이션 인라인 스크립트 때문에 'unsafe-inline'을 둔다(nonce 전환은 ADR-0006 후속).
+ * CSP 지시어 표. script-src는 SSR 하이드레이션 인라인 스크립트 때문에 'unsafe-inline'을 둔다.
  * 대신 eval 금지, 외부 출처는 목록으로 제한, 프레임 삽입/플러그인/base 변경/외부 form 전송을 막는다.
  */
 export function cspDirectives(sources: CspSources): CspDirectives {

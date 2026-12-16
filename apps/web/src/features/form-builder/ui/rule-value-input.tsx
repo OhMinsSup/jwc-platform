@@ -1,3 +1,9 @@
+import {
+	opNeedsValue,
+	RULE_SPEC_BY_TYPE,
+	valueChoicesOf,
+} from "@jwc/form-builder/conditions";
+import type { ConditionRule } from "@jwc/form-builder/conditions";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { DatePicker } from "@jwc/ui-patterns/components/date-picker";
 import { NumberInput } from "@jwc/ui-patterns/components/form-controls";
@@ -7,13 +13,6 @@ import { Checkbox } from "@jwc/ui/components/checkbox";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
 import { useId } from "react";
-
-import {
-	opNeedsValue,
-	RULE_SPEC_BY_TYPE,
-	valueChoicesOf,
-} from "../model/conditions";
-import type { ConditionRule } from "../model/conditions";
 
 interface RuleValueInputProps {
 	field: FieldDef;

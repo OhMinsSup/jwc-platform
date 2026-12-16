@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
+import type { QueryClient } from "@tanstack/react-query";
 import {
-	createRootRoute,
+	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
 	Scripts,
@@ -16,15 +17,20 @@ import { NavigationProgress } from "../platform/ui/navigation-progress";
 
 import appCss from "../styles.css?url";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+	queryClient: QueryClient;
+}>()({
 	// 공개 설정은 배포 사이에 바뀌지 않으므로 한 번만 읽는다
 	loader: () => getClientConfigFn(),
 	staleTime: Number.POSITIVE_INFINITY,
 	head: ({ loaderData }) => ({
 		meta: [
 			{ charSet: "utf-8" },
-			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			// 기본은 비노출. 홈·접수 중인 공개 폼만 하위 화면에서 index로 덮는다 (ADR-0023)
+			{
+				name: "viewport",
+				content: "width=device-width, initial-scale=1, viewport-fit=cover",
+			},
+			// 기본은 비노출. 홈·접수 중인 공개 폼만 하위 화면에서 index로 덮는다
 			{ name: "robots", content: NOINDEX_ROBOTS },
 			{ name: "application-name", content: BRAND_NAME },
 			{ name: "apple-mobile-web-app-title", content: BRAND_NAME },

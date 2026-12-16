@@ -32,7 +32,7 @@ export function allowedProps<C extends EventCatalog, E extends keyof C>(
 }
 
 /** URL을 담는 PostHog 기본 속성 (sanitizeUrl 대상) */
-export const URL_PROPERTIES = [
+const URL_PROPERTIES = [
 	"$current_url",
 	"$pathname",
 	"$referrer",

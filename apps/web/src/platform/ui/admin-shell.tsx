@@ -192,7 +192,7 @@ export function AdminShell({
 	children: ReactNode;
 }) {
 	return (
-		<div className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_1fr]">
+		<div className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
 			<a
 				className="bg-card sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
 				href="#admin-main"

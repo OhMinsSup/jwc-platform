@@ -1,5 +1,6 @@
 import { randomId } from "@jwc/common/encoding";
 
+import { adminInvitesRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { adminSignupEnabled, dataKeys } from "../../../platform/server/runtime";
@@ -8,14 +9,6 @@ import { ADMIN_AUTH_POLICY } from "../domain/admin-auth-policy";
 import type { AdminIdentity } from "../domain/admin-auth-state";
 import type { SignupInput } from "../domain/admin-input";
 import { inviteStatus, normalizeEmail } from "../domain/admin-signup";
-import {
-	claimInvite,
-	countUsers,
-	insertInvite,
-	listRecentInvites,
-	unclaimInvite,
-	userExistsByEmail,
-} from "./admin-invites-repository";
 import { createAdminSignup } from "./admin-signup";
 import { getAuth, adminRegistration } from "./auth";
 import { generateInviteCode, inviteCodeHash } from "./invite-code";
@@ -47,7 +40,7 @@ export async function createInvite(
 			{ fieldErrors: { email: "허용 목록에 없는 이메일입니다" } },
 		);
 	}
-	if (await userExistsByEmail(email)) {
+	if (await adminInvitesRepo.userExistsByEmail(email)) {
 		throw domainError("conflict", "이미 가입한 관리자입니다");
 	}
 	const code = generateInviteCode();
@@ -59,7 +52,7 @@ export async function createInvite(
 		createdAt: now,
 		expiresAt: now + ADMIN_AUTH_POLICY.invite.expiresInMs,
 	};
-	await insertInvite({
+	await adminInvitesRepo.insertInvite({
 		...invite,
 		codeHash: await inviteCodeHash(keys.identity, code),
 	});
@@ -76,7 +69,7 @@ export interface InviteSummary {
 }
 
 export async function recentInvites(now: number): Promise<InviteSummary[]> {
-	const rows = await listRecentInvites(RECENT_INVITES);
+	const rows = await adminInvitesRepo.listRecentInvites(RECENT_INVITES);
 	return rows.map((row) => ({
 		id: row.id,
 		email: row.email,
@@ -92,7 +85,11 @@ export function signUpAdmin(input: SignupInput, headers: Headers, now: number) {
 		auth: getAuth(),
 		registrationFor: adminRegistration,
 		bootstrapEnabled: adminSignupEnabled(),
-		invites: { countUsers, claim: claimInvite, release: unclaimInvite },
+		invites: {
+			countUsers: adminInvitesRepo.countUsers,
+			claim: adminInvitesRepo.claimInvite,
+			release: adminInvitesRepo.unclaimInvite,
+		},
 		hashInvite: async (code) => {
 			const keys = await dataKeys();
 			return await inviteCodeHash(keys.identity, code);

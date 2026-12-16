@@ -1,8 +1,8 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import {
 	columnCellOf,
-	columnIndexByHeader,
 	missingHeaders,
+	sheetPlan,
 } from "@jwc/form-core/sheet/columns";
 import type { SheetColumn } from "@jwc/form-core/sheet/columns";
 import type {
@@ -12,6 +12,8 @@ import type {
 	TableInfo,
 } from "@jwc/google/sheet-info";
 
+import { planExemptionHighlight } from "./exemption-highlight";
+import type { ExemptionHighlightPlan } from "./exemption-highlight";
 import {
 	columnWidthOf,
 	TABLE_COLUMN_TYPES,
@@ -60,7 +62,7 @@ export type TablePlan =
 			/** 표가 덮을 행 수 (머리글 + 기존 응답, 최소 본문 1행) */
 			rowCount: number;
 			columns: TableColumnSpec[];
-			/** 표와 겹치면 안 되는 이전 버전의 줄무늬(A1에서 시작)와 기본 필터 */
+			/** 표와 겹쳐 지워야 하는 줄무늬(A1에서 시작)와 기본 필터 */
 			removeBandingIds: number[];
 			clearBasicFilter: boolean;
 	  }
@@ -84,6 +86,8 @@ export interface ColumnPlan {
 
 export interface SheetLayoutPlan {
 	columns: ColumnPlan[];
+	/** 회비 면제(VIP) 행의 첫 번째 컬럼(A열) 강조 조건부 서식 */
+	exemptionHighlight: ExemptionHighlightPlan;
 	/** 새로 더하는 첫 열의 위치(0부터) */
 	firstNewColumn: number;
 	/** 준비 후의 전체 헤더 (기존 헤더 + 오른쪽에 더할 헤더) */
@@ -122,6 +126,7 @@ export function tableNameFor(
 
 function tableColumnSpec(
 	column: SheetColumn | undefined,
+	definition: FormDefinition,
 	header: string,
 	index: number,
 ): TableColumnSpec {
@@ -129,7 +134,7 @@ function tableColumnSpec(
 	if (!column) {
 		return { ...base, columnType: "TEXT" };
 	}
-	const cell = columnCellOf(column);
+	const cell = columnCellOf(column, definition);
 	if (cell.choices === null) {
 		return { ...base, columnType: TABLE_COLUMN_TYPES[cell.value] };
 	}
@@ -147,18 +152,25 @@ function tableColumnSpec(
 
 function tableColumns(
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 	from: number,
 ): TableColumnSpec[] {
 	return headers
 		.slice(from)
 		.map((header, offset) =>
-			tableColumnSpec(columnsByHeader.get(header), header, from + offset),
+			tableColumnSpec(
+				columnsByHeader.get(header),
+				definition,
+				header,
+				from + offset,
+			),
 		);
 }
 
 interface TableInput {
 	columnsByHeader: ReadonlyMap<string, SheetColumn>;
+	definition: FormDefinition;
 	headers: string[];
 	sheetName: string;
 	tab: TabState;
@@ -168,6 +180,7 @@ interface TableInput {
 function planExistingTable(
 	own: TableInfo,
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 ): TablePlan {
 	const end = own.range.endColumnIndex ?? 0;
@@ -180,12 +193,12 @@ function planExistingTable(
 		range: { ...own.range, endColumnIndex: headers.length },
 		columnProperties: [
 			...own.columnProperties,
-			...tableColumns(columnsByHeader, headers, end),
+			...tableColumns(columnsByHeader, definition, headers, end),
 		],
 	};
 }
 
-/** A1에서 시작하는 줄무늬 (이전 버전이 만든 것. 표와 겹치면 표를 만들 수 없다) */
+/** A1에서 시작하는 줄무늬 (표와 겹치면 표를 만들 수 없다) */
 function bandingsAtOrigin(info: SheetInfo | undefined): number[] {
 	return (info?.bandings ?? [])
 		.filter(
@@ -197,13 +210,14 @@ function bandingsAtOrigin(info: SheetInfo | undefined): number[] {
 
 function planTable({
 	columnsByHeader,
+	definition,
 	headers,
 	sheetName,
 	tab,
 }: TableInput): TablePlan {
 	const own = ownTableOf(tab.info);
 	if (own) {
-		return planExistingTable(own, columnsByHeader, headers);
+		return planExistingTable(own, columnsByHeader, definition, headers);
 	}
 	if ((tab.info?.tables.length ?? 0) > 0) {
 		return { action: "skip" };
@@ -212,7 +226,7 @@ function planTable({
 		action: "create",
 		name: tableNameFor(sheetName, tab.tableNames),
 		rowCount: Math.max(tab.rowCount, MIN_TABLE_ROWS),
-		columns: tableColumns(columnsByHeader, headers, 0),
+		columns: tableColumns(columnsByHeader, definition, headers, 0),
 		removeBandingIds: bandingsAtOrigin(tab.info),
 		clearBasicFilter: tab.info?.hasBasicFilter ?? false,
 	};
@@ -220,6 +234,7 @@ function planTable({
 
 function planColumns(
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 	firstNewColumn: number,
 ): ColumnPlan[] {
@@ -229,7 +244,7 @@ function planColumns(
 			return [];
 		}
 		const isNew = index >= firstNewColumn;
-		const format = VALUE_FORMATS[columnCellOf(column).value];
+		const format = VALUE_FORMATS[columnCellOf(column, definition).value];
 		return [
 			{
 				index,
@@ -246,36 +261,32 @@ export function planSheetLayout(
 	tab: TabState,
 ): SheetLayoutPlan {
 	const firstNewColumn = tab.headers.length;
-	const headers = [...tab.headers, ...missingHeaders(definition, tab.headers)];
-	const columnsByHeader = columnIndexByHeader(definition);
-	const table = planTable({ columnsByHeader, headers, sheetName, tab });
+	const plan = sheetPlan(definition);
+	const headers = [...tab.headers, ...missingHeaders(plan, tab.headers)];
+	const columnsByHeader = plan.byHeader;
+	const table = planTable({
+		columnsByHeader,
+		definition,
+		headers,
+		sheetName,
+		tab,
+	});
 	return {
 		headers,
 		firstNewColumn,
 		table,
-		// 다른 표가 있는 탭은 열 전체 서식이 그 표에 걸릴 수 있어 건드리지 않는다
+		// 다른 표가 있는 탭은 열 전체 서식·조건부 서식이 그 표에 걸릴 수 있어 건드리지 않는다
 		columns:
 			table.action === "skip"
 				? []
-				: planColumns(columnsByHeader, headers, firstNewColumn),
+				: planColumns(columnsByHeader, definition, headers, firstNewColumn),
+		exemptionHighlight:
+			table.action === "skip"
+				? { action: "none" }
+				: planExemptionHighlight(
+						definition,
+						headers,
+						tab.info?.conditionalFormats ?? [],
+					),
 	};
-}
-
-/**
- * 이미 준비된 탭에 다시 걸 서식만 (날짜·시간처럼 값이 일련번호라 서식이 꼭 있어야 하는 열).
- * 쓰기 경로에서 탭마다 한 번 실행한다: 발행 전에 만들어진 탭도 날짜가 숫자로 보이지 않게 한다.
- */
-export function planValueFormats(
-	definition: FormDefinition,
-	info: SheetInfo,
-	headers: string[],
-): ColumnPlan[] {
-	if (!ownTableOf(info) && info.tables.length > 0) {
-		return [];
-	}
-	return planColumns(
-		columnIndexByHeader(definition),
-		headers,
-		headers.length,
-	).filter((column) => column.numberFormat !== null);
 }

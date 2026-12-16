@@ -1,6 +1,13 @@
+import { presentationModeOf } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { CenteredMessage } from "@jwc/ui-patterns/components/centered-message";
-import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	createFileRoute,
+	getRouteApi,
+	notFound,
+	useNavigate,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 
@@ -10,7 +17,7 @@ import {
 	stepLabel,
 	stepToSearch,
 } from "../../../features/form-engine/steps";
-import { getPublicFormFn } from "../../../features/forms/functions/public";
+import { publicFormQueryOptions } from "../../../features/forms/queries";
 import { track } from "../../../platform/analytics/client";
 import { pageMeta } from "../../../platform/metadata";
 import {
@@ -26,8 +33,11 @@ import { PublicShell } from "../../../platform/ui/public-shell";
 
 export const Route = createFileRoute("/f/$slug/")({
 	validateSearch: z.object({ step: z.string().max(40).optional() }),
-	loader: async ({ params }) => {
-		const result = await getPublicFormFn({ data: { slug: params.slug } });
+	loader: async ({ context, params }) => {
+		const result = await context.queryClient.query({
+			...publicFormQueryOptions(params.slug),
+			staleTime: 0,
+		});
 		if (!result.ok) {
 			throw notFound();
 		}
@@ -38,7 +48,7 @@ export const Route = createFileRoute("/f/$slug/")({
 			title: loaderData?.definition.title ?? "신청서",
 			description: loaderData?.definition.description,
 		});
-		// 접수 중인 폼만 검색에 노출한다. 마감·접수 전 폼은 root의 noindex를 따른다 (ADR-0023)
+		// 접수 중인 폼만 검색에 노출한다. 마감·접수 전 폼은 root의 noindex를 따른다
 		if (!loaderData?.accepting) {
 			return { meta };
 		}
@@ -58,12 +68,13 @@ export const Route = createFileRoute("/f/$slug/")({
 	component: FormPage,
 });
 
-function FormPage() {
-	const { slug, accepting, definition } = Route.useLoaderData();
-	const { step } = Route.useSearch();
-	const navigate = useNavigate({ from: Route.fullPath });
-	const current = stepFromSearch(definition, step);
-	const label = stepLabel(definition, current);
+const rootApi = getRouteApi("__root__");
+
+function useFormViewTracking(
+	slug: string,
+	label: string | number,
+	stepCount: number,
+) {
 	// 화면 노출을 외부 분석 도구에 전송한다. 로더에서는 SSR·미리 불러오기도 실행된다.
 	useEffect(() => {
 		track("form_viewed", { formSlug: slug });
@@ -73,9 +84,29 @@ function FormPage() {
 		track("form_step_viewed", {
 			formSlug: slug,
 			step: label,
-			stepCount: definition.pages.length,
+			stepCount,
 		});
-	}, [slug, label, definition.pages.length]);
+	}, [slug, label, stepCount]);
+}
+
+function FormPage() {
+	const { slug: routeSlug } = Route.useParams();
+	const fallback = Route.useLoaderData();
+	const { data: queryResult } = useSuspenseQuery(
+		publicFormQueryOptions(routeSlug),
+	);
+	const { slug, accepting, definition } = queryResult.ok
+		? queryResult.data
+		: fallback;
+	const { turnstileSiteKey } = rootApi.useLoaderData();
+	const { step } = Route.useSearch();
+	const navigate = useNavigate({ from: Route.fullPath });
+	const current = stepFromSearch(definition, step);
+	useFormViewTracking(
+		slug,
+		stepLabel(definition, current),
+		definition.pages.length,
+	);
 
 	if (!accepting) {
 		return (
@@ -91,17 +122,22 @@ function FormPage() {
 		window.scrollTo({ top: 0 });
 	};
 
+	const isChat = presentationModeOf(definition) === "chat";
 	return (
-		<PublicShell>
-			{/* 화면의 주제(검색 결과 제목과 같은 값)는 폼 제목 하나. 단계 제목은 그 아래 h2 */}
-			<h1 className="text-muted-foreground mb-4 text-sm font-semibold">
-				{definition.title}
-			</h1>
+		<PublicShell compact={isChat} width={isChat ? "max-w-3xl" : "max-w-2xl"}>
+			{/* 화면의 주제(검색 결과 제목과 같은 값)는 폼 제목 하나. 채팅 모드는 ChatHeader가 h1을 맡는다 */}
+			{!isChat && (
+				<h1 className="text-muted-foreground mb-4 text-sm font-semibold">
+					{definition.title}
+				</h1>
+			)}
 			<FormRunner
+				asHeading={isChat}
 				definition={definition}
 				onStepChange={onStepChange}
 				slug={slug}
 				step={current}
+				turnstileSiteKey={turnstileSiteKey}
 			/>
 		</PublicShell>
 	);

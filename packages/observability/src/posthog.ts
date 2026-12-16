@@ -9,6 +9,8 @@ export interface PostHogConfig {
 	apiKey: string;
 	/** 예: https://us.i.posthog.com (끝 슬래시 없음) */
 	host: string;
+	/** 익명 사용자 없이 서버에서만 생긴 이벤트(크론, 큐)의 distinct_id */
+	serverDistinctId?: string;
 }
 
 /** 브라우저 PostHog가 남긴 쿠키(ph_<key>_posthog)의 익명 distinct_id */
@@ -44,13 +46,17 @@ export function distinctIdFromCookie(
 	return null;
 }
 
-/** 익명 사용자 없이 서버에서만 생긴 이벤트(크론, 큐)의 distinct_id */
-const SERVER_DISTINCT_ID = "jwc-form-server";
+/** 익명 사용자 없이 서버에서만 생긴 이벤트의 기본 distinct_id */
+const DEFAULT_SERVER_DISTINCT_ID = "server";
 
-function toBatchItem(scope: TelemetryScope, event: CapturedEvent) {
+function toBatchItem(
+	scope: TelemetryScope,
+	event: CapturedEvent,
+	serverDistinctId: string,
+) {
 	return {
 		event: event.event,
-		distinct_id: scope.distinctId ?? SERVER_DISTINCT_ID,
+		distinct_id: scope.distinctId ?? serverDistinctId,
 		timestamp: event.timestamp,
 		properties: {
 			...event.properties,
@@ -78,12 +84,16 @@ export async function flushToPostHog(
 		return { sent: 0 };
 	}
 	try {
+		const serverDistinctId =
+			config.serverDistinctId ?? DEFAULT_SERVER_DISTINCT_ID;
 		const response = await fetchImpl(`${config.host}/batch/`, {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({
 				api_key: config.apiKey,
-				batch: events.map((event) => toBatchItem(scope, event)),
+				batch: events.map((event) =>
+					toBatchItem(scope, event, serverDistinctId),
+				),
 			}),
 		});
 		return response.ok

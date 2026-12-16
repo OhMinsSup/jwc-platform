@@ -12,10 +12,10 @@
 		"typecheck:tsc": "tsc --noEmit"
 	},
 	"dependencies": {
+		"libphonenumber-js": "^1.13.18",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@jwc/tsconfig": "workspace:*",
 		"@types/node": "catalog:",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"

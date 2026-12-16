@@ -31,9 +31,13 @@ export interface ObserveOptions {
 	onFlushFailed?: (result: FlushResult) => void;
 	/** 요청마다 읽는 PostHog 설정 (없으면 보내지 않는다) */
 	posthog: () => PostHogConfig | null;
+	/** OTLP 로그 리소스 service.name (기본값: "worker") */
+	serviceName?: string;
 }
 
-export const REQUEST_ID_HEADER = "x-request-id";
+const DEFAULT_SERVICE_NAME = "worker";
+
+const REQUEST_ID_HEADER = "x-request-id";
 
 /** Cloudflare가 붙이는 cf-ray가 있으면 그것을 쓴다 (대시보드 로그와 바로 대조 가능) */
 function requestIdOf(request: Request): string {
@@ -63,8 +67,8 @@ interface PostHogLogs {
 
 let posthogLogs: PostHogLogs | null = null;
 
-function logsFor(config: PostHogConfig): PostHogLogs {
-	const configKey = `${config.host}:${config.apiKey}`;
+function logsFor(config: PostHogConfig, serviceName: string): PostHogLogs {
+	const configKey = `${serviceName}:${config.host}:${config.apiKey}`;
 	if (posthogLogs?.configKey === configKey) {
 		return posthogLogs;
 	}
@@ -72,7 +76,7 @@ function logsFor(config: PostHogConfig): PostHogLogs {
 	// OpenTelemetry 3.x: Resource 클래스 대신 resourceFromAttributes, 프로세서는 생성자에서 등록하고
 	// 프로세서는 exporter를 옵션 객체로 받는다
 	const provider = new LoggerProvider({
-		resource: resourceFromAttributes({ "service.name": "jwc-form-worker" }),
+		resource: resourceFromAttributes({ "service.name": serviceName }),
 		processors: [
 			new BatchLogRecordProcessor({
 				exporter: new OTLPLogExporter({
@@ -84,7 +88,7 @@ function logsFor(config: PostHogConfig): PostHogLogs {
 	});
 	posthogLogs = {
 		configKey,
-		logger: provider.getLogger("jwc-form-posthog-log-exporter"),
+		logger: provider.getLogger(`${serviceName}-posthog-log-exporter`),
 		provider,
 	};
 	if (previous) {
@@ -93,16 +97,23 @@ function logsFor(config: PostHogConfig): PostHogLogs {
 	return posthogLogs;
 }
 
-function emitPostHogLog(config: PostHogConfig | null, body: string): void {
+function emitPostHogLog(
+	config: PostHogConfig | null,
+	serviceName: string,
+	body: string,
+): void {
 	if (!config) {
 		return;
 	}
-	logsFor(config).logger.emit({ severityText: "INFO", body });
+	logsFor(config, serviceName).logger.emit({ severityText: "INFO", body });
 }
 
-async function flushPostHogLogs(config: PostHogConfig): Promise<void> {
+async function flushPostHogLogs(
+	config: PostHogConfig,
+	serviceName: string,
+): Promise<void> {
 	try {
-		await logsFor(config).provider.forceFlush();
+		await logsFor(config, serviceName).provider.forceFlush();
 	} catch {
 		// Logging delivery must not change the request or task outcome.
 	}
@@ -113,6 +124,7 @@ export function observeFetch<Env, Ctx extends WaitUntilContext>(
 	inner: WorkerFetch<Env, Ctx>,
 	options: ObserveOptions,
 ): WorkerFetch<Env, Ctx> {
+	const serviceName = options.serviceName ?? DEFAULT_SERVICE_NAME;
 	return async (request, env, ctx) => {
 		const config = options.posthog();
 		const scope = createScope(
@@ -121,12 +133,12 @@ export function observeFetch<Env, Ctx extends WaitUntilContext>(
 				? distinctIdFromCookie(request.headers.get("cookie"), config.apiKey)
 				: null,
 		);
-		emitPostHogLog(config, "worker.fetch_received");
+		emitPostHogLog(config, serviceName, "worker.fetch_received");
 		const response = await runInScope(scope, () => inner(request, env, ctx));
-		emitPostHogLog(config, "worker.fetch_responded");
+		emitPostHogLog(config, serviceName, "worker.fetch_responded");
 		ctx.waitUntil(flush(scope, config, options));
 		if (config) {
-			ctx.waitUntil(flushPostHogLogs(config));
+			ctx.waitUntil(flushPostHogLogs(config, serviceName));
 		}
 		const headers = new Headers(response.headers);
 		headers.set(REQUEST_ID_HEADER, scope.requestId);
@@ -145,15 +157,16 @@ export async function observeTask<T>(
 	run: () => Promise<T>,
 	options: ObserveOptions,
 ): Promise<T> {
+	const serviceName = options.serviceName ?? DEFAULT_SERVICE_NAME;
 	const config = options.posthog();
 	const scope = createScope(`${label}:${crypto.randomUUID()}`);
-	emitPostHogLog(config, "worker.task_started");
+	emitPostHogLog(config, serviceName, "worker.task_started");
 	try {
 		return await runInScope(scope, run);
 	} finally {
 		ctx.waitUntil(flush(scope, config, options));
 		if (config) {
-			ctx.waitUntil(flushPostHogLogs(config));
+			ctx.waitUntil(flushPostHogLogs(config, serviceName));
 		}
 	}
 }

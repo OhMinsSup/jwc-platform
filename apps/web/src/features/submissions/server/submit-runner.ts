@@ -1,0 +1,202 @@
+import { hmacHex } from "@jwc/common/crypto";
+import type { DataKeys } from "@jwc/common/crypto";
+import { randomId } from "@jwc/common/encoding";
+import type { Answers } from "@jwc/form-core/answers/value";
+import type { FormStatus } from "@jwc/form-core/definition/acceptance";
+import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import type { BoundSubmissionStore } from "@jwc/submission-store/bound";
+
+import { classifyError } from "../../../platform/server/errors/classify";
+import { domainError } from "../../../platform/server/errors/domain-error";
+import { captureException, log } from "../../../platform/server/log";
+import {
+	admitSubmission,
+	planSubmissionWrite,
+} from "../domain/submission-plan";
+import type {
+	Admission,
+	KeyState,
+	NotificationIntent,
+} from "../domain/submission-plan";
+
+export interface SubmitResult {
+	isNew: boolean;
+	submissionId: string;
+}
+
+export interface WriteLockGrant {
+	leaseUntil: number;
+	/** 락 획득 시점의 최신 저장 시각 (동시 요청 간 stale storedAt 방지) */
+	storedAt: number | null;
+}
+
+/** 내부 테스트 seam: 프로덕션은 submit.ts가 D1·런타임을 연결하고, 테스트는 메모리 어댑터를 주입한다 */
+export interface SubmitDeps {
+	acquireWriteLock: (
+		id: string,
+		now: number,
+		ttlMs: number,
+	) => Promise<WriteLockGrant | null>;
+	claimKey: (input: {
+		formId: string;
+		id: string;
+		identityHash: string;
+		now: number;
+	}) => Promise<KeyState>;
+	clock: () => number;
+	dataKeys: () => Promise<DataKeys>;
+	enqueueNotification: (
+		definition: FormDefinition,
+		answers: Answers,
+		intent: NotificationIntent,
+	) => Promise<boolean>;
+	loadForm: (slug: string) => Promise<{
+		definition: FormDefinition;
+		form: { id: string; status: FormStatus };
+		store: BoundSubmissionStore;
+	}>;
+	markStored: (id: string, now: number, leaseUntil: number) => Promise<void>;
+	releaseWriteLock: (id: string, leaseUntil: number) => Promise<void>;
+	sleep: (ms: number) => Promise<void>;
+}
+
+/** 같은 응답 동시 쓰기를 막는 임대 락. 저장소 쓰기(재시도 포함)보다 길게 잡는다 */
+const WRITE_LOCK_TTL_MS = 30_000;
+/** 같은 응답을 다른 요청이 쓰는 중일 때 기다리는 횟수/간격 (더블 클릭, 재전송 대비) */
+const LOCK_ATTEMPTS = 4;
+const LOCK_WAIT_MS = 500;
+
+function rejectionOf(admission: Exclude<Admission, { ok: true }>): Error {
+	switch (admission.reason) {
+		case "closed": {
+			return domainError("form_closed");
+		}
+		case "invalid": {
+			return domainError("invalid_input", "입력값을 확인해주세요", {
+				fieldErrors: admission.fieldErrors,
+			});
+		}
+		case "missing_identity": {
+			return domainError("invalid_input", "식별 항목이 비어 있습니다");
+		}
+		default: {
+			return domainError("invalid_input", "제출할 수 없습니다");
+		}
+	}
+}
+
+async function lockForWrite(
+	deps: Pick<SubmitDeps, "acquireWriteLock" | "clock" | "sleep">,
+	id: string,
+): Promise<WriteLockGrant> {
+	for (let attempt = 1; attempt <= LOCK_ATTEMPTS; attempt += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- 락은 차례로 다시 시도해야 의미가 있다 (병렬 시도는 같은 결과)
+		const grant = await deps.acquireWriteLock(
+			id,
+			deps.clock(),
+			WRITE_LOCK_TTL_MS,
+		);
+		if (grant !== null) {
+			return grant;
+		}
+		if (attempt < LOCK_ATTEMPTS) {
+			// oxlint-disable-next-line no-await-in-loop -- 위와 같은 이유로 순차 대기
+			await deps.sleep(LOCK_WAIT_MS);
+		}
+	}
+	throw domainError(
+		"conflict",
+		"같은 신청을 처리하고 있습니다. 잠시 후 다시 시도해주세요",
+	);
+}
+
+/** 저장은 이미 끝났으므로 알림 큐 실패가 제출을 실패시키지 않는다 (로그로 남긴다) */
+async function notifyAfterStore(
+	enqueue: SubmitDeps["enqueueNotification"],
+	definition: FormDefinition,
+	answers: Answers,
+	intent: NotificationIntent,
+): Promise<void> {
+	try {
+		await enqueue(definition, answers, intent);
+	} catch (error) {
+		const failure = classifyError(error);
+		log.error("notification.enqueue_failed", {
+			kind: intent.kind,
+			code: failure.code,
+			error: failure.internalMessage,
+		});
+		captureException(failure, "submit.enqueue_notification");
+	}
+}
+
+async function storeUnderLock(
+	deps: Pick<SubmitDeps, "markStored" | "releaseWriteLock">,
+	store: BoundSubmissionStore,
+	record: ReturnType<typeof planSubmissionWrite>["record"],
+	meta: { id: string; leaseUntil: number; now: number },
+): Promise<void> {
+	try {
+		await store.put(record);
+		await deps.markStored(meta.id, meta.now, meta.leaseUntil);
+	} catch (error) {
+		// 락 해제 실패가 원래 저장 오류를 가리지 않도록 감싼다 (락은 TTL 만료로 자동 해제된다)
+		await deps.releaseWriteLock(meta.id, meta.leaseUntil).catch(() => false);
+		throw error;
+	}
+}
+
+/**
+ * 제출 처리 (해석기): 판단은 domain/submission-plan의 순수 함수가 하고, 여기서는 그 결과를 실행한다.
+ * 검증 → D1 키 claim(유니크) → 쓰기 락(최신 storedAt 포함) → 저장소 저장(주 DB) → 저장 완료 기록 → 알림 큐.
+ * 저장소에 저장된 뒤에만 "접수됨"을 돌려준다.
+ */
+export function createSubmitter(deps: SubmitDeps) {
+	return async function runSubmit(
+		slug: string,
+		raw: Record<string, unknown>,
+		now: number,
+	): Promise<SubmitResult> {
+		const { form, definition, store } = await deps.loadForm(slug);
+		const admission = admitSubmission(definition, form.status, raw, now);
+		if (!admission.ok) {
+			throw rejectionOf(admission);
+		}
+		const keys = await deps.dataKeys();
+		const claimed = await deps.claimKey({
+			id: randomId(),
+			formId: form.id,
+			identityHash: await hmacHex(
+				keys.identity,
+				`${form.id}:${admission.identity}`,
+			),
+			now,
+		});
+		const lock = await lockForWrite(deps, claimed.id);
+		// 락 획득 시점의 최신 storedAt을 써서 동시 신규 제출 경쟁이 paid를 덮어쓰지 않게 한다
+		const plan = planSubmissionWrite(
+			definition,
+			{ ...claimed, storedAt: lock.storedAt },
+			admission.answers,
+		);
+		await storeUnderLock(deps, store, plan.record, {
+			id: claimed.id,
+			leaseUntil: lock.leaseUntil,
+			now,
+		});
+		if (plan.notification) {
+			await notifyAfterStore(
+				deps.enqueueNotification,
+				definition,
+				admission.answers,
+				plan.notification,
+			);
+		}
+		log.info("submission.stored", {
+			formId: form.id,
+			revision: claimed.revision,
+			isNew: plan.isNew,
+		});
+		return { submissionId: claimed.id, isNew: plan.isNew };
+	};
+}

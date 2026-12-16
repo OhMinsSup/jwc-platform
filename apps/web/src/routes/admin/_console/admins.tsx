@@ -1,33 +1,32 @@
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { PageHeader } from "@jwc/ui-patterns/components/page-header";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { History, MailPlus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
-	listAuditFn,
-	listInvitesFn,
-} from "../../../features/admin-access/functions";
+	auditQueryOptions,
+	invitesQueryOptions,
+} from "../../../features/admin-access/queries";
 import {
 	AuditTable,
 	InvitesTable,
 } from "../../../features/admin-access/ui/admin-access-tables";
 import { InviteForm } from "../../../features/admin-access/ui/invite-form";
 import { BRAND_NAME } from "../../../platform/brand";
-import { ADMIN_LOADER_STALE_TIME_MS } from "../../../platform/route-cache";
 
 /** 관리자 초대와 최근 활동(감사 기록). 두 목록은 따로 실패할 수 있어 결과 값 그대로 받는다 */
 export const Route = createFileRoute("/admin/_console/admins")({
 	head: () => ({ meta: [{ title: `관리자 · ${BRAND_NAME}` }] }),
-	loader: async () => {
+	loader: async ({ context }) => {
 		const [invites, audit] = await Promise.all([
-			listInvitesFn(),
-			listAuditFn(),
+			context.queryClient.query({ ...invitesQueryOptions(), staleTime: 0 }),
+			context.queryClient.query({ ...auditQueryOptions(), staleTime: 0 }),
 		]);
 		return { invites, audit };
 	},
-	staleTime: ADMIN_LOADER_STALE_TIME_MS,
 	component: AdminsPage,
 });
 
@@ -59,7 +58,7 @@ function LoadError({ message }: { message: string }) {
 }
 
 function InvitesSection() {
-	const { invites } = Route.useLoaderData();
+	const { data: invites } = useSuspenseQuery(invitesQueryOptions());
 	if (!invites.ok) {
 		return <LoadError message={invites.message} />;
 	}
@@ -75,7 +74,7 @@ function InvitesSection() {
 }
 
 function AuditSection() {
-	const { audit } = Route.useLoaderData();
+	const { data: audit } = useSuspenseQuery(auditQueryOptions());
 	if (!audit.ok) {
 		return <LoadError message={audit.message} />;
 	}

@@ -1,5 +1,3 @@
-import type { z } from "zod";
-
 import type { AnswerValue } from "../answers/value";
 import type { FieldDef } from "../definition/fields";
 import { columnHeaderOf } from "../definition/fields";
@@ -16,36 +14,34 @@ export type ValueCheck =
 	| { ok: true; value: AnswerValue }
 	| { ok: false; message: string };
 
-const FIELD_SCHEMA_CACHE = new WeakMap<FieldDef, z.ZodType<AnswerValue>>();
+export type ValueChecker = (raw: unknown) => ValueCheck;
 
-function schemaFor(field: FieldDef): z.ZodType<AnswerValue> {
-	const cached = FIELD_SCHEMA_CACHE.get(field);
-	if (cached) {
-		return cached;
-	}
-	const created = specOf(field).valueSchema(field);
-	FIELD_SCHEMA_CACHE.set(field, created);
-	return created;
+/** 필드 하나의 값 검사기. 같은 필드로 여러 값을 검사할 때(시트 여러 행) 하나를 만들어 함께 쓴다 */
+export function fieldValueChecker(field: FieldDef): ValueChecker {
+	const schema = specOf(field).valueSchema(field);
+	return (raw) => {
+		const result = schema.safeParse(raw);
+		if (result.success) {
+			return { ok: true, value: result.data };
+		}
+		return {
+			ok: false,
+			message: result.error.issues[0]?.message ?? "올바르지 않은 값입니다",
+		};
+	};
 }
 
 export function checkFieldValue(field: FieldDef, raw: unknown): ValueCheck {
-	const result = schemaFor(field).safeParse(raw);
-	if (result.success) {
-		return { ok: true, value: result.data };
-	}
-	return {
-		ok: false,
-		message: result.error.issues[0]?.message ?? "올바르지 않은 값입니다",
-	};
+	return fieldValueChecker(field)(raw);
 }
 
 export function formatFieldValue(field: FieldDef, value: AnswerValue): string {
 	return specOf(field).format(field, value);
 }
 
-/** 시트 셀 텍스트 → 검증된 값 */
-export function parseFieldText(field: FieldDef, text: string): ValueCheck {
-	return checkFieldValue(field, specOf(field).fromText(field, text));
+/** 시트 셀 텍스트 → 검증 전 후보 값 (타입별 텍스트 해석) */
+export function fieldValueFromText(field: FieldDef, text: string): unknown {
+	return specOf(field).fromText(field, text);
 }
 
 /** 응답 시트 칸 정보 (선택지는 정의에서 계산한 값) */
@@ -54,6 +50,16 @@ export interface SheetCellInfo {
 	/** 시트에서 나누는 조각들 (없으면 null = 열 하나) */
 	parts: readonly SheetPart[] | null;
 	value: CellValueKind;
+}
+
+/** 질문 전체 열의 값 종류 (셀 변환 표 CELL_CODECS의 키) */
+export function cellValueKindOf(field: FieldDef): CellValueKind {
+	return specOf(field).sheet.value;
+}
+
+/** 시트에서 날짜·시간처럼 여러 열로 나누는 질문인지 */
+export function isSplitInSheet(field: FieldDef): boolean {
+	return specOf(field).sheet.parts !== undefined;
 }
 
 export function sheetCellOf(field: FieldDef): SheetCellInfo {
@@ -85,7 +91,7 @@ export function partHeader(header: string, part: SheetPart): string {
 /**
  * 질문 하나가 시트에서 차지하는 열들.
  * - 나누지 않는 타입: 열 하나 (part: "whole")
- * - 나누는 타입(일시): 조각 열들 + 이전 버전이 만든 통짜 열(legacyOnly, 새 탭에는 만들지 않고 있으면 읽고 쓴다)
+ * - 나누는 타입(일시): 조각 열들 + 통짜 열(legacyOnly, 새 탭에는 만들지 않고 시트에 있으면 읽고 쓴다)
  */
 export interface FieldSheetColumn {
 	header: string;

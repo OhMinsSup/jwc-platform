@@ -1,6 +1,7 @@
 import type { FormDefinition } from "../definition/definition";
 import { PAID_LABELS } from "../definition/system-columns";
 import type { SystemColumnKey } from "../definition/system-columns";
+import { exemptionOf } from "../payment";
 import { submittedAtText } from "./cells";
 import type { ParsedSheetRow, SheetRecord, SheetWriteCell } from "./record";
 
@@ -10,7 +11,7 @@ import type { ParsedSheetRow, SheetRecord, SheetWriteCell } from "./record";
  */
 interface SystemCellCodec {
 	/** 드롭다운으로 고르는 값 (없으면 자유 입력) */
-	choices?: readonly string[];
+	choices?: (definition: FormDefinition) => readonly string[];
 	read?: (text: string) => Partial<Pick<ParsedSheetRow, "id" | "paid">>;
 	write: (record: SheetRecord, definition: FormDefinition) => SheetWriteCell;
 }
@@ -25,12 +26,19 @@ export const SYSTEM_CELLS: Record<SystemColumnKey, SystemCellCodec> = {
 			submittedAtText(record.submittedAt, definition.timezone),
 	},
 	paid: {
-		choices: [PAID_LABELS.true, PAID_LABELS.false],
-		// paid가 없으면 null: 운영자가 시트에서 바꾼 납입 여부를 재제출이 덮어쓰지 않는다
-		write: (record) =>
-			record.paid === undefined
+		choices: (definition) =>
+			definition.payment?.exemption
+				? [PAID_LABELS.true, PAID_LABELS.false, PAID_LABELS.exempt]
+				: [PAID_LABELS.true, PAID_LABELS.false],
+		write: (record, definition) => {
+			if (exemptionOf(definition, record.answers) !== null) {
+				return PAID_LABELS.exempt;
+			}
+			// paid가 없으면 null: 운영자가 시트에서 바꾼 납입 여부를 재제출이 덮어쓰지 않는다
+			return record.paid === undefined
 				? null
-				: PAID_LABELS[record.paid ? "true" : "false"],
+				: PAID_LABELS[record.paid ? "true" : "false"];
+		},
 		read: (text) => ({ paid: text === PAID_LABELS.true }),
 	},
 };

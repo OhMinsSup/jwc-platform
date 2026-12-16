@@ -1,3 +1,5 @@
+import type { MetaPatch } from "@jwc/form-builder/actions";
+import { anchorChoices } from "@jwc/form-builder/derive";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { DateTimePicker } from "@jwc/ui-patterns/components/date-time-picker";
 import { FormRow, Section } from "@jwc/ui-patterns/components/form-controls";
@@ -5,8 +7,6 @@ import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useId, useMemo } from "react";
 
-import type { MetaPatch } from "../../model/actions";
-import { anchorChoices } from "../../model/derive";
 import {
 	useEditorActions,
 	useEditorIndex,

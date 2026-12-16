@@ -18,23 +18,58 @@ function ageGroupOptions() {
 	});
 }
 
+const IS_VIP = { op: "equals", fieldId: "is_vip", value: true } as const;
+
 const PARTIAL_ATTENDANCE = {
 	op: "notEquals",
 	fieldId: "stay_type",
 	value: "full",
 } as const;
 
-/** 2026 여름 청년부 수련회 신청서 — 기존 하드코딩 폼을 데이터로 옮긴 것 */
+/**
+ * 2027 겨울 청년부 수련회 신청서 (2027년 1월 14일(목) ~ 1월 17일(일), 광림수도원).
+ * 회비: 3박4일 65,000 / 2박3일 55,000 / 1박2일 45,000 / 무박 35,000. 친구 초대 VIP는 무료(진입 질문 is_vip).
+ */
 export const retreat2026Definition: FormDefinitionInput = {
 	schemaVersion: 1,
-	title: "2026 여름 청년부 수련회 - 나 찾으심?",
+	title: "2027 겨울 청년부 수련회",
 	description:
-		"2026년 6월 25일(목) ~ 6월 28일(일) 광림 수도원에서 진행되는 청년부 수련회에 초대합니다.",
+		"2027년 1월 14일(목) ~ 1월 17일(일) 광림수도원에서 진행되는 청년부 수련회에 초대합니다.",
 	timezone: "Asia/Seoul",
-	closesAt: "2026-06-14T23:59",
+	closesAt: "2027-01-10T23:59",
 	identity: { fieldId: "phone" },
 	contact: { phoneFieldId: "phone" },
+	entry: { fieldId: "is_vip" },
 	fields: [
+		{
+			id: "is_vip",
+			type: "boolean",
+			label: "친구의 소개로 초대받은 VIP이신가요?",
+			description:
+				"VIP로 초대받으셨다면 회비 없이 참석하실 수 있어요. 초대해 준 친구를 알려주세요.",
+			columnHeader: "VIP",
+			required: true,
+			trueLabel: "네, 초대받았어요",
+			falseLabel: "아니요",
+		},
+		{
+			id: "vip_welcome",
+			type: "statement",
+			label: "VIP로 초대받으셨어요",
+			description: "회비 없이 참석하실 수 있어요. 함께해 주셔서 감사합니다.",
+			showIf: IS_VIP,
+		},
+		{
+			id: "inviter",
+			type: "short_text",
+			label: "초대해 준 친구",
+			description: "초대해 준 친구의 이름(또래·소속을 함께 적어주시면 좋아요)",
+			columnHeader: "초대자",
+			required: true,
+			maxLength: 50,
+			placeholder: "예: 홍길동 (95또래)",
+			showIf: IS_VIP,
+		},
 		{
 			id: "name",
 			type: "short_text",
@@ -102,8 +137,8 @@ export const retreat2026Definition: FormDefinitionInput = {
 			label: "참석(픽업) 희망 일시",
 			columnHeader: "참석일시",
 			required: true,
-			min: "2026-06-25T06:00",
-			max: "2026-06-28T22:00",
+			min: "2027-01-14T06:00",
+			max: "2027-01-17T22:00",
 			stepMinutes: 30,
 			showIf: PARTIAL_ATTENDANCE,
 		},
@@ -151,7 +186,16 @@ export const retreat2026Definition: FormDefinitionInput = {
 		{
 			id: "personal",
 			title: "기본 정보",
-			fieldIds: ["name", "phone", "gender", "department", "age_group"],
+			fieldIds: [
+				"is_vip",
+				"vip_welcome",
+				"inviter",
+				"name",
+				"phone",
+				"gender",
+				"department",
+				"age_group",
+			],
 		},
 		{
 			id: "attendance",
@@ -170,6 +214,16 @@ export const retreat2026Definition: FormDefinitionInput = {
 			kind: "byOption",
 			fieldId: "stay_type",
 			amounts: { full: 65_000, n2d3: 55_000, n1d2: 45_000, day: 35_000 },
+		},
+		exemption: {
+			fieldId: "is_vip",
+			label: "VIP",
+			notifications: {
+				onCreate:
+					"[죽전우리교회 청년부]\n{{name}}님, VIP로 수련회 신청완료\n초대해 준 친구: {{inviter}}\n회비 없이 참석하실 수 있어요.\n{{link}}",
+				onUpdate:
+					"[죽전우리교회 청년부]\n{{name}}님, 수정완료.\n초대해 준 친구: {{inviter}}\n{{link}}",
+			},
 		},
 	},
 	notifications: {

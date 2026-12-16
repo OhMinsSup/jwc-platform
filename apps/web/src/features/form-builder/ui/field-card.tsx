@@ -1,3 +1,4 @@
+import { FIELD_CATALOG } from "@jwc/form-builder/field-catalog";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { IssueList } from "@jwc/ui-patterns/components/form-controls";
 import { Badge } from "@jwc/ui/components/badge";
@@ -5,7 +6,6 @@ import { cn } from "@jwc/ui/lib/utils";
 import { ChevronDown, CircleAlert, Lock, Split } from "lucide-react";
 import { memo } from "react";
 
-import { FIELD_CATALOG } from "../model/field-catalog";
 import { FIELD_ICONS } from "./add-field-menu";
 import { useEditorActions } from "./editor-context";
 import { FieldCardActions, fieldDomId } from "./field-card-actions";

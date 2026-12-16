@@ -3,8 +3,10 @@ import {
 	PAID_LABELS,
 	systemColumnOf,
 } from "@jwc/form-core/definition/system-columns";
+import { exemptionOf } from "@jwc/form-core/payment";
 import {
 	missingHeaders,
+	sheetPlan,
 	systemColumnIndex,
 } from "@jwc/form-core/sheet/columns";
 import type {
@@ -12,17 +14,13 @@ import type {
 	SheetRecord,
 	SheetWriteCell,
 } from "@jwc/form-core/sheet/record";
-import {
-	createSheetRowParser,
-	parseSheetRow,
-	toSheetRow,
-} from "@jwc/form-core/sheet/rows";
+import { createSheetRowParser, toSheetRow } from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
 
 import { a1 as range, ensureSheetLayout } from "./sheet-layout";
-import type { TabCache } from "./tab-cache";
+import { appendSheetRow } from "./table-append";
 
 /**
  * Google Sheets 탭 1개를 표처럼 다루는 저수준 함수 (어댑터 store.ts가 사용). 탭 준비/디자인은 sheet-layout.ts.
@@ -117,55 +115,34 @@ function isBadRequest(error: unknown): boolean {
 	return error instanceof SheetsApiError && error.status === BAD_REQUEST;
 }
 
-interface AppendInput {
-	definition: FormDefinition;
-	headers: string[];
-	row: SheetWriteCell[];
-	sheetName: string;
-}
-
 /**
- * 새 응답 행 추가. 탭에 응답 표(A1에서 시작하는 시트 "표")가 있으면 표 본문에 넣어 표가 함께 늘어나게 하고,
- * 없으면(표를 만들 수 없던 탭) 시트 끝에 값을 붙인다.
- * 캐시한 표가 그새 지워졌으면(400, 반영되지 않음) 탭 정보를 다시 읽어 한 번만 다시 시도한다.
+ * 재제출에서 면제(VIP) → 일반으로 바뀐 경우, 기존 시트 셀의 "면제"를 "미납"으로 되돌린다.
+ * 이미 "납입"/"미납"이었던 일반 응답은 건드리지 않는다(null 유지).
  */
-async function appendRow(
+async function clearStaleExemptPaid(
 	client: SheetsClient,
-	tabs: TabCache,
-	input: AppendInput,
-	retried = false,
+	sheetName: string,
+	headers: string[],
+	rowNumber: number,
+	row: SheetWriteCell[],
 ): Promise<void> {
-	const { sheetName, definition, headers, row } = input;
-	const handle = await tabs.handle(sheetName, definition, headers);
-	if (handle?.tableId) {
-		try {
-			await client.appendTableRows(
-				{ sheetId: handle.sheetId, tableId: handle.tableId },
-				[row],
-			);
-			return;
-		} catch (error) {
-			if (retried || !isBadRequest(error)) {
-				throw error;
-			}
-			tabs.forget(sheetName);
-			await appendRow(client, tabs, input, true);
-			return;
-		}
+	const paidIndex = systemColumnIndex(headers, "paid");
+	if (paidIndex === -1 || row[paidIndex] !== null) {
+		return;
 	}
-	await client.appendValues(
-		range(sheetName, `A1:${columnLetter(headers.length)}1`),
-		[row.map((cell) => cell ?? "")],
-	);
+	const cell = `${columnLetter(paidIndex + 1)}${rowNumber}`;
+	const [existing] = await client.getValues(range(sheetName, cell));
+	if (String(existing?.[0] ?? "").trim() === PAID_LABELS.exempt) {
+		row[paidIndex] = PAID_LABELS.false;
+	}
 }
 
 /**
  * 레코드 쓰기: 행이 있으면 갱신, 없으면 추가. 재시도해도 중복 행이 생기지 않는다.
- * 탭 정보는 캐시에서 얻는다 (탭마다 처음 한 번 읽고 날짜·시간 서식을 다시 건다).
+ * 탭 정보(표 ID)는 새 행을 추가할 때만 읽는다.
  */
 export async function writeRecord(
 	client: SheetsClient,
-	tabs: TabCache,
 	sheetName: string,
 	definition: FormDefinition,
 	record: SheetRecord,
@@ -173,12 +150,12 @@ export async function writeRecord(
 	const initial = await readHeaderAndDefaultId(client, sheetName);
 	let headers = initial?.headers ?? [];
 	let colA = initial?.colA;
-	if (missingHeaders(definition, headers).length > 0) {
+	const plan = sheetPlan(definition);
+	if (missingHeaders(plan, headers).length > 0) {
 		headers = await ensureSheetLayout(client, sheetName, definition);
-		tabs.forget(sheetName);
 		colA = undefined;
 	}
-	const row = toSheetRow(definition, headers, record);
+	const row = toSheetRow(plan, headers, record);
 	const rowNumber = await findRowNumber(
 		client,
 		sheetName,
@@ -187,10 +164,16 @@ export async function writeRecord(
 		colA,
 	);
 	if (rowNumber === null) {
-		await appendRow(client, tabs, { sheetName, definition, headers, row });
+		await appendSheetRow(client, sheetName, headers, row);
 		return;
 	}
-	await tabs.handle(sheetName, definition, headers);
+	if (
+		definition.payment?.exemption !== undefined &&
+		record.paid === undefined &&
+		exemptionOf(definition, record.answers) === null
+	) {
+		await clearStaleExemptPaid(client, sheetName, headers, rowNumber, row);
+	}
 	const lastColumn = columnLetter(headers.length);
 	await client.updateValues(
 		range(sheetName, `A${rowNumber}:${lastColumn}${rowNumber}`),
@@ -241,7 +224,7 @@ export async function readAllRecords(
 		range(sheetName, "A:ZZ"),
 	);
 	const headers = headerCells.map((header) => String(header).trim());
-	const parseRow = createSheetRowParser(definition, headers);
+	const parseRow = createSheetRowParser(sheetPlan(definition), headers);
 	const seen = new Set<string>();
 	const records: ParsedSheetRow[] = [];
 	for (const cells of rows) {
@@ -276,5 +259,5 @@ export async function readRecord(
 			`A${rowNumber}:${columnLetter(headers.length)}${rowNumber}`,
 		),
 	);
-	return parseSheetRow(definition, headers, cells);
+	return createSheetRowParser(sheetPlan(definition), headers)(cells);
 }

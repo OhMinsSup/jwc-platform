@@ -1,21 +1,24 @@
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarX } from "lucide-react";
 
-import { listOpenFormsFn } from "../features/forms/functions/public";
+import type { listOpenFormsFn } from "../features/forms/functions/public";
+import { openFormsQueryOptions } from "../features/forms/queries";
 import { pageMeta } from "../platform/metadata";
 import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";
 import { PublicShell } from "../platform/ui/public-shell";
 
-/** 설명 메타·공유 미리보기·구조화 데이터가 함께 쓰는 문장. 홈은 검색에 노출한다 (ADR-0023) */
+/** 설명 메타·공유 미리보기·구조화 데이터가 함께 쓰는 문장. 홈은 검색에 노출한다 */
 const HOME_TITLE = "신청서 목록";
 const HOME_DESCRIPTION =
 	"지금 접수 중인 신청서를 모았습니다. 신청서를 골라 신청하면 신청 내역과 안내를 문자로 보내드립니다.";
 const LIST_HEADING_ID = "open-forms-heading";
 
 export const Route = createFileRoute("/")({
-	loader: () => listOpenFormsFn(),
+	loader: ({ context }) =>
+		context.queryClient.query({ ...openFormsQueryOptions(), staleTime: 0 }),
 	head: ({ matches, loaderData }) => {
 		const origin = siteOriginFrom(matches);
 		const search = indexableHead(origin, HOME_PATH);
@@ -39,7 +42,7 @@ type OpenForm = Awaited<ReturnType<typeof listOpenFormsFn>>[number];
  * 개수는 실제 목록 길이에서만 나온다.
  */
 function HomePage() {
-	const forms = Route.useLoaderData();
+	const { data: forms } = useSuspenseQuery(openFormsQueryOptions());
 	return (
 		<PublicShell width="max-w-3xl">
 			<Intro />

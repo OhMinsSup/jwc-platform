@@ -1,11 +1,11 @@
-import { normalizePhone } from "@jwc/form-core/field-types/text";
+import { isValidPhone, normalizePhone } from "@jwc/form-core/field-types/text";
 import { z } from "zod";
 
 export const AdminPhoneSchema = z
 	.string()
 	.max(32)
 	.transform(normalizePhone)
-	.pipe(z.string().regex(/^01[016789]\d{7,8}$/u));
+	.refine(isValidPhone, "올바른 휴대전화 번호를 입력해주세요");
 const EntriesSchema = z.array(z.tuple([z.email(), AdminPhoneSchema]));
 
 export function parseAdminPhones(value: string): ReadonlyMap<string, string> {

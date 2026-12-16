@@ -1,4 +1,4 @@
-import { localDateTimeIn } from "../time";
+import { createZoneClock } from "../time";
 import type { FormDefinition } from "./definition";
 
 export type FormStatus = "draft" | "open" | "closed";
@@ -17,7 +17,7 @@ export function isAcceptingResponses(
 	}
 	if (
 		definition.closesAt !== undefined &&
-		localDateTimeIn(now, definition.timezone) > definition.closesAt
+		createZoneClock(definition.timezone).local(now) > definition.closesAt
 	) {
 		return false;
 	}

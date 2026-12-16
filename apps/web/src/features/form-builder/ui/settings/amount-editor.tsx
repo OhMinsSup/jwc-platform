@@ -1,3 +1,4 @@
+import { anchorChoices } from "@jwc/form-builder/derive";
 import type {
 	FormDefinition,
 	PaymentDef,
@@ -11,7 +12,6 @@ import { Label } from "@jwc/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@jwc/ui/components/radio-group";
 import { useId, useMemo } from "react";
 
-import { anchorChoices } from "../../model/derive";
 import { useEditorActions, useEditorIndex } from "../editor-context";
 import { AnchorSelect } from "./shared";
 

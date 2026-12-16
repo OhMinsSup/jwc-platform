@@ -1,10 +1,10 @@
 import { recordingFetch } from "@jwc/common/testing";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildCsp, privacyHeaders, withHeaders } from "../src/headers";
+import { buildCsp, createHeaderPolicy } from "../src/headers";
 import { createRateLimiter, RateLimitExceededError } from "../src/rate-limit";
 import type { BucketStore } from "../src/rate-limit";
-import { inspectRequest, judgeRequest } from "../src/request-policy";
+import { inspectRequest } from "../src/request-policy";
 import type { RequestPolicy } from "../src/request-policy";
 import { verifyTurnstile } from "../src/turnstile";
 
@@ -27,16 +27,17 @@ function post(path: string, headers: Record<string, string> = {}): Request {
 	return new Request(`${SITE}${path}`, { method: "POST", headers });
 }
 
-describe(judgeRequest, () => {
+describe(inspectRequest, () => {
 	it("Origin이 없는 브라우저의 cross-site 상태 변경도 거절한다", () => {
 		expect(
-			judgeRequest(post("/rpc/x", { "sec-fetch-site": "cross-site" }), POLICY),
+			inspectRequest(post("/rpc/x", { "sec-fetch-site": "cross-site" }), POLICY)
+				.verdict,
 		).toMatchObject({ kind: "reject", status: 403 });
 	});
 
 	it("같은 출처 요청은 허용한다", () => {
 		expect(
-			judgeRequest(post("/rpc/x", { origin: SITE }), POLICY),
+			inspectRequest(post("/rpc/x", { origin: SITE }), POLICY).verdict,
 		).toStrictEqual({
 			kind: "allow",
 		});
@@ -44,22 +45,28 @@ describe(judgeRequest, () => {
 
 	it("회귀(CSRF): 다른 출처의 상태 변경 요청은 거절한다", () => {
 		expect(
-			judgeRequest(post("/rpc/x", { origin: "https://evil.example" }), POLICY),
+			inspectRequest(post("/rpc/x", { origin: "https://evil.example" }), POLICY)
+				.verdict,
 		).toMatchObject({ kind: "reject", status: 403 });
 	});
 
 	it("본문 상한을 넘으면 413", () => {
 		expect(
-			judgeRequest(post("/rpc/x", { "content-length": "101" }), POLICY),
+			inspectRequest(post("/rpc/x", { "content-length": "101" }), POLICY)
+				.verdict,
 		).toMatchObject({ kind: "reject", status: 413 });
 	});
 
 	it("경로 규칙: 처음 맞는 규칙 하나를 적용한다", () => {
-		expect(judgeRequest(post("/api/signup/email"), POLICY)).toMatchObject({
+		expect(
+			inspectRequest(post("/api/signup/email"), POLICY).verdict,
+		).toMatchObject({
 			kind: "reject",
 			message: "닫힘",
 		});
-		expect(judgeRequest(post("/api/login/email"), POLICY)).toStrictEqual({
+		expect(
+			inspectRequest(post("/api/login/email"), POLICY).verdict,
+		).toStrictEqual({
 			kind: "rate_limit",
 			rule: "login",
 		});
@@ -69,9 +76,12 @@ describe(judgeRequest, () => {
 		const get = new Request(`${SITE}/rpc/x`, {
 			headers: { origin: "https://evil.example" },
 		});
-		expect(judgeRequest(get, POLICY)).toStrictEqual({ kind: "allow" });
+		expect(inspectRequest(get, POLICY).verdict).toStrictEqual({
+			kind: "allow",
+		});
 		expect(
-			judgeRequest(post("/page", { origin: "https://evil.example" }), POLICY),
+			inspectRequest(post("/page", { origin: "https://evil.example" }), POLICY)
+				.verdict,
 		).toStrictEqual({ kind: "allow" });
 	});
 
@@ -99,22 +109,30 @@ describe(buildCsp, () => {
 	});
 });
 
-describe(privacyHeaders, () => {
-	it("비공개 경로만 no-store/noindex", () => {
-		expect(privacyHeaders("/r/1", [/^\/r\//u])).toMatchObject({
-			"cache-control": "no-store",
-		});
-		expect(privacyHeaders("/f/1", [/^\/r\//u])).toStrictEqual({});
-	});
-});
+describe(createHeaderPolicy, () => {
+	const headers = createHeaderPolicy("default-src 'self'", [/^\/r\//u]);
 
-describe(withHeaders, () => {
-	it("상태와 본문을 유지하고 헤더를 덧붙인다", async () => {
-		const response = withHeaders(new Response("body", { status: 201 }), {
-			"x-test": "1",
+	it("비공개 경로만 no-store/noindex/no-referrer를 덧붙인다", () => {
+		expect(headers.headersFor("/r/1")).toMatchObject({
+			"content-security-policy": "default-src 'self'",
+			"cache-control": "no-store",
+			"x-robots-tag": "noindex, nofollow",
+			"referrer-policy": "no-referrer",
 		});
+		expect(headers.headersFor("/f/1")).toMatchObject({
+			"content-security-policy": "default-src 'self'",
+			"referrer-policy": "strict-origin-when-cross-origin",
+		});
+		expect(headers.headersFor("/f/1")).not.toHaveProperty("cache-control");
+	});
+
+	it("apply는 상태와 본문을 유지하고 경로별 보안 헤더를 붙인다", async () => {
+		const response = headers.apply(
+			new Response("body", { status: 201 }),
+			"/r/1",
+		);
 		expect(response.status).toBe(201);
-		expect(response.headers.get("x-test")).toBe("1");
+		expect(response.headers.get("cache-control")).toBe("no-store");
 		await expect(response.text()).resolves.toBe("body");
 	});
 });

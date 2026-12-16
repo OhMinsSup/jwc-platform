@@ -2,34 +2,42 @@ import { CopyButton } from "@jwc/ui-patterns/components/copy-button";
 import { PageHeader } from "@jwc/ui-patterns/components/page-header";
 import { Button } from "@jwc/ui/components/button";
 import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
+import {
 	createFileRoute,
 	Link,
 	notFound,
 	Outlet,
-	useRouter,
 } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Loader2, Sheet } from "lucide-react";
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
+import { setFormStatusFn } from "../../../../../features/forms/functions/admin";
+import type { getFormSummaryFn } from "../../../../../features/forms/functions/admin";
 import {
-	getFormSummaryFn,
-	setFormStatusFn,
-} from "../../../../../features/forms/functions/admin";
+	formQueryKeys,
+	formSummaryQueryOptions,
+} from "../../../../../features/forms/queries";
 import { FormStatusBadge } from "../../../../../features/forms/ui/form-status-badge";
 import { FormTabs } from "../../../../../features/forms/ui/form-tabs";
 import { BRAND_NAME } from "../../../../../platform/brand";
-import { ADMIN_LOADER_STALE_TIME_MS } from "../../../../../platform/route-cache";
+import { formPath } from "../../../../../platform/search";
 
 /** 폼 안의 모든 화면(편집/미리보기/응답)이 공유하는 머리: 위치, 상태, 폼 단위 동작, 탭 */
 export const Route = createFileRoute("/admin/_console/forms/$formId")({
-	loader: async ({ params }) => {
-		const result = await getFormSummaryFn({ data: { formId: params.formId } });
+	loader: async ({ context, params }) => {
+		const result = await context.queryClient.query({
+			...formSummaryQueryOptions(params.formId),
+			staleTime: 0,
+		});
 		if (!result.ok) {
 			throw notFound();
 		}
 		return result.data;
 	},
-	staleTime: ADMIN_LOADER_STALE_TIME_MS,
 	head: ({ loaderData }) => ({
 		meta: [{ title: `${loaderData?.title ?? "폼"} · ${BRAND_NAME}` }],
 	}),
@@ -44,14 +52,17 @@ type Summary = Extract<
 function Breadcrumb({ title }: { title: string }) {
 	return (
 		<nav aria-label="현재 위치">
-			<ol className="text-muted-foreground flex items-center gap-1 text-sm">
-				<li>
+			<ol className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
+				<li className="shrink-0">
 					<Link className="hover:text-foreground" to="/admin">
 						폼
 					</Link>
 				</li>
-				<ChevronRight aria-hidden className="h-3.5 w-3.5" />
-				<li aria-current="page" className="text-foreground max-w-64 truncate">
+				<ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+				<li
+					aria-current="page"
+					className="text-foreground min-w-0 truncate sm:max-w-64"
+				>
 					{title}
 				</li>
 			</ol>
@@ -59,24 +70,35 @@ function Breadcrumb({ title }: { title: string }) {
 	);
 }
 
-/** 접수 열기/마감. 상태가 바뀌면 레이아웃 데이터를 다시 읽는다 */
+/** 접수 열기/마감. React 19 useOptimistic + async useTransition으로 즉시 반영하고 실패 시 되돌린다 */
 function StatusToggle({ form }: { form: Summary }) {
-	const router = useRouter();
-	const [pending, setPending] = useState(false);
+	const queryClient = useQueryClient();
 	const [error, setError] = useState<string | null>(null);
-	const next = form.status === "open" ? "closed" : "open";
-	const toggle = async () => {
-		setPending(true);
-		try {
-			const result = await setFormStatusFn({
-				data: { formId: form.id, status: next },
-			});
-			setError(result.ok ? null : result.message);
-			await router.invalidate();
-		} catch {
-			setError("접수 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
-		}
-		setPending(false);
+	const [pending, startTransition] = useTransition();
+	const [optimisticStatus, setOptimisticStatus] = useOptimistic(form.status);
+	const next = optimisticStatus === "open" ? "closed" : "open";
+	const mutation = useMutation({
+		mutationFn: (status: "open" | "closed") =>
+			setFormStatusFn({ data: { formId: form.id, status } }),
+	});
+	const toggle = () => {
+		startTransition(async () => {
+			setOptimisticStatus(next);
+			try {
+				const result = await mutation.mutateAsync(next);
+				setError(result.ok ? null : result.message);
+				await Promise.all([
+					queryClient.invalidateQueries({
+						queryKey: formQueryKeys.summary(form.id),
+					}),
+					queryClient.invalidateQueries({
+						queryKey: formQueryKeys.adminList(),
+					}),
+				]);
+			} catch {
+				setError("접수 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
+			}
+		});
 	};
 	return (
 		<>
@@ -99,12 +121,12 @@ function StatusToggle({ form }: { form: Summary }) {
 }
 
 function PublicLink({ slug }: { slug: string }) {
-	const path = `/f/${slug}`;
+	const path = formPath(slug);
 	const origin = typeof window === "undefined" ? "" : window.location.origin;
 	return (
-		<span className="inline-flex items-center gap-1">
+		<span className="inline-flex max-w-full min-w-0 items-center gap-1">
 			<a
-				className="hover:text-foreground hover:underline"
+				className="hover:text-foreground truncate hover:underline"
 				href={path}
 				rel="noreferrer"
 				target="_blank"
@@ -118,7 +140,10 @@ function PublicLink({ slug }: { slug: string }) {
 }
 
 function FormLayout() {
-	const form = Route.useLoaderData();
+	const { formId } = Route.useParams();
+	const fallback = Route.useLoaderData();
+	const { data: result } = useSuspenseQuery(formSummaryQueryOptions(formId));
+	const form = result.ok ? result.data : fallback;
 	return (
 		<div className="space-y-6">
 			<PageHeader

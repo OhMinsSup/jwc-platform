@@ -1,3 +1,6 @@
+import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { exemptionOf } from "@jwc/form-core/payment";
+
 import { SubmissionStoreError } from "./port";
 import type {
 	StoredSubmission,
@@ -26,14 +29,16 @@ function collectionOf(
 function putRecord(
 	collections: Collections,
 	name: string,
+	definition: FormDefinition,
 	record: SubmissionWrite,
 ): void {
 	const records = collectionOf(collections, name);
 	const previous = records.get(record.id);
+	const exempt = exemptionOf(definition, record.answers) !== null;
 	records.set(record.id, {
 		id: record.id,
 		answers: structuredClone(record.answers),
-		paid: record.paid ?? previous?.paid ?? false,
+		paid: exempt ? false : (record.paid ?? previous?.paid ?? false),
 		issues: {},
 	});
 }
@@ -57,7 +62,7 @@ export function createMemorySubmissionStore(): SubmissionStore {
 			);
 		},
 		put: (target, record) => {
-			putRecord(collections, target.collection, record);
+			putRecord(collections, target.collection, target.definition, record);
 			return Promise.resolve();
 		},
 		setPaid: (target, id, paid) => {

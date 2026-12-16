@@ -1,21 +1,23 @@
+import { buildIndex } from "@jwc/form-builder/derive";
+import type { EditorIndex } from "@jwc/form-builder/derive";
+import { validateDefinition } from "@jwc/form-builder/issues";
+import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { useBlocker } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import {
 	useCallback,
 	useDeferredValue,
 	useEffect,
+	useEffectEvent,
 	useMemo,
 	useRef,
 	useState,
+	useTransition,
 } from "react";
 import type { RefObject } from "react";
-import { useStore } from "zustand";
 
-import { buildIndex } from "../model/derive";
-import type { EditorIndex } from "../model/derive";
-import { validateDefinition } from "../model/issues";
-import type { IssueIndex } from "../model/issues";
 import type { EditorActions } from "./editor-context";
 import { createEditorStore } from "./editor-store";
 import type { SaveState } from "./toolbar";
@@ -55,8 +57,8 @@ export function useEditorState(
 ) {
 	// oxlint-disable-next-line react/hook-use-state -- store는 마운트 동안 교체하지 않는다. useState로 인스턴스 수명을 보장한다.
 	const [editor] = useState(() => createEditorStore(initial));
-	const definition = useStore(editor.store, (state) => state.definition);
-	const dirty = useStore(
+	const definition = useSelector(editor.store, (state) => state.definition);
+	const dirty = useSelector(
 		editor.store,
 		(state) => state.definition !== state.saved,
 	);
@@ -65,7 +67,7 @@ export function useEditorState(
 		() => buildIndex(definition),
 		[definition],
 	);
-	const deferred = useDeferredValue(definition);
+	const deferred = useDeferredValue(definition, initial);
 	const issues: IssueIndex = useMemo(
 		() => validateDefinition(deferred),
 		[deferred],
@@ -104,38 +106,41 @@ interface CommandDeps {
 	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
 }
 
-/** 중복 실행 방지 + 네트워크 예외 시 busy 고착 방지 */
+/** React 19 async useTransition + 중복 실행 방지 */
 function useBusyRunner() {
-	const [busy, setBusy] = useState(false);
+	const [pending, startTransition] = useTransition();
 	const [notice, setNotice] = useState<string | null>(null);
 	const inFlightRef = useRef(false);
 
 	const run = useCallback(
-		async (
+		(
 			action: () => Promise<CommandOutcome>,
 			fallbackMessage: string,
 		): Promise<boolean> => {
 			if (inFlightRef.current) {
-				return false;
+				return Promise.resolve(false);
 			}
 			inFlightRef.current = true;
-			setBusy(true);
-			let ok = false;
-			try {
-				const { ok: succeeded, message } = await action();
-				setNotice(message);
-				ok = succeeded;
-			} catch {
-				setNotice(fallbackMessage);
-			}
-			inFlightRef.current = false;
-			setBusy(false);
-			return ok;
+			// oxlint-disable-next-line promise/avoid-new -- startTransition(async)의 완료 bool을 호출자에게 돌려준다
+			return new Promise<boolean>((resolve) => {
+				startTransition(async () => {
+					let ok = false;
+					try {
+						const { ok: succeeded, message } = await action();
+						setNotice(message);
+						ok = succeeded;
+					} catch {
+						setNotice(fallbackMessage);
+					}
+					inFlightRef.current = false;
+					resolve(ok);
+				});
+			});
 		},
 		[],
 	);
 
-	return { busy, notice, setNotice, run };
+	return { busy: pending, notice, setNotice, run };
 }
 
 /** 저장/발행 명령. 서버 호출 자체는 라우트가 주입한다 (부수효과는 경계에) */
@@ -193,27 +198,27 @@ export function saveStateOf(busy: boolean, dirty: boolean): SaveState {
 
 const SAVE_KEY = "s";
 
-/** ⌘S / Ctrl+S → 초안 저장 (브라우저의 "페이지 저장"을 막는다) */
+/** ⌘S / Ctrl+S → 초안 저장 (React 19.2 useEffectEvent로 리스너를 한 번만 등록한다) */
 export function useSaveShortcut(
 	save: () => Promise<boolean>,
 	isDirty: () => boolean,
 ): void {
-	useEffect(() => {
-		const onKey = (event: KeyboardEvent) => {
-			if (
-				(event.metaKey || event.ctrlKey) &&
-				event.key.toLowerCase() === SAVE_KEY
-			) {
-				event.preventDefault();
-				if (isDirty()) {
-					// 결과(성공/실패)는 save가 notice로 알린다
-					void save();
-				}
+	const onKey = useEffectEvent((event: KeyboardEvent) => {
+		if (
+			(event.metaKey || event.ctrlKey) &&
+			event.key.toLowerCase() === SAVE_KEY
+		) {
+			event.preventDefault();
+			if (isDirty()) {
+				// 결과(성공/실패)는 save가 notice로 알린다
+				void save();
 			}
-		};
+		}
+	});
+	useEffect(() => {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [save, isDirty]);
+	}, []);
 }
 
 /** 저장하지 않은 변경이 있으면 앱 내 이동은 확인 창으로, 탭 닫기는 브라우저 경고로 막는다 */

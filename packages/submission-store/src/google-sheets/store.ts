@@ -17,7 +17,6 @@ import {
 	writePaidCell,
 	writeRecord,
 } from "./sheet-table";
-import { createTabCache } from "./tab-cache";
 
 /**
  * Google Sheets 어댑터: 폼마다 탭 1개, 1행 헤더, ID 컬럼으로 행을 찾는다.
@@ -78,13 +77,10 @@ async function guarded<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export function createGoogleSheetsStore(client: SheetsClient): SubmissionStore {
-	const tabs = createTabCache(client);
 	return {
 		prepare: (target) =>
 			guarded(async () => {
 				await ensureSheetLayout(client, target.collection, target.definition);
-				// 표가 새로 생겼을 수 있다 → 다음 쓰기에서 탭 정보를 다시 읽는다
-				tabs.forget(target.collection);
 			}),
 		get: (target, id) =>
 			guarded(async () => {
@@ -107,7 +103,7 @@ export function createGoogleSheetsStore(client: SheetsClient): SubmissionStore {
 			}),
 		put: (target, record: SubmissionWrite) =>
 			guarded(() =>
-				writeRecord(client, tabs, target.collection, target.definition, record),
+				writeRecord(client, target.collection, target.definition, record),
 			),
 		setPaid: (target, id, paid) =>
 			guarded(async () => {

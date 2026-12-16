@@ -1,97 +1,117 @@
 import type { Answers } from "../answers/value";
-import type { FormDefinition, PageDef } from "../definition/definition";
+import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
+import { pageIndexOf, pageSlots } from "../definition/layout";
+import type { FormLayout } from "../definition/layout";
 import { evaluateCondition } from "./conditions";
 
-export interface VisibilityState {
+/** 표시 상태. 플래그 열은 레이아웃의 슬롯·페이지 순서로 색인한다 */
+export interface Visibility {
 	/** 숨겨진 필드의 답변을 제거한 답변 */
 	answers: Answers;
-	/** 표시되는 필드 id (순서 유지) */
-	fieldIds: string[];
-	/** 표시되는 페이지 id (순서 유지) */
-	pageIds: string[];
-}
-
-function fieldIndex(definition: FormDefinition): Map<string, FieldDef> {
-	return new Map(definition.fields.map((field) => [field.id, field]));
+	/** 슬롯마다 1 = 표시 */
+	fieldVisible: Uint8Array;
+	/** 페이지 순서마다 1 = 표시 */
+	pageVisible: Uint8Array;
 }
 
 /**
- * 표시 상태를 한 번의 순차 패스로 계산한다.
+ * 표시 상태를 슬롯 순서로 한 번 훑어 계산한다.
  * 조건은 앞쪽 필드만 참조하므로(정의 무결성 규칙) 숨김이 연쇄되어도 단일 패스로 충분하다.
  */
 export function resolveVisibility(
-	definition: FormDefinition,
+	layout: FormLayout,
 	rawAnswers: Answers,
-): VisibilityState {
-	const fields = fieldIndex(definition);
+): Visibility {
 	const answers: Answers = {};
-	const pageIds: string[] = [];
-	const fieldIds: string[] = [];
-
-	for (const page of definition.pages) {
+	const fieldVisible = new Uint8Array(layout.fields.length);
+	const pageVisible = new Uint8Array(layout.pages.length);
+	for (const [pageIndex, page] of layout.pages.entries()) {
 		if (page.showIf && !evaluateCondition(page.showIf, answers)) {
 			continue;
 		}
-		pageIds.push(page.id);
-		for (const id of page.fieldIds) {
-			const field = fields.get(id);
+		pageVisible[pageIndex] = 1;
+		const { start, end } = pageSlots(layout, pageIndex);
+		for (let slot = start; slot < end; slot += 1) {
+			const field = layout.fields[slot];
 			if (
 				!field ||
 				(field.showIf && !evaluateCondition(field.showIf, answers))
 			) {
 				continue;
 			}
-			fieldIds.push(id);
-			const value = rawAnswers[id];
+			fieldVisible[slot] = 1;
+			const value = rawAnswers[field.id];
 			if (value !== undefined) {
-				answers[id] = value;
+				answers[field.id] = value;
 			}
 		}
 	}
-	return { pageIds, fieldIds, answers };
+	return { answers, fieldVisible, pageVisible };
 }
 
-export function visibleFieldsOfPage(
-	definition: FormDefinition,
-	page: PageDef,
-	answers: Answers,
+/** 표시되는 필드 (슬롯 순서). pageIndex를 주면 그 페이지만 */
+export function visibleFields(
+	layout: FormLayout,
+	visibility: Visibility,
+	pageIndex?: number,
 ): FieldDef[] {
-	const { fieldIds } = resolveVisibility(definition, answers);
-	const visible = new Set(fieldIds);
-	const fields = fieldIndex(definition);
-	return page.fieldIds
-		.filter((id) => visible.has(id))
-		.map((id) => fields.get(id))
-		.filter((field): field is FieldDef => field !== undefined);
+	const { start, end } =
+		pageIndex === undefined
+			? { start: 0, end: layout.fields.length }
+			: pageSlots(layout, pageIndex);
+	const fields: FieldDef[] = [];
+	for (let slot = start; slot < end; slot += 1) {
+		const field = layout.fields[slot];
+		if (field && visibility.fieldVisible[slot] === 1) {
+			fields.push(field);
+		}
+	}
+	return fields;
 }
 
 export type PageStep = { kind: "page"; pageId: string } | { kind: "review" };
 
 /** 현재 페이지 다음 단계. 마지막 표시 페이지 다음은 확인(review) 단계. */
 export function nextStep(
-	definition: FormDefinition,
-	answers: Answers,
+	layout: FormLayout,
+	visibility: Visibility,
 	currentPageId: string,
 ): PageStep {
-	const { pageIds } = resolveVisibility(definition, answers);
-	const index = pageIds.indexOf(currentPageId);
-	const next = pageIds[index + 1];
-	return next ? { kind: "page", pageId: next } : { kind: "review" };
+	const { pageVisible } = visibility;
+	for (
+		let index = pageIndexOf(layout, currentPageId) + 1;
+		index < pageVisible.length;
+		index += 1
+	) {
+		const page = layout.pages[index];
+		if (page && pageVisible[index] === 1) {
+			return { kind: "page", pageId: page.id };
+		}
+	}
+	return { kind: "review" };
 }
 
-/** 이전 페이지. 첫 페이지면 null */
+/** 이전 페이지. 첫 표시 페이지(또는 숨겨진 페이지)면 null */
 export function previousPageId(
-	definition: FormDefinition,
-	answers: Answers,
+	layout: FormLayout,
+	visibility: Visibility,
 	current: PageStep,
 ): string | null {
-	const { pageIds } = resolveVisibility(definition, answers);
-	if (current.kind === "review") {
-		return pageIds.at(-1) ?? null;
+	const { pageVisible } = visibility;
+	const from =
+		current.kind === "review"
+			? pageVisible.length
+			: pageIndexOf(layout, current.pageId);
+	if (current.kind === "page" && pageVisible[from] !== 1) {
+		return null;
 	}
-	const index = pageIds.indexOf(current.pageId);
-	return index > 0 ? (pageIds[index - 1] ?? null) : null;
+	for (let index = from - 1; index >= 0; index -= 1) {
+		if (pageVisible[index] === 1) {
+			return layout.pages[index]?.id ?? null;
+		}
+	}
+	return null;
 }
 
 export function firstPageId(definition: FormDefinition): string {

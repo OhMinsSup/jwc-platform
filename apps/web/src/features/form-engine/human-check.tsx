@@ -1,5 +1,5 @@
-import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Cloudflare Turnstile(봇 방지) 위젯. 사이트 키가 설정된 경우에만 그린다.
@@ -52,8 +52,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 	return scriptLoading;
 }
 
-const rootApi = getRouteApi("__root__");
-
+/** React 19.2 useEffectEvent로 콜백 변경 시 Turnstile 위젯을 불필요하게 재생성하지 않는다 */
 function TurnstileWidget({
 	siteKey,
 	onToken,
@@ -62,9 +61,8 @@ function TurnstileWidget({
 	onToken: (token: string | null) => void;
 }) {
 	const container = useRef<HTMLDivElement>(null);
+	const handleToken = useEffectEvent(onToken);
 	useEffect(() => {
-		// 비동기 mount와 정리 함수가 함께 보는 상태는 지역 변수 재할당 대신 객체 하나에 둔다
-		// (React Compiler immutability 규칙: async 함수 안에서 바깥 변수를 재할당하지 않는다)
 		const widget: { id: string | null; cancelled: boolean } = {
 			id: null,
 			cancelled: false,
@@ -76,15 +74,9 @@ function TurnstileWidget({
 			}
 			widget.id = api.render(container.current, {
 				sitekey: siteKey,
-				callback: (token) => {
-					onToken(token);
-				},
-				"expired-callback": () => {
-					onToken(null);
-				},
-				"error-callback": () => {
-					onToken(null);
-				},
+				callback: (token) => handleToken(token),
+				"expired-callback": () => handleToken(null),
+				"error-callback": () => handleToken(null),
 			});
 		};
 		void mount();
@@ -94,7 +86,7 @@ function TurnstileWidget({
 				window.turnstile?.remove(widget.id);
 			}
 		};
-	}, [siteKey, onToken]);
+	}, [siteKey]);
 	return <div className="min-h-16" ref={container} />;
 }
 
@@ -104,15 +96,13 @@ export interface HumanCheck {
 	/** 제출 실패 후 새 토큰을 받도록 위젯을 다시 만든다 */
 	reset: () => void;
 	token: string | undefined;
-	widget: React.ReactNode;
+	widget: ReactNode;
 }
 
-/** 확인 단계에서 쓰는 봇 방지 상태. 미리보기(관리자)에서는 끈다 */
-export function useHumanCheck(enabled: boolean): HumanCheck {
-	const { turnstileSiteKey } = rootApi.useLoaderData();
+/** 확인 단계에서 쓰는 봇 방지 상태. 사이트 키가 없으면(미리보기·로컬) 비활성 */
+export function useHumanCheck(siteKey: string | null): HumanCheck {
 	const [token, setToken] = useState<string | null>(null);
 	const [generation, setGeneration] = useState(0);
-	const siteKey = enabled ? turnstileSiteKey : null;
 	if (!siteKey) {
 		return {
 			ready: true,

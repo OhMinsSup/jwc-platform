@@ -14,15 +14,19 @@ const FRAME_WIDTH = "max-w-5xl";
  */
 export function PublicShell({
 	children,
+	compact = false,
 	width = "max-w-2xl",
 }: {
 	children: ReactNode;
+	compact?: boolean;
 	width?: string;
 }) {
 	return (
 		<div className="flex min-h-svh flex-col">
 			<PublicHeader />
-			<main className={`mx-auto w-full flex-1 px-5 pt-8 pb-20 ${width}`}>
+			<main
+				className={`mx-auto w-full flex-1 px-4 sm:px-6 ${compact ? "pt-2 pb-4" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
+			>
 				{children}
 			</main>
 			<PublicFooter />
@@ -34,18 +38,20 @@ function PublicHeader() {
 	return (
 		<header className="bg-background/85 border-rule sticky top-0 z-30 border-b backdrop-blur">
 			<div
-				className={`mx-auto flex h-16 items-center justify-between px-5 ${FRAME_WIDTH}`}
+				className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-5 ${FRAME_WIDTH}`}
 			>
 				<Link
 					aria-label={`${BRAND_NAME} 처음 화면`}
-					className="focus-visible:ring-ring-halo -ml-1 flex items-center gap-2 rounded-lg px-1 py-1 focus-visible:ring-3 focus-visible:outline-none"
+					className="focus-visible:ring-ring-halo -ml-1 flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 focus-visible:ring-3 focus-visible:outline-none"
 					to="/"
 				>
-					<AppIcon className="h-7 w-7" />
-					<span className="type-headline2 font-bold">{BRAND_NAME}</span>
+					<AppIcon className="h-7 w-7 shrink-0" />
+					<span className="type-headline2 truncate font-bold">
+						{BRAND_NAME}
+					</span>
 				</Link>
 				<Link
-					className="text-muted-foreground hover:text-foreground hover:bg-muted type-label1 rounded-lg px-3 py-1.5 font-semibold transition-colors"
+					className="text-muted-foreground hover:text-foreground hover:bg-muted type-label1 shrink-0 rounded-lg px-3 py-1.5 font-semibold transition-colors"
 					to="/"
 				>
 					신청서 목록
@@ -59,7 +65,7 @@ function PublicFooter() {
 	return (
 		<footer className="border-rule border-t">
 			<div
-				className={`type-label2 mx-auto flex flex-col gap-2 px-5 py-6 sm:flex-row sm:items-center sm:justify-between ${FRAME_WIDTH}`}
+				className={`type-label2 mx-auto flex flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${FRAME_WIDTH}`}
 			>
 				<p className="flex items-center gap-2">
 					<AppIcon className="h-5 w-5" />

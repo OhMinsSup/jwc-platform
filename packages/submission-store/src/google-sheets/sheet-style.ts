@@ -27,6 +27,9 @@ export const SHEET_COLORS = {
 	/** 표 본문 줄무늬 #FFFFFF / #F6F8F9 */
 	firstBand: rgb(255, 255, 255),
 	secondBand: rgb(246, 248, 249),
+	/** 회비 면제(VIP) 행의 첫 번째 컬럼(A열) 강조 색: #FEF3C7 바탕 / #92400E 굵은 글자 */
+	exemptionHighlight: rgb(254, 243, 199),
+	exemptionHighlightText: rgb(146, 64, 14),
 } as const;
 
 /** 시트 "표"의 열 타입 (Sheets API ColumnType 중 이 앱이 쓰는 것) */

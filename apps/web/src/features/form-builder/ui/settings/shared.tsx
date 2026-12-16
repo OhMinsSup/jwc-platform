@@ -1,3 +1,5 @@
+import type { FieldChoice } from "@jwc/form-builder/derive";
+import type { SettingsSection } from "@jwc/form-builder/issues";
 import { DEFINITION_LIMITS } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
@@ -12,9 +14,6 @@ import { Button } from "@jwc/ui/components/button";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-
-import type { FieldChoice } from "../../model/derive";
-import type { SettingsSection } from "../../model/issues";
 
 /** "첫 오류로 이동"이 스크롤할 설정 카드의 DOM id */
 export const settingsDomId = (section: SettingsSection) =>
@@ -175,6 +174,8 @@ interface ToggleCardProps {
 	children?: ReactNode;
 	hint: string;
 	onChange: (on: boolean) => void;
+	/** 스위치 옆 글자 (기본: 알림 카드의 "보내기") */
+	switchLabel?: string;
 	title: string;
 }
 
@@ -184,6 +185,7 @@ export function ToggleCard({
 	hint,
 	checked,
 	onChange,
+	switchLabel = "보내기",
 	children,
 }: ToggleCardProps) {
 	return (
@@ -194,7 +196,11 @@ export function ToggleCard({
 					<p className="text-muted-foreground text-xs">{hint}</p>
 				</div>
 				{checked !== undefined && (
-					<LabeledSwitch checked={checked} label="보내기" onChange={onChange} />
+					<LabeledSwitch
+						checked={checked}
+						label={switchLabel}
+						onChange={onChange}
+					/>
 				)}
 			</div>
 			{checked && children}

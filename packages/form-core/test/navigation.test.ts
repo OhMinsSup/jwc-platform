@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import type { Answers } from "../src/answers/value";
 import { parseFormDefinition } from "../src/definition/definition";
 import type { FormDefinition } from "../src/definition/definition";
-import { firstPageId, nextStep, previousPageId } from "../src/logic/visibility";
+import { formLayout } from "../src/definition/layout";
+import {
+	firstPageId,
+	nextStep as nextStepOf,
+	previousPageId as previousPageIdOf,
+	resolveVisibility,
+} from "../src/logic/visibility";
+import type { PageStep } from "../src/logic/visibility";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
 function withConditionalPage(): FormDefinition {
@@ -22,6 +30,24 @@ function withConditionalPage(): FormDefinition {
 		throw new Error(JSON.stringify(parsed.issues));
 	}
 	return parsed.definition;
+}
+
+function nextStep(
+	definition: FormDefinition,
+	answers: Answers,
+	pageId: string,
+) {
+	const layout = formLayout(definition);
+	return nextStepOf(layout, resolveVisibility(layout, answers), pageId);
+}
+
+function previousPageId(
+	definition: FormDefinition,
+	answers: Answers,
+	step: PageStep,
+) {
+	const layout = formLayout(definition);
+	return previousPageIdOf(layout, resolveVisibility(layout, answers), step);
 }
 
 describe("페이지 이동", () => {

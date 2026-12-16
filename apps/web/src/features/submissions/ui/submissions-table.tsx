@@ -3,17 +3,18 @@ import type { ReactNode } from "react";
 
 import { formatWon } from "../../../platform/format";
 import { DateTimeText } from "../../../platform/ui/date-time-text";
+import type { SubmissionTable } from "../domain/submission-table";
 import { SubmissionCards } from "./submission-cards";
 import { IssueMark, PaidToggle, rowName } from "./submission-row";
-import type { SubmissionColumn, SubmissionRow } from "./submission-row";
+import type { RowActions, SubmissionColumn } from "./submission-row";
 
-interface SubmissionsTableProps {
+interface SubmissionsTableProps extends RowActions {
 	columns: readonly SubmissionColumn[];
 	/** 표 위 머리줄 (제목, 검색) */
 	header: ReactNode;
-	onTogglePaid: (row: SubmissionRow) => void;
-	pendingId: string | null;
-	rows: readonly SubmissionRow[];
+	/** 보일 행 번호 */
+	rows: readonly number[];
+	table: SubmissionTable;
 }
 
 /** 머리줄: 채움 띠 없이 12px 회색, 아래 1px 선 하나 (표 안에서 가장 진한 선) */
@@ -47,15 +48,15 @@ function TableHead({ columns }: { columns: readonly SubmissionColumn[] }) {
 	);
 }
 
-interface RowProps {
+interface RowProps extends RowActions {
 	columns: readonly SubmissionColumn[];
-	onTogglePaid: (row: SubmissionRow) => void;
-	pending: boolean;
-	row: SubmissionRow;
+	row: number;
+	table: SubmissionTable;
 }
 
-function Row({ row, columns, pending, onTogglePaid }: RowProps) {
-	const [first] = columns;
+function Row({ table, row, columns, ...actions }: RowProps) {
+	const issues = table.issueHeaders[row] ?? [];
+	const amount = table.amount[row] ?? null;
 	return (
 		<tr className="hover:bg-muted/70">
 			{columns.map((column, index) => (
@@ -66,28 +67,26 @@ function Row({ row, columns, pending, onTogglePaid }: RowProps) {
 					)}
 					key={column.id}
 				>
-					{index === 0 && row.issueHeaders.length > 0 && (
-						<IssueMark headers={row.issueHeaders} />
-					)}
-					{row.cells[column.id]}
+					{index === 0 && issues.length > 0 && <IssueMark headers={issues} />}
+					{table.cells[index]?.[row]}
 				</td>
 			))}
 			<td className="text-muted-foreground px-4 py-2.5 tabular-nums">
-				<DateTimeText value={row.submittedAt} />
+				<DateTimeText value={table.submittedAt[row] ?? ""} />
 			</td>
 			<td className="px-4 py-2.5 text-right tabular-nums">
-				{row.amount === null ? (
+				{amount === null ? (
 					<span className="text-muted-foreground">—</span>
 				) : (
-					formatWon(row.amount)
+					formatWon(amount)
 				)}
 			</td>
 			<td className="px-4 py-2.5">
 				<PaidToggle
-					name={rowName(row, first)}
-					onToggle={onTogglePaid}
-					pending={pending}
+					name={rowName(table, row)}
 					row={row}
+					table={table}
+					{...actions}
 				/>
 			</td>
 		</tr>
@@ -97,21 +96,16 @@ function Row({ row, columns, pending, onTogglePaid }: RowProps) {
 /** 응답 표. 헤더는 스크롤해도 고정, 가로 스크롤 시 첫 열(이름 등)도 고정 */
 export function SubmissionsTable({
 	columns,
+	table,
 	rows,
 	header,
-	pendingId,
-	onTogglePaid,
+	...actions
 }: SubmissionsTableProps) {
 	return (
 		<div className="bg-card overflow-hidden rounded-xl border">
 			{header}
 			{/* 넓은 화면: 표 / 좁은 화면: 응답 카드 목록 (가로 스크롤 없이 읽히게) */}
-			<SubmissionCards
-				columns={columns}
-				onTogglePaid={onTogglePaid}
-				pendingId={pendingId}
-				rows={rows}
-			/>
+			<SubmissionCards rows={rows} table={table} {...actions} />
 			<div className="hidden max-h-[70vh] overflow-auto md:block">
 				<table className="w-full text-sm whitespace-nowrap">
 					<TableHead columns={columns} />
@@ -119,10 +113,10 @@ export function SubmissionsTable({
 						{rows.map((row) => (
 							<Row
 								columns={columns}
-								key={row.id}
-								onTogglePaid={onTogglePaid}
-								pending={pendingId === row.id}
+								key={table.ids[row]}
 								row={row}
+								table={table}
+								{...actions}
 							/>
 						))}
 					</tbody>

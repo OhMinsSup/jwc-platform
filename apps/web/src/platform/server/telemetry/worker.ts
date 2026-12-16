@@ -18,7 +18,11 @@ export type WorkerFetch = GenericWorkerFetch<
 >;
 
 const OPTIONS: ObserveOptions = {
-	posthog: posthogConfig,
+	serviceName: "jwc-form-worker",
+	posthog: () => {
+		const config = posthogConfig();
+		return config ? { ...config, serverDistinctId: "jwc-form-server" } : null;
+	},
 	onFlushFailed: (result) => {
 		log.warn("telemetry.flush_failed", {
 			status: result.status ?? null,

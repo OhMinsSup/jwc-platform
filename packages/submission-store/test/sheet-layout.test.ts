@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { ensureSheetLayout } from "../src/google-sheets/sheet-layout";
 import { writeRecord } from "../src/google-sheets/sheet-table";
-import { createTabCache } from "../src/google-sheets/tab-cache";
 
 /** 계획 → 요청 변환과 I/O 순서만 확인한다 (무엇을 할지는 layout-plan.test.ts) */
 
@@ -45,17 +44,21 @@ describe("응답 탭 준비 (I/O)", () => {
 		expect(listed?.tables.map((table) => table.name)).toStrictEqual([TAB]);
 	});
 
-	it("다시 준비해도 표를 또 만들지 않는다", async () => {
+	it("다시 준비해도 표와 VIP 조건부 서식을 또 만들지 않는다", async () => {
 		await ensureSheetLayout(sheets, TAB, definition());
+		expect(kindsOf(sheets.batchRequests)).toContain("addConditionalFormatRule");
 		sheets.batchRequests.length = 0;
 		await ensureSheetLayout(sheets, TAB, definition());
 		expect(kindsOf(sheets.batchRequests)).not.toContain("addTable");
+		expect(kindsOf(sheets.batchRequests)).not.toContain(
+			"addConditionalFormatRule",
+		);
 	});
 
 	it("새 응답은 표 본문의 빈 행부터 채운다 (표 범위가 함께 늘어난다)", async () => {
 		await ensureSheetLayout(sheets, TAB, definition());
 		sheets.tabs.get(TAB)?.push(Array.from({ length: 3 }, () => ""));
-		await writeRecord(sheets, createTabCache(sheets), TAB, definition(), {
+		await writeRecord(sheets, TAB, definition(), {
 			id: "s1",
 			submittedAt: NOW,
 			paid: false,
@@ -69,7 +72,7 @@ describe("응답 탭 준비 (I/O)", () => {
 	it("회귀: 응답 탭이 첫 탭이 아니어도 새 응답은 그 탭의 표에 들어간다", async () => {
 		sheets.tabs.set("시트1", []);
 		await ensureSheetLayout(sheets, TAB, definition());
-		await writeRecord(sheets, createTabCache(sheets), TAB, definition(), {
+		await writeRecord(sheets, TAB, definition(), {
 			id: "s1",
 			submittedAt: NOW,
 			paid: false,

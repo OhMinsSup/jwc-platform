@@ -7,7 +7,7 @@ import {
 } from "../platform/crawler-files";
 import { siteOrigin } from "../platform/server/runtime";
 
-/** 노출 화면 목록: 홈 + 접수 중인 공개 폼 (ADR-0023) */
+/** 노출 화면 목록: 홈 + 접수 중인 공개 폼 */
 export const Route = createFileRoute("/sitemap.xml")({
 	server: {
 		handlers: {

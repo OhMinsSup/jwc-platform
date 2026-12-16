@@ -7,8 +7,8 @@ import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { formsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
-import { log } from "../../../platform/server/log";
 import {
 	defaultSpreadsheetId,
 	serviceAccountEmail,
@@ -21,15 +21,10 @@ import {
 	createForm,
 	FORM_TEMPLATES,
 	publishDraft,
-	requireForm,
 	saveDraft,
 	setFormStatus,
 } from "../server/admin-forms";
-import {
-	findFormSummaryById,
-	findVersion,
-	listForms,
-} from "../server/forms-repository";
+import { requireForm } from "../server/definitions";
 import { changeSheetLocation, responseSheetOf } from "../server/response-sheet";
 
 /**
@@ -52,7 +47,7 @@ async function publishedFieldIds(versionId: string | null): Promise<string[]> {
 	if (!versionId) {
 		return [];
 	}
-	const version = await findVersion(versionId);
+	const version = await formsRepo.findVersion(versionId);
 	const parsed = parseStoredFormDefinition(version?.definition);
 	return parsed.ok ? parsed.definition.fields.map((field) => field.id) : [];
 }
@@ -60,7 +55,7 @@ async function publishedFieldIds(versionId: string | null): Promise<string[]> {
 export const listFormsFn = createServerFn({ method: "GET" })
 	.middleware([adminOnly])
 	.handler(async () => {
-		const rows = await listForms();
+		const rows = await formsRepo.listForms();
 		return rows.map((row) => ({
 			id: row.id,
 			slug: row.slug,
@@ -82,8 +77,8 @@ export const createFormFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(({ data, context }) =>
-		toResult("admin.createForm", async () => {
-			const createdFormId = await audited(
+		toResult("admin.createForm", () =>
+			audited(
 				context.admin,
 				(formId) => ({
 					action: "form.created",
@@ -92,13 +87,8 @@ export const createFormFn = createServerFn({ method: "POST" })
 					detail: { template: data.template },
 				}),
 				() => createForm(data, Date.now()),
-			);
-			log.info("form.created", {
-				formId: createdFormId,
-				template: data.template,
-			});
-			return createdFormId;
-		}),
+			),
+		),
 	);
 
 /** 폼 공통 레이아웃(제목/상태/탭)용 가벼운 요약 (전체 초안 JSON을 읽지 않는다) */
@@ -107,7 +97,7 @@ export const getFormSummaryFn = createServerFn({ method: "GET" })
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
 		toResult("admin.getFormSummary", async () => {
-			const form = await findFormSummaryById(data.formId);
+			const form = await formsRepo.findFormSummaryById(data.formId);
 			if (!form) {
 				throw domainError("not_found", "폼을 찾을 수 없습니다");
 			}
@@ -185,8 +175,8 @@ export const setFormStatusFn = createServerFn({ method: "POST" })
 	.middleware([adminOnly])
 	.validator(z.object({ formId: ID, status: z.enum(["open", "closed"]) }))
 	.handler(({ data, context }) =>
-		toResult("admin.setStatus", async () => {
-			await audited(
+		toResult("admin.setStatus", () =>
+			audited(
 				context.admin,
 				() => ({
 					action: "form.status_changed",
@@ -195,12 +185,8 @@ export const setFormStatusFn = createServerFn({ method: "POST" })
 					detail: { status: data.status },
 				}),
 				() => setFormStatus(data.formId, data.status, Date.now()),
-			);
-			log.info("form.status_changed", {
-				formId: data.formId,
-				status: data.status,
-			});
-		}),
+			),
+		),
 	);
 
 /** 초안 미리보기: 저장된 초안을 검증해 렌더링 가능한 정의로 돌려준다 */

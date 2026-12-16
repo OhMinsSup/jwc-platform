@@ -2,7 +2,7 @@ import { BRAND_DESCRIPTION, BRAND_NAME } from "./brand";
 import { absoluteUrl, formPath, HOME_PATH } from "./search";
 
 /**
- * 화면 구성에 맞춘 schema.org 구조화 데이터 (JSON-LD, ADR-0023).
+ * 화면 구성에 맞춘 schema.org 구조화 데이터 (JSON-LD).
  * - 홈: WebSite + CollectionPage(접수 중인 신청서 ItemList)
  * - 공개 폼: WebSite + WebPage + BreadcrumbList(홈 → 폼)
  * 화면에 보이는 값만 넣는다 (일정·주최처럼 화면에 없는 사실을 만들지 않는다).

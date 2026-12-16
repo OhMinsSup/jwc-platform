@@ -6,7 +6,7 @@ import { z } from "zod";
  */
 
 /** 응답에서 0인 인덱스는 생략된다 → 0으로 채운다. 끝 인덱스는 없으면 열린 범위 */
-const GridRangeSchema = z.object({
+export const GridRangeSchema = z.object({
 	startRowIndex: z.number().default(0),
 	endRowIndex: z.number().optional(),
 	startColumnIndex: z.number().default(0),
@@ -33,6 +33,28 @@ const TableSchema = z.object({
 
 export type TableInfo = z.infer<typeof TableSchema>;
 
+export const ConditionalFormatSchema = z.object({
+	ranges: z.array(GridRangeSchema).default([]),
+	booleanRule: z
+		.object({
+			condition: z
+				.object({
+					type: z.string().optional(),
+					values: z
+						.array(z.object({ userEnteredValue: z.string().optional() }))
+						.optional(),
+				})
+				.optional(),
+		})
+		.optional(),
+});
+
+export interface ConditionalFormatInfo {
+	conditionType: string | undefined;
+	formula: string | undefined;
+	ranges: GridSpan[];
+}
+
 export const SheetsResponseSchema = z.object({
 	sheets: z
 		.array(
@@ -50,6 +72,7 @@ export const SheetsResponseSchema = z.object({
 					)
 					.optional(),
 				basicFilter: z.unknown().optional(),
+				conditionalFormats: z.array(ConditionalFormatSchema).optional(),
 				tables: z.array(TableSchema).optional(),
 			}),
 		)
@@ -57,16 +80,28 @@ export const SheetsResponseSchema = z.object({
 });
 
 export const SHEETS_FIELDS =
-	"sheets(properties(title,sheetId),bandedRanges(bandedRangeId,range),basicFilter.range,tables(tableId,name,range,columnProperties))";
+	"sheets(properties(title,sheetId),bandedRanges(bandedRangeId,range),basicFilter.range,conditionalFormats(ranges,booleanRule(condition(type,values.userEnteredValue))),tables(tableId,name,range,columnProperties))";
 
 export interface SheetInfo {
 	/** 줄무늬(교차 색상) 범위들 */
 	bandings: { bandedRangeId: number; range: GridSpan }[];
+	/** 조건부 서식 규칙 목록 (순서 = API index) */
+	conditionalFormats: ConditionalFormatInfo[];
 	hasBasicFilter: boolean;
 	sheetId: number;
 	/** 시트 "표"들 */
 	tables: TableInfo[];
 	title: string;
+}
+
+export function toConditionalFormatInfo(
+	rule: z.infer<typeof ConditionalFormatSchema>,
+): ConditionalFormatInfo {
+	return {
+		ranges: rule.ranges,
+		conditionType: rule.booleanRule?.condition?.type,
+		formula: rule.booleanRule?.condition?.values?.[0]?.userEnteredValue,
+	};
 }
 
 export function toSheetInfos(
@@ -75,6 +110,9 @@ export function toSheetInfos(
 	return (body.sheets ?? []).map((sheet) => ({
 		...sheet.properties,
 		bandings: sheet.bandedRanges ?? [],
+		conditionalFormats: (sheet.conditionalFormats ?? []).map(
+			toConditionalFormatInfo,
+		),
 		hasBasicFilter: sheet.basicFilter !== undefined,
 		tables: sheet.tables ?? [],
 	}));

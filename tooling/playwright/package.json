@@ -1,0 +1,21 @@
+{
+	"name": "@jwc/playwright-config",
+	"version": "0.1.0",
+	"private": true,
+	"description": "워크스페이스 공용 Playwright 기본 설정(한국어 로캘, 서울 시간대, CI 환경 판별, defineConfig 래퍼).",
+	"type": "module",
+	"exports": {
+		"./base": "./src/base.ts"
+	},
+	"scripts": {
+		"typecheck:tsc": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@playwright/test": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:"
+	}
+}

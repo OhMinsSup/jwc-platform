@@ -1,17 +1,14 @@
+import type { FormRow, PublishedFormRow } from "@jwc/db/forms";
 import { isAcceptingResponses } from "@jwc/form-core/definition/acceptance";
 import { parseStoredFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 
+import { formsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
+import { defaultSpreadsheetId } from "../../../platform/server/runtime";
+import { resolveSheet } from "../domain/sheet-location";
 import type { ResponseSheet } from "../domain/sheet-location";
-import {
-	findPublishedFormById,
-	findPublishedFormBySlug,
-	listOpenPublishedForms,
-} from "./forms-repository";
-import type { FormRow, PublishedFormRow } from "./forms-repository";
-import { responseSheetOf } from "./response-sheet";
 
 export interface PublishedForm {
 	definition: FormDefinition;
@@ -45,25 +42,57 @@ function parsePublished(row: PublishedFormRow | undefined): PublishedForm {
 		form: row.form,
 		versionId: row.version.id,
 		definition: parsed.definition,
-		sheet: responseSheetOf(row.form),
+		sheet: resolveSheet(row.form, defaultSpreadsheetId()),
 	};
+}
+
+export async function requireForm(id: string): Promise<FormRow> {
+	const form = await formsRepo.findFormById(id);
+	if (!form) {
+		throw domainError("not_found", "폼을 찾을 수 없습니다");
+	}
+	return form;
+}
+
+/** 발행된 버전 ID로 정의를 읽어 검증한다 (손상 시 definition.corrupted 로그 + not_found) */
+export async function loadPublishedDefinition(
+	formId: string,
+	versionId: string,
+): Promise<FormDefinition> {
+	const version = await formsRepo.findVersion(versionId);
+	if (!version) {
+		throw domainError("not_found", "발행된 폼 버전을 찾을 수 없습니다");
+	}
+	const parsed = parseStoredFormDefinition(version.definition);
+	if (!parsed.ok) {
+		log.error("definition.corrupted", {
+			formId,
+			versionId,
+			issues: parsed.issues.length,
+		});
+		throw domainError(
+			"not_found",
+			"폼 정의가 손상되었습니다. 관리자에게 문의해주세요",
+		);
+	}
+	return parsed.definition;
 }
 
 export async function publishedFormBySlug(
 	slug: string,
 ): Promise<PublishedForm> {
-	return parsePublished(await findPublishedFormBySlug(slug));
+	return parsePublished(await formsRepo.findPublishedFormBySlug(slug));
 }
 
 export async function publishedFormById(id: string): Promise<PublishedForm> {
-	return parsePublished(await findPublishedFormById(id));
+	return parsePublished(await formsRepo.findPublishedFormById(id));
 }
 
 /** 공개 목록용 요약. 단일 JOIN으로 읽고 마감 시각이 지났거나 손상된 정의는 목록에서 제외한다. */
 export async function openFormSummaries(
 	now = Date.now(),
 ): Promise<{ slug: string; title: string; description: string }[]> {
-	const rows = await listOpenPublishedForms();
+	const rows = await formsRepo.listOpenPublishedForms();
 	const summaries: { slug: string; title: string; description: string }[] = [];
 	for (const row of rows) {
 		try {

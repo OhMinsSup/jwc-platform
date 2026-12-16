@@ -1,3 +1,4 @@
+import { buildIndex } from "@jwc/form-builder/derive";
 // @vitest-environment jsdom
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
@@ -12,10 +13,9 @@ import {
 	vi,
 } from "vite-plus/test";
 
-import { buildIndex } from "../src/features/form-builder/model/derive";
 import {
-	EditorActionsProvider,
-	EditorIndexProvider,
+	EditorActionsContext,
+	EditorIndexContext,
 } from "../src/features/form-builder/ui/editor-context";
 import type { EditorActions } from "../src/features/form-builder/ui/editor-context";
 import { FieldEditor } from "../src/features/form-builder/ui/field-editor";
@@ -52,10 +52,10 @@ async function renderEditor(focusOnMount: boolean, label = field.label) {
 				StrictMode,
 				null,
 				createElement(
-					EditorActionsProvider,
+					EditorActionsContext,
 					{ value: actions },
 					createElement(
-						EditorIndexProvider,
+						EditorIndexContext,
 						{ value: index },
 						createElement(FieldEditor, {
 							field: { ...field, label },

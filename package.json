@@ -24,6 +24,8 @@
 		"lint:ws": "pnpm dlx sherif@latest",
 		"prepare": "vp config --hooks --no-agent",
 		"test": "vp test run",
+		"test:e2e": "vp run -F web --no-cache test:e2e",
+		"test:performance": "vp run -F @jwc/performance --no-cache test:performance",
 		"typecheck": "vp check --no-fmt --no-lint",
 		"typecheck:tsc": "tsc --noEmit -p scripts/security && vp run -F '!jwc-forms' --cache typecheck:tsc",
 		"verify": "pnpm check && pnpm check:deps && pnpm check:unused && pnpm test",
@@ -38,6 +40,7 @@
 		"security:snyk:auth": "pnpm dlx snyk@1.1308.4 auth"
 	},
 	"devDependencies": {
+		"@tanstack/intent": "0.5.7",
 		"@types/node": "catalog:",
 		"jsdom": "catalog:",
 		"knip": "catalog:",
@@ -54,5 +57,10 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@10.34.9"
+	"packageManager": "pnpm@10.34.9",
+	"intent": {
+		"skills": [
+			"@tanstack/*"
+		]
+	}
 }
