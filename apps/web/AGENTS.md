@@ -1,48 +1,15 @@
-# apps/web AGENTS.md
+# apps/web
 
-TanStack Start + void(Cloudflare Workers). 공개 신청 화면, 관리자 콘솔, 큐/크론 소비자.
+TanStack Start + Void(Cloudflare Workers) 웹 앱. 공개 신청 화면, 관리자 콘솔, 큐·크론 소비자를 담습니다.
 
-## 구조 (ADR-0007)
+작업 전 루트 [AGENTS.md](../../AGENTS.md)와 도메인 규칙 문서를 먼저 읽습니다.
 
-기능 단위 폴더(`features/`)와 공통 기반(`platform/`)으로 나눈다. 새 기능은 `features/<이름>/` 폴더 하나로 추가한다.
-
-| 경로                                | 역할                                                                                                                                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/features/<기능>/domain/`       | 순수 판단 함수와 공용 표/변환 (I/O·UI 금지, 린트로 강제). 데이터만 받고 돌려준다 (`form-builder`는 편집기 상태 모델로 `model/` 사용)                                                                                                             |
-| `src/features/<기능>/server/`       | 해석기(서비스). domain의 결과를 실행만 하며 D1 쿼리는 `platform/server/db.ts`(`@jwc/db`)를 사용한다                                                                                                                                              |
-| `src/features/<기능>/functions*.ts` | 서버 함수 경계. zod 검증 → `toResult` → 서비스. 바꾸는 관리자 작업은 `audited(...)`로 감사 기록                                                                                                                                                  |
-| `src/features/<기능>/ui/`           | 기능 전용 컴포넌트 (재사용 가능한 것은 `@jwc/ui-patterns`로)                                                                                                                                                                                     |
-| `features/forms`                    | 폼 생성/초안/발행/상태, 정의 로드(SQL JOIN), 응답 시트 경계(`response-sheet.ts`), 폼 목록 UI                                                                                                                                                     |
-| `features/submissions`              | 제출 계획·회비 집계(`domain/`), 제출·알림·신청 내역·관리자 목록·납입 변경(`server/`), 응답 표(`ui/`)                                                                                                                                             |
-| `features/admin-access`             | Better Auth 설정·세션·`adminOnly`, 초대/가입·인증 상태(`domain/` + `server/`), 감사 기록, 관리자 화면 UI                                                                                                                                         |
-| `features/form-builder`             | 관리자 폼 편집기 (ADR-0003). `model/` = 순수 리듀서/참조 연쇄/파생 인덱스                                                                                                                                                                        |
-| `features/form-engine`              | 정의 기반 공개 폼 렌더러. 필드 타입 → 컴포넌트 표                                                                                                                                                                                                |
-| `src/platform/`                     | 공통 기반: `list-filter.ts`, `format.ts`, `search.ts`, `server/`(`db.ts`, `runtime.ts`, `log.ts`, `errors/domain-error.ts`·`catalog.ts`·`classify.ts`, `telemetry/`, `security/`, `server-fn.ts`, `validation.ts`, 큐/워커), `analytics/`, `ui/` |
-| `src/routes/`                       | 파일 라우트 (TanStack 규칙상 여기 고정). 로더는 기능의 서버 함수를 부른다                                                                                                                                                                        |
-| `db/schema.ts`, `db/migrations/`    | D1 스키마 Void 진입 브릿지와 SQL 마이그레이션. 실제 테이블 정의는 `@jwc/db` (`packages/db/src/schema/*`, ADR-0034). 변경 후 `pnpm db:generate` → 마이그레이션 검토(순서/데이터 복사)                                                             |
-| `queues/`, `crons/`                 | 소비자/작업. 운영 연결은 `server.ts` + `void.config.ts` (ADR-0002)                                                                                                                                                                               |
-
-의존 방향 (린트 `no-restricted-imports`로 강제): `routes → features → platform → packages`. platform은 features를, domain/model은 I/O·UI·바깥 계층을, packages는 앱을 import하지 않는다.
-
-## 규칙
-
-- `useEffect`는 외부 시스템 동기화와 구독·해제에만 사용하고, 남기는 이유를 코드에서 설명한다. 파생 값은 렌더에서 계산하고, 사용자 동작은 이벤트 핸들러에서 처리하며, DOM 연결 시점 작업은 callback ref를 우선한다. Effect를 없애려고 렌더 중 I/O·ref 변경을 하거나 다른 훅으로 숨기지 않는다. 편집기의 상태와 이벤트 명령은 인스턴스별 store 하나를 읽는다 (ADR-0014).
-- 답변/납입 여부의 원본은 응답 저장소다. D1에는 답변·연락처·납입 여부를 저장하지 않는다(키/멱등/락만). 큐 payload는 항상 `encryptJson`으로 암호화한다.
-- 서비스는 `SubmissionStore` 포트에만 의존한다. 공급자(Google) 오류 타입은 어댑터 밖으로 내보내지 않는다(`SubmissionStoreError`로 변환).
-- 로그/분석 이벤트는 카탈로그(서버 `platform/server/telemetry/events.ts`, 클라이언트 `platform/analytics/events.ts`)에 필드를 먼저 선언한다. 답변·이름·전화번호·문자 본문·토큰은 필드로 두지 않는다.
-- 실패는 오류 카탈로그 코드로 분류한다. 사용자에게는 `DomainError`의 문장만 보이고, 그 밖의 오류 문장은 내부 로그로만 남긴다.
-- `queues/*.ts`의 옵션 export와 `crons/*.ts`의 `cron`은 void가 정적으로 읽으므로 리터럴만 쓴다.
-- 검색 노출은 `platform/search.ts`가 정한다. 새 화면은 root의 noindex를 그대로 두고, 노출할 화면만 `indexableHead`·`jsonLdScript`를 쓴다. 개인 신청 내용·토큰·질의 문자열은 canonical·구조화 데이터에 넣지 않는다 (ADR-0023).
-- 큐 옵션(배치/재시도)은 `src/platform/server/queue-config.ts` 한 곳에서 바꾼다.
-
-## 명령
-
-- `pnpm -C apps/web dev` / `build` / `test` / `typecheck`
-- `pnpm -C apps/web test:e2e` (또는 루트 `pnpm test:e2e`): 공개 신청·관리자 인증 기능 E2E(Playwright). 5179 포트에 개발 서버를 띄우고 메모리 응답 저장소를 쓴다. 로컬 D1에는 E2E 전용 폼(`e2e-public-form`)만 지우고 다시 넣는다 (`e2e/seed.ts`). 처음 한 번 `pnpm -C apps/web exec playwright install chromium`
-- 성능 예산 검사는 `packages/performance`(`@jwc/performance`)로 분리됐다 (`pnpm test:performance`). 조건·범위·운영 지표의 차이는 `docs/performance/README.md`와 `packages/performance/AGENTS.md`.
-- `pnpm -C apps/web db:generate` → `void db migrate` (로컬) → `void deploy` (원격 적용)
-- `pnpm -C apps/web db:seed-admin [-- --email <허용 목록 이메일>] [--password <비밀번호>]`: 로컬 개발 D1에 휴대전화 인증을 마친 관리자를 넣고 비밀번호를 출력한다(`--password`가 없으면 무작위 비밀번호). `SITE_URL`이 localhost가 아니거나 E2E/성능 D1이 선택돼 있으면 멈추고 `--remote`는 쓰지 않는다. 실제 개발 설정을 읽으므로 AI 자동 검증에서 실행하지 않는다 (`scripts/seed-dev-admin.ts`)
-- `pnpm env:sync`: `config/env/production/.env`를 Worker Secrets로 동기화. `pnpm deploy:production`: 동기화 후 배포. 실제 운영 파일을 읽으므로 AI 자동 검증에서 실행하지 않는다. 비밀값 변경 없이 배포만 할 때는 `pnpm run deploy`(`pnpm deploy`는 pnpm 내장 명령). 루트 명령은 Vite+ 작업 실행기(`vp run -F web --no-cache`)로 앱 스크립트를 부른다.
+- 서버·큐·크론·오류·관측: [서버 구조](../../docs/rules/server.md)
+- React·UI·디자인·SEO·`useEffect`: [웹·UI](../../docs/rules/web.md)
+- D1 스키마·마이그레이션·응답 저장소: [데이터베이스](../../docs/rules/database.md)
+- 폼 도메인·편집기: [폼 도메인](../../docs/rules/form-domain.md)
+- 테스트·E2E: [테스트](../../docs/rules/testing.md)
+- 배포·운영 명령: [배포·운영](../../docs/rules/deploy.md) · [배포·운영 안내서](../../docs/guides/deploy.md)
 
 <!--injected-by-void-v1.6.2-->
 

@@ -1,0 +1,65 @@
+---
+title: 웹 화면과 UI
+about: TanStack Start 라우트, Montage 디자인 시스템(@jwc/ui·@jwc/ui-patterns), React Effect, 검색 노출과 브랜드 규칙
+scope:
+  [
+    "apps/web/src/routes/**",
+    "apps/web/src/features/*/ui/**",
+    "apps/web/src/features/form-engine/**",
+    "apps/web/src/platform/ui/**",
+    "apps/web/src/platform/{brand,metadata,search,structured-data,crawler-files}.ts",
+    "packages/ui/**",
+    "packages/ui-patterns/**",
+    "packages/analytics/**",
+  ]
+read_when: 화면 라우트, UI 컴포넌트, 디자인 토큰, 폼 입력, 메타데이터·검색 노출을 고칠 때
+---
+
+# 웹 화면과 UI
+
+> 다루는 것: 라우트 구성, Montage v4.4.0 디자인 시스템과 `@jwc/ui`·`@jwc/ui-patterns`, React Effect, 검색 노출·브랜드 규칙.
+> 언제 읽나: 프론트엔드 화면·컴포넌트·스타일·메타데이터를 추가하거나 고칠 때.
+> 함께 볼 문서: [DESIGN.md](../../DESIGN.md), [폼 도메인](form-domain.md), [페이지 성능 검증 안내](../guides/performance.md).
+
+## 요약
+
+- 프리미티브는 `@ui-sdk/react`이며 **`@jwc/ui`가 유일한 어댑터 seam**입니다. 앱과 패턴 패키지에서 `@ui-sdk/*`를 직접 import하지 않습니다.
+- 디자인 토큰은 Montage v4.4.0 CSS-first(`packages/ui/src/styles/globals.css`·`typography.css`)가 단일 소스이며, 임의 글꼴 크기·자간·HEX 색상 유틸리티는 린트 `jwc/no-arbitrary-design-tokens`가 차단합니다.
+- 안내·오류 상자는 `Callout`, 상태 배지는 `StatusBadge`(의미 `tone`), 날짜·시각 입력은 `DatePicker`/`TimePicker`/`DateTimePicker`, 표시는 `DateTimeText`를 사용합니다.
+- `useEffect`는 외부 시스템 동기화와 구독·해제에만 사용하며 남기는 이유를 코드에 적습니다. 파생 값은 렌더에서, 사용자 동작은 이벤트 핸들러에서 처리합니다.
+- 검색·AI 노출은 기본 `noindex`이며 홈과 접수 중인 공개 폼만 `apps/web/src/platform/search.ts` 정책으로 노출합니다.
+
+## UI 계층 구조
+
+```mermaid
+flowchart LR
+  sdk["@ui-sdk/react · @ui-sdk/core"] --> ui["@jwc/ui (어댑터 · Montage 토큰)"]
+  ui --> pat["@jwc/ui-patterns (재사용 조합 패턴)"]
+  ui --> web["apps/web (routes · features/*/ui · form-engine)"]
+  pat --> web
+```
+
+| 항목               | 규칙                                                                                             | 자리                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| 시맨틱 토큰·타이포 | `type-*` 스케일과 시맨틱 색 토큰만 사용 (`text-[15px]`·`bg-[#…]` 린트 차단)                      | `packages/ui/src/styles/{globals,typography}.css` |
+| 모바일 오버레이    | `Dialog`·`Select`·`DropdownMenu`·`DatePickerRoot`는 기본 `presentation="auto"`(모바일 바텀 시트) | `packages/ui/src/lib/presentation.ts`             |
+| 아이콘             | `lucide-react`만 사용, UI 텍스트에 이모지 금지                                                   | `packages/ui`, `apps/web`                         |
+| 날짜·시각          | 네이티브 `<input type="date">` 및 문자열 `.slice()` 금지 (`DatePicker`·`DateTimeText` 사용)      | `packages/ui-patterns/src/components/`            |
+| 관리자 정적 폼     | TanStack Form(`@tanstack/react-form`)으로 필드 상태·오류 처리                                    | `apps/web/src/features/*/ui/`                     |
+| 라이브 카탈로그    | 비노출 경로 `/design-system`에서 토큰·오버레이·패턴 확인                                         | `apps/web/src/routes/design-system.tsx`           |
+
+## 검색 노출 · 브랜드 · 분석
+
+- **검색 정책**: `apps/web/src/platform/search.ts` 한 곳에서 정합니다. 새 화면은 root의 `noindex`를 그대로 두고, 공개 색인 대상만 `indexableHead`·`jsonLdScript`를 사용합니다. 개인 신청 내역·토큰·질의 문자열은 canonical과 구조화 데이터에 넣지 않습니다.
+- **브랜드 자산**: 서비스 이름은 `apps/web/src/platform/brand.ts`, 파비콘·앱 아이콘·OG 이미지는 `apps/web/public/favicon.svg` 원본에서 `pnpm -C apps/web brand:images`로 생성합니다.
+- **브라우저 분석(`@jwc/analytics`)**: PostHog 키가 없거나 SSR이면 무동작합니다. 자동 수집을 끄고 URL에서 신청 ID를 제거하며, Web Vitals는 LCP·INP·CLS 숫자만 수집합니다.
+
+## 관련 파일
+
+| 파일                                                                     | 무엇                              |
+| ------------------------------------------------------------------------ | --------------------------------- |
+| [DESIGN.md](../../DESIGN.md)                                             | Montage v4.4.0 디자인 규격 전체   |
+| [packages/ui/README.md](../../packages/ui/README.md)                     | `@jwc/ui` 어댑터와 `@ui-sdk` 표   |
+| [packages/ui-patterns/README.md](../../packages/ui-patterns/README.md)   | `@jwc/ui-patterns` 조합 패턴 목록 |
+| [packages/analytics/README.md](../../packages/analytics/README.md)       | `@jwc/analytics` 브라우저 분석    |
+| [apps/web/src/platform/search.ts](../../apps/web/src/platform/search.ts) | 검색·AI 노출 및 canonical 정책    |

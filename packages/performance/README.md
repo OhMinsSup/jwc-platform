@@ -1,8 +1,6 @@
-# packages/performance AGENTS.md
+# @jwc/performance
 
-Core Web Vitals 실험실 측정 엔진(`src/`)과 `apps/web` 프로덕션 모바일 성능 예산·글꼴 교체 회귀 검사 스위트(`e2e/`, `playwright.config.ts`).
-
-저장소 루트 `AGENTS.md`(공통 규칙), `docs/adr/0016`(성능 예산), `docs/adr/0017`(글꼴 교체 레이아웃 안정성), `docs/adr/0035`(Playwright 공통 설정과 성능 패키지 분리)를 우선으로 따른다.
+Core Web Vitals 실험실 측정 엔진(`src/`)과 `apps/web` 프로덕션 모바일 성능 예산·글꼴 교체 회귀 검사 스위트(`e2e/`, `playwright.config.ts`). 조건·예산·실행 안내는 [성능 측정 안내서](../../docs/guides/performance.md), 결정 기록은 [ADR-0016](../../docs/adr/0016-page-performance-budgets.md), [ADR-0017](../../docs/adr/0017-font-swap-layout-stability.md), [ADR-0035](../../docs/adr/0035-playwright-config-and-performance-package.md)에 있습니다.
 
 ## 구조
 
@@ -14,7 +12,7 @@ Core Web Vitals 실험실 측정 엔진(`src/`)과 `apps/web` 프로덕션 모�
 
 - 공개 더미 환경(`config/env/performance/.dev.vars`)과 별도 로컬 D1(`apps/web/.void/performance`)만 사용한다. 실제 `.env`나 원격 토큰을 읽지 않는다.
 - 성능 보고서(`test-results/**/vitals.json`)에 세션·신청 ID·답변·개인정보를 남기지 않는다.
-- `typecheck`/E2E/dev와 동시에 실행하지 않는다(공유 `.void` 상태 및 CPU 간섭 방지).
+- `typecheck`·E2E·`dev`와 동시에 실행하지 않는다(공유 `.void` 상태 및 CPU 간섭 방지).
 
 ## 명령
 

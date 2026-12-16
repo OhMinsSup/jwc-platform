@@ -16,7 +16,7 @@ description: packages/ui의 shadcn(base-nova) + Base UI + Tailwind v4 컴포넌�
 - 새 컴포넌트 전에 기존 컴포넌트 재사용부터 검토
 - className 조합은 `cn()`, 변형은 `cva`
 - 아이콘은 `lucide-react`만 (이모지 금지)
-- Base UI 차이점은 [packages/ui/AGENTS.md](../../../packages/ui/AGENTS.md)의 표를 먼저 확인 (특히 `render`, Select `items`/`null`, 메뉴 `onClick`)
+- `@ui-sdk/react` 차이점은 [packages/ui/README.md](../../../packages/ui/README.md)의 표를 먼저 확인 (특히 `render`, Select `items`/`null`, 메뉴 `onSelect`)
 
 ## 절차
 
@@ -34,5 +34,5 @@ description: packages/ui의 shadcn(base-nova) + Base UI + Tailwind v4 컴포넌�
 
 ## 참고
 
-- UI 상세 규칙: [packages/ui/AGENTS.md](../../../packages/ui/AGENTS.md)
+- UI 상세 규칙: [packages/ui/README.md](../../../packages/ui/README.md) 및 [docs/rules/web.md](../../../docs/rules/web.md)
 - 공통 규칙: [AGENTS.md](../../../AGENTS.md)

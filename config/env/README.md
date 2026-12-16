@@ -26,7 +26,7 @@
 
 `production/.env.example`을 같은 폴더의 `.env`로 복사해 운영 값을 채우고 권한을 `600`으로 둔다. `pnpm env:sync`가 이 파일 하나만 `void secret sync`로 Worker Secrets에 올린다. 모든 키는 `apps/web/env.ts`에 선언돼 있어야 한다. 개발용 `.env`를 운영에 올리는 스크립트는 없다.
 
-배포는 `pnpm deploy:production`(동기화 후 배포)을 사용한다. 비밀값 변경 없이 배포만 할 때는 `pnpm run deploy`를 쓴다(루트에서도 `pnpm deploy`는 pnpm 내장 명령). 세 명령 모두 Vite+ 작업(`vp run -F web --no-cache`)으로 돈다. 대상과 등록 절차는 [운영 가이드](../../docs/development-deployment-operations.md#6-최초-운영-배포)를 따른다.
+배포는 `pnpm deploy:production`(동기화 후 배포)을 사용한다. 비밀값 변경 없이 배포만 할 때는 `pnpm run deploy`를 쓴다(루트에서도 `pnpm deploy`는 pnpm 내장 명령). 세 명령 모두 Vite+ 작업(`vp run -F web --no-cache`)으로 돈다. 대상과 등록 절차는 [개발·배포·운영 안내](../../docs/guides/deploy.md#4-최초-운영-배포와-반복-배포)를 따른다.
 
 ## 값 추가와 보관
 
@@ -36,4 +36,4 @@
 - 성능 검사는 운영 방식으로 빌드하되 더미 값과 `.void/performance` DB를 쓴다. E2E는 `.void/e2e` DB를 쓴다. 공유 Void 생성 설정이 있으므로 dev·타입 검사·E2E·성능 검사는 동시에 실행하지 않는다.
 - `.gitignore`는 Git 추적만 막는다. AI의 비밀 파일 접근을 차단하려면 별도 사용자나 컨테이너가 필요하다.
 
-설정 이전·복구는 [비밀값 관리](../../docs/development-secrets.md), 폴더 구분의 이유는 [ADR-0018](../../docs/adr/0018-environment-directories.md)을 참고한다.
+설정 이전·복구는 [비밀값 관리 안내](../../docs/guides/secrets.md), 폴더 구분의 이유는 [ADR-0018](../../docs/adr/0018-environment-directories.md)을 참고한다.

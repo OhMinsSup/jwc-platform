@@ -1,12 +1,12 @@
-# packages/ui AGENTS.md
+# @jwc/ui
 
-`packages/ui`(=@jwc/ui) 패키지에서 작업할 때의 규칙과 구조입니다. 저장소 루트 `AGENTS.md`(공통 규칙)를 우선으로 따릅니다. 결정 기록은 `docs/adr/0029-ui-sdk-migration-and-adaptive-presentation.md`, `docs/adr/0030-montage-design-system.md`.
+기본 UI 어댑터와 Montage v4.4.0 디자인 토큰. 동작은 `@ui-sdk/react` + `@ui-sdk/core`(`ui-sdk.dev`), 모양과 토큰은 Montage v4.4.0을 Tailwind v4 CSS-first 클래스로 입힙니다. 웹·디자인 규칙은 [웹·UI](../../docs/rules/web.md), [DESIGN.md](../../DESIGN.md), [ADR-0029](../../docs/adr/0029-ui-sdk-migration-and-adaptive-presentation.md), [ADR-0030](../../docs/adr/0030-montage-design-system.md)에 있습니다.
 
 ## 기반
 
-- 프리미티브는 **`@ui-sdk/react` + `@ui-sdk/core`** (`ui-sdk.dev`). `@jwc/ui`가 유일한 어댑터 seam이며 앱/패턴 패키지에서 `@ui-sdk/*`를 직접 import하지 않는다.
+- `@jwc/ui`가 `@ui-sdk/react`·`@ui-sdk/core`의 유일한 어댑터 seam이며 앱과 `ui-patterns`에서 `@ui-sdk/*`를 직접 import하지 않는다.
 - React 19, Tailwind v4 CSS-first (`globals.css` 상단에 `@layer ui-sdk;` 선언).
-- 아이콘은 `lucide-react`만 사용합니다. 텍스트에 이모지를 넣지 않습니다.
+- 아이콘은 `lucide-react`만 사용한다. 텍스트에 이모지를 넣지 않는다.
 
 ## 구조
 
@@ -25,7 +25,7 @@ test/
   tokens.test.ts    # CSS 토큰 일치 & WCAG 2.2 AA 명암비 계약 테스트
 ```
 
-## 공개 경로 (package.json `exports`)
+## 공개 경로 (`package.json` `exports`)
 
 | import                      | 파일                        |
 | --------------------------- | --------------------------- |
@@ -51,11 +51,11 @@ test/
 
 ## 변경 규칙
 
-- 미사용 모듈을 미리 추가해 두지 않는다 (`knip`이 미사용 파일·export를 검사한다).
+- 미사용 모듈을 미리 추가해 두지 않는다(`knip`이 미사용 파일·export를 검사한다).
 - 여러 모듈을 조합한 패턴(`ChoiceSelect`, `ConfirmDialog`, `DatePicker` 등)은 `@jwc/ui-patterns`에 둔다.
 - `packages/ui/src/**`도 루트 린트·크기 제한(파일 ≤ 300 LOC, 함수 ≤ 50 LOC, 복잡도 ≤ 10)을 그대로 따른다.
 
 ## 검증
 
 - 타입: `pnpm typecheck` / `pnpm -C packages/ui typecheck:tsc`
-- 포맷/린트/미사용: 루트에서 `pnpm check`, `pnpm check:unused`
+- 포맷·린트·미사용: 루트에서 `pnpm check`, `pnpm check:unused`
