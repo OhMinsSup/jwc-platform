@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
 	owesPayment,
-	paymentDueOf,
+	paymentDueFor,
 	summarizePayment,
 } from "../src/features/submissions/domain/payment";
 
@@ -76,21 +76,21 @@ describe(summarizePayment, () => {
 	});
 });
 
-describe(paymentDueOf, () => {
+describe(paymentDueFor, () => {
 	const parsed = parseFormDefinition(retreat2026Definition);
 	if (!parsed.ok) {
 		throw new Error(JSON.stringify(parsed.issues));
 	}
-	const { definition } = parsed;
+	const paymentDueOf = paymentDueFor(parsed.definition);
 
 	it("VIP(면제) 응답은 0원, 그룹은 면제 이름", () => {
-		const due = paymentDueOf(definition, { is_vip: true, stay_type: "full" });
+		const due = paymentDueOf({ is_vip: true, stay_type: "full" });
 		expect(due).toStrictEqual({ amount: 0, group: "VIP" });
 		expect(owesPayment(due)).toBe(false);
 	});
 
 	it("일반 응답은 옵션 금액과 옵션 이름", () => {
-		const due = paymentDueOf(definition, { is_vip: false, stay_type: "full" });
+		const due = paymentDueOf({ is_vip: false, stay_type: "full" });
 		expect(due).toStrictEqual({ amount: FULL, group: "3박4일" });
 		expect(owesPayment(due)).toBe(true);
 	});

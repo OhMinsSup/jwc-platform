@@ -5,6 +5,7 @@ import {
 } from "@jwc/form-core/definition/system-columns";
 import {
 	missingHeaders,
+	sheetPlan,
 	systemColumnIndex,
 } from "@jwc/form-core/sheet/columns";
 import type {
@@ -176,11 +177,12 @@ export async function writeRecord(
 	const initial = await readHeaderAndDefaultId(client, sheetName);
 	let headers = initial?.headers ?? [];
 	let colA = initial?.colA;
-	if (missingHeaders(definition, headers).length > 0) {
+	const plan = sheetPlan(definition);
+	if (missingHeaders(plan, headers).length > 0) {
 		headers = await ensureSheetLayout(client, sheetName, definition);
 		colA = undefined;
 	}
-	const row = toSheetRow(definition, headers, record);
+	const row = toSheetRow(plan, headers, record);
 	const rowNumber = await findRowNumber(
 		client,
 		sheetName,
@@ -242,7 +244,7 @@ export async function readAllRecords(
 		range(sheetName, "A:ZZ"),
 	);
 	const headers = headerCells.map((header) => String(header).trim());
-	const parseRow = createSheetRowParser(definition, headers);
+	const parseRow = createSheetRowParser(sheetPlan(definition), headers);
 	const seen = new Set<string>();
 	const records: ParsedSheetRow[] = [];
 	for (const cells of rows) {
@@ -277,5 +279,5 @@ export async function readRecord(
 			`A${rowNumber}:${columnLetter(headers.length)}${rowNumber}`,
 		),
 	);
-	return createSheetRowParser(definition, headers)(cells);
+	return createSheetRowParser(sheetPlan(definition), headers)(cells);
 }

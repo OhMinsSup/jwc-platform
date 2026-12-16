@@ -52,6 +52,16 @@ export interface SheetCellInfo {
 	value: CellValueKind;
 }
 
+/** 질문 전체 열의 값 종류 (셀 변환 표 CELL_CODECS의 키) */
+export function cellValueKindOf(field: FieldDef): CellValueKind {
+	return specOf(field).sheet.value;
+}
+
+/** 시트에서 날짜·시간처럼 여러 열로 나누는 질문인지 */
+export function isSplitInSheet(field: FieldDef): boolean {
+	return specOf(field).sheet.parts !== undefined;
+}
+
 export function sheetCellOf(field: FieldDef): SheetCellInfo {
 	const { sheet } = specOf(field);
 	return {

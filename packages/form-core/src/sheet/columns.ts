@@ -76,7 +76,7 @@ function withoutTakenHeaders(columns: SheetColumn[]): SheetColumn[] {
  * 헤더가 겹치면 먼저 나온 열이 이긴다: 운영 컬럼 → 앞쪽 질문 순. 편집·발행하는 정의는 무결성 검사가 겹침을 막고,
  * 저장된 정의를 읽을 때만 여기에 걸린다 (진 질문 열은 시트에 쓰이지 않는다).
  */
-export function sheetColumns(definition: FormDefinition): SheetColumn[] {
+function sheetColumns(definition: FormDefinition): SheetColumn[] {
 	const fields: SheetColumn[] = displayedFields(definition).flatMap((field) =>
 		fieldSheetColumns(field).map((column) => ({
 			kind: "field" as const,
@@ -104,14 +104,16 @@ function placementRank(column: SheetColumn): number {
 }
 
 /** 새 탭에 만드는 열들 (legacyOnly 열 제외) */
-function createdColumns(definition: FormDefinition): SheetColumn[] {
-	return sheetColumns(definition).filter(
+function createdColumns(columns: readonly SheetColumn[]): SheetColumn[] {
+	return columns.filter(
 		(column) => column.kind === "system" || !column.legacyOnly,
 	);
 }
 
 export function headerRow(definition: FormDefinition): string[] {
-	return createdColumns(definition).map((column) => column.header);
+	return createdColumns(sheetColumns(definition)).map(
+		(column) => column.header,
+	);
 }
 
 /** 컬럼으로 인식하는 헤더들 (현재 이름 + 대체 이름) */
@@ -121,26 +123,35 @@ function acceptedHeaders(column: SheetColumn): readonly string[] {
 		: [column.header];
 }
 
-/** 헤더 이름(대체 이름 포함) → 시트 컬럼 O(1) 조회 인덱스 */
-export function columnIndexByHeader(
-	definition: FormDefinition,
-): ReadonlyMap<string, SheetColumn> {
-	const index = new Map<string, SheetColumn>();
-	for (const column of sheetColumns(definition)) {
+/**
+ * 정의 하나의 시트 열 계획. 쓰기·읽기·탭 준비 한 번에 한 번 만들어 그 작업의 모든 단계가 함께 쓴다.
+ */
+export interface SheetPlan {
+	/** 헤더 이름(대체 이름 포함) → 열 */
+	byHeader: ReadonlyMap<string, SheetColumn>;
+	/** 배치 순서의 열 */
+	columns: readonly SheetColumn[];
+	definition: FormDefinition;
+}
+
+export function sheetPlan(definition: FormDefinition): SheetPlan {
+	const columns = sheetColumns(definition);
+	const byHeader = new Map<string, SheetColumn>();
+	for (const column of columns) {
 		for (const header of acceptedHeaders(column)) {
-			index.set(header, column);
+			byHeader.set(header, column);
 		}
 	}
-	return index;
+	return { definition, columns, byHeader };
 }
 
 /** 정의에는 있지만 시트 헤더에 (대체 이름으로도) 없는 컬럼의 헤더 */
 export function missingHeaders(
-	definition: FormDefinition,
+	plan: SheetPlan,
 	sheetHeaders: readonly string[],
 ): string[] {
 	const present = new Set(sheetHeaders.map((header) => header.trim()));
-	return createdColumns(definition)
+	return createdColumns(plan.columns)
 		.filter(
 			(column) =>
 				!acceptedHeaders(column).some((header) => present.has(header)),

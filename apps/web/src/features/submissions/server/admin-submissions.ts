@@ -8,7 +8,7 @@ import type { StoredSubmission } from "@jwc/submission-store";
 
 import { publishedFormById } from "../../forms/server/definitions";
 import { responseStore } from "../../forms/server/response-sheet";
-import { paymentDueOf } from "../domain/payment";
+import { paymentDueFor } from "../domain/payment";
 import type { PaymentDue } from "../domain/payment";
 import { listStoredKeys } from "./submission-keys-repository";
 
@@ -71,11 +71,12 @@ export async function listSubmissionRows(formId: string) {
 	const createdAt = new Map(keys.map((key) => [key.id, key.createdAt]));
 	const fields = new Map(definition.fields.map((field) => [field.id, field]));
 	const clock = createZoneClock(definition.timezone);
+	const paymentDueOf = paymentDueFor(definition);
 	const rows = records.map((record) => {
 		const submitted = createdAt.get(record.id);
 		return toRowView(record, columns, fields, {
 			submittedAt: submitted === undefined ? "" : clock.dateTime(submitted),
-			...paymentDueOf(definition, record.answers),
+			...paymentDueOf(record.answers),
 		});
 	});
 	return {

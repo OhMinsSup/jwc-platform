@@ -1,8 +1,8 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import {
 	columnCellOf,
-	columnIndexByHeader,
 	missingHeaders,
+	sheetPlan,
 } from "@jwc/form-core/sheet/columns";
 import type { SheetColumn } from "@jwc/form-core/sheet/columns";
 import type {
@@ -246,8 +246,9 @@ export function planSheetLayout(
 	tab: TabState,
 ): SheetLayoutPlan {
 	const firstNewColumn = tab.headers.length;
-	const headers = [...tab.headers, ...missingHeaders(definition, tab.headers)];
-	const columnsByHeader = columnIndexByHeader(definition);
+	const plan = sheetPlan(definition);
+	const headers = [...tab.headers, ...missingHeaders(plan, tab.headers)];
+	const columnsByHeader = plan.byHeader;
 	const table = planTable({ columnsByHeader, headers, sheetName, tab });
 	return {
 		headers,

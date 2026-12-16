@@ -4,7 +4,7 @@ import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 
 /**
- * 회비 도메인(순수 함수): 응답 1건의 회비 파생(paymentDueOf)과 표 행들의 납입 현황 집계(summarizePayment).
+ * 회비 도메인(순수 함수): 응답의 회비 파생(paymentDueFor)과 표 행들의 납입 현황 집계(summarizePayment).
  */
 
 /** 응답 1건의 회비: 금액과, 옵션별 금액이면 그 옵션의 표시 이름 (예: "3박4일") */
@@ -16,25 +16,30 @@ export interface PaymentDue {
 /**
  * 정의의 payment.amount에서 파생한다 (회비 설정이 없으면 둘 다 null).
  * 면제 응답은 0원이고 그룹은 면제 이름(예: "VIP")이라 옵션 그룹과 섞이지 않는다.
+ * 옵션 질문은 정의에서 한 번 찾고, 돌려준 함수를 응답마다 부른다.
  */
-export function paymentDueOf(
+export function paymentDueFor(
 	definition: FormDefinition,
-	answers: Answers,
-): PaymentDue {
+): (answers: Answers) => PaymentDue {
 	const rule = definition.payment?.amount;
-	const amount = computeAmount(definition, answers);
-	const exemption = exemptionOf(definition, answers);
-	if (exemption !== null) {
-		return { amount, group: exemption };
-	}
-	if (rule?.kind !== "byOption") {
-		return { amount, group: null };
-	}
-	const field = definition.fields.find((f) => f.id === rule.fieldId);
-	const value = answers[rule.fieldId];
-	return {
-		amount,
-		group: field && value !== undefined ? formatFieldValue(field, value) : null,
+	const groupField =
+		rule?.kind === "byOption"
+			? definition.fields.find((field) => field.id === rule.fieldId)
+			: undefined;
+	return (answers) => {
+		const amount = computeAmount(definition, answers);
+		const exemption = exemptionOf(definition, answers);
+		if (exemption !== null) {
+			return { amount, group: exemption };
+		}
+		const value = groupField ? answers[groupField.id] : undefined;
+		return {
+			amount,
+			group:
+				groupField && value !== undefined
+					? formatFieldValue(groupField, value)
+					: null,
+		};
 	};
 }
 

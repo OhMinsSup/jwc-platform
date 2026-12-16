@@ -16,6 +16,7 @@ import { CELL_CODECS, submittedAtText } from "../src/sheet/cells";
 import {
 	headerRow,
 	missingHeaders,
+	sheetPlan,
 	systemColumnIndex,
 } from "../src/sheet/columns";
 import { createSheetRowParser, toSheetRow } from "../src/sheet/rows";
@@ -29,6 +30,7 @@ const ARRIVAL_TIME_SERIAL = 14.5 / 24;
 
 describe("시트 코덱", () => {
 	const definition = retreat();
+	const plan = sheetPlan(definition);
 	const validation = validateAnswers(definition, validRetreatAnswers);
 	const record = {
 		id: "sub_1",
@@ -59,7 +61,7 @@ describe("시트 코덱", () => {
 
 	it("레코드 → 행: 라벨, 신청일시 텍스트, 날짜는 일련번호", () => {
 		const headers = headerRow(definition);
-		const row = toSheetRow(definition, headers, record);
+		const row = toSheetRow(plan, headers, record);
 		expect(row.slice(0, 6)).toStrictEqual([
 			"sub_1",
 			"2026년 05월 01일 (금) 12:00",
@@ -79,10 +81,8 @@ describe("시트 코덱", () => {
 
 	it("행 → 레코드 왕복 시 답변이 보존된다", () => {
 		const headers = headerRow(definition);
-		const row = toSheetRow(definition, headers, record).map(
-			(cell) => cell ?? "",
-		);
-		const parsed = createSheetRowParser(definition, headers)(row);
+		const row = toSheetRow(plan, headers, record).map((cell) => cell ?? "");
+		const parsed = createSheetRowParser(plan, headers)(row);
 		expect(parsed.errors).toStrictEqual({});
 		expect(parsed.answers).toStrictEqual(validation.answers);
 	});
@@ -96,22 +96,18 @@ describe("시트 코덱", () => {
 
 	it("운영자가 시트에서 날짜·시간을 각각 고친 값을 합쳐 읽는다", () => {
 		const headers = headerRow(definition);
-		const row = toSheetRow(definition, headers, record).map(
-			(cell) => cell ?? "",
-		);
+		const row = toSheetRow(plan, headers, record).map((cell) => cell ?? "");
 		row[headers.indexOf("참석일자")] = 46_200;
 		row[headers.indexOf("참석시간")] = 9 / 24;
-		const parsed = createSheetRowParser(definition, headers)(row);
+		const parsed = createSheetRowParser(plan, headers)(row);
 		expect(parsed.answers.arrival_at).toBe("2026-06-27T09:00");
 	});
 
 	it("날짜나 시간 한쪽만 있으면 그 질문의 오류로 알린다", () => {
 		const headers = headerRow(definition);
-		const row = toSheetRow(definition, headers, record).map(
-			(cell) => cell ?? "",
-		);
+		const row = toSheetRow(plan, headers, record).map((cell) => cell ?? "");
 		row[headers.indexOf("참석시간")] = "";
-		const parsed = createSheetRowParser(definition, headers)(row);
+		const parsed = createSheetRowParser(plan, headers)(row);
 		expect(parsed.answers.arrival_at).toBeUndefined();
 		expect(parsed.errors["참석일시"]).toBe("날짜와 시간을 모두 입력해주세요");
 	});
@@ -122,13 +118,13 @@ describe("시트 코덱", () => {
 			.filter((header) => header !== "참석시간");
 
 		it("통짜 열만 있으면 그 열을 읽고(글자도), 날짜·시간 열을 빠진 열로 센다", () => {
-			const row = toSheetRow(definition, legacyHeaders, record).map(
+			const row = toSheetRow(plan, legacyHeaders, record).map(
 				(cell) => cell ?? "",
 			);
 			row[legacyHeaders.indexOf("참석일시")] = "2026-06-26 14:30";
-			const parsed = createSheetRowParser(definition, legacyHeaders)(row);
+			const parsed = createSheetRowParser(plan, legacyHeaders)(row);
 			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
-			expect(missingHeaders(definition, legacyHeaders)).toStrictEqual([
+			expect(missingHeaders(plan, legacyHeaders)).toStrictEqual([
 				"참석일자",
 				"참석시간",
 			]);
@@ -136,21 +132,21 @@ describe("시트 코덱", () => {
 
 		it("나눈 열이 더해진 뒤에는 통짜 열도 함께 갱신하고, 읽을 때는 나눈 열이 우선한다", () => {
 			const headers = [...legacyHeaders, "참석일자", "참석시간"];
-			const row = toSheetRow(definition, headers, record);
+			const row = toSheetRow(plan, headers, record);
 			expect(row[headers.indexOf("참석일시")]).toBeCloseTo(
 				ARRIVAL_DATE_SERIAL + ARRIVAL_TIME_SERIAL,
 				9,
 			);
 			const cells = row.map((cell) => cell ?? "");
 			cells[headers.indexOf("참석일시")] = "2026-06-25 10:00";
-			const parsed = createSheetRowParser(definition, headers)(cells);
+			const parsed = createSheetRowParser(plan, headers)(cells);
 			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
 		});
 	});
 
 	it("운영자가 컬럼 순서를 바꾸고 모르는 컬럼을 추가해도 안전하다", () => {
 		const headers = ["메모", ...headerRow(definition).toReversed()];
-		const row = toSheetRow(definition, headers, record);
+		const row = toSheetRow(plan, headers, record);
 		expect(row[0]).toBeNull();
 		expect(row.at(-1)).toBe("sub_1");
 	});
@@ -158,7 +154,7 @@ describe("시트 코덱", () => {
 	it("paid가 없으면 납입여부 칸을 비워(null) 기존 값을 보존한다", () => {
 		const headers = headerRow(definition);
 		const withoutPaid = { ...record, paid: undefined };
-		const row = toSheetRow(definition, headers, withoutPaid);
+		const row = toSheetRow(plan, headers, withoutPaid);
 		expect(row[headers.indexOf("납입여부")]).toBeNull();
 		expect(row[headers.indexOf("ID")]).toBe("sub_1");
 	});
@@ -173,12 +169,12 @@ describe("시트 코덱", () => {
 		];
 
 		it("이전 헤더를 같은 컬럼으로 보고 빠진 컬럼으로 세지 않는다", () => {
-			expect(missingHeaders(definition, legacy)).toStrictEqual([]);
+			expect(missingHeaders(plan, legacy)).toStrictEqual([]);
 			expect(systemColumnIndex(legacy, "id")).toBe(0);
 		});
 
 		it("이전 헤더 칸에 쓰고, 관리하지 않는 수정일시 칸은 보존한다", () => {
-			const row = toSheetRow(definition, legacy, record);
+			const row = toSheetRow(plan, legacy, record);
 			expect(row.slice(0, 4)).toStrictEqual([
 				"sub_1",
 				"2026년 05월 01일 (금) 12:00",
@@ -186,7 +182,7 @@ describe("시트 코덱", () => {
 				"미납",
 			]);
 			const parsed = createSheetRowParser(
-				definition,
+				plan,
 				legacy,
 			)(row.map((cell) => cell ?? ""));
 			expect(parsed.id).toBe("sub_1");
