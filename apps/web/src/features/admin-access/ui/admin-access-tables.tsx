@@ -44,7 +44,7 @@ function isAuditAction(
 	return action in AUDIT_ACTION_LABELS;
 }
 
-/** 표에 없는 작업(이전 버전 기록 등)은 원래 이름을 그대로 보여 준다 */
+/** 표에 없는 작업은 원래 이름을 그대로 보여 준다 */
 function auditLabel(action: string): string {
 	return isAuditAction(action) ? AUDIT_ACTION_LABELS[action] : action;
 }

@@ -52,8 +52,8 @@ export function toSheetRow(
 }
 
 /**
- * 나눈 질문(일시)의 셀 모음: 날짜 열, 시간 열, 그리고 이전 버전의 통짜 열(whole).
- * 모두 모은 뒤 한 번에 정한다: 나눈 열에 값이 있으면 그 값이 최신이고, 없으면 통짜 열을 읽는다.
+ * 나눈 질문(일시)의 셀 모음: 날짜 열, 시간 열, 그리고 통짜 열(whole).
+ * 모두 모은 뒤 한 번에 정한다: 나눈 열에 값이 있으면 그 값을 쓰고, 둘 다 비면 통짜 열을 읽는다.
  */
 interface SplitCells {
 	date?: SheetCell;
@@ -128,15 +128,6 @@ function parseResolvedRow(
 		applySplit(parsed, collected);
 	}
 	return parsed;
-}
-
-/** 시트 행 → 레코드 (답변 원본은 시트이므로 읽기 경로에서 사용) */
-export function parseSheetRow(
-	definition: FormDefinition,
-	sheetHeaders: string[],
-	cells: SheetCell[],
-): ParsedSheetRow {
-	return createSheetRowParser(definition, sheetHeaders)(cells);
 }
 
 function isBlank(cell: SheetCell | undefined): cell is undefined {

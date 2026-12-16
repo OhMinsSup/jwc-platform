@@ -19,6 +19,7 @@ import { FormStatusBadge } from "../../../../../features/forms/ui/form-status-ba
 import { FormTabs } from "../../../../../features/forms/ui/form-tabs";
 import { BRAND_NAME } from "../../../../../platform/brand";
 import { ADMIN_LOADER_STALE_TIME_MS } from "../../../../../platform/route-cache";
+import { formPath } from "../../../../../platform/search";
 
 /** 폼 안의 모든 화면(편집/미리보기/응답)이 공유하는 머리: 위치, 상태, 폼 단위 동작, 탭 */
 export const Route = createFileRoute("/admin/_console/forms/$formId")({
@@ -99,7 +100,7 @@ function StatusToggle({ form }: { form: Summary }) {
 }
 
 function PublicLink({ slug }: { slug: string }) {
-	const path = `/f/${slug}`;
+	const path = formPath(slug);
 	const origin = typeof window === "undefined" ? "" : window.location.origin;
 	return (
 		<span className="inline-flex items-center gap-1">

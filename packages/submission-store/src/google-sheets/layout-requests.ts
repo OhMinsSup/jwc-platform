@@ -51,7 +51,7 @@ function createTable(
 	table: Extract<TablePlan, { action: "create" }>,
 ): unknown[] {
 	return [
-		// 표와 겹치면 만들 수 없는 이전 버전의 줄무늬·필터를 먼저 지운다 (데이터는 그대로)
+		// 표와 겹치면 표를 만들 수 없으므로 A1의 줄무늬·필터를 먼저 지운다 (데이터는 그대로)
 		...table.removeBandingIds.map((bandedRangeId) => ({
 			deleteBanding: { bandedRangeId },
 		})),

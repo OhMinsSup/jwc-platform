@@ -1,6 +1,6 @@
 /*
  * @jwc/ui 전역 스타일 (@ui-sdk/react + Wanted Montage v4.4.0 디자인 언어)
- * Tailwind v4 CSS-first 단일 시맨틱 토큰 소스 (ADR-0029, ADR-0030).
+ * Tailwind v4 CSS-first 단일 시맨틱 토큰 소스.
  * @layer ui-sdk를 먼저 선언해 @ui-sdk/core 리셋 규칙이 Tailwind 유틸리티 아래에 놓이게 한다.
  */
 @layer ui-sdk;

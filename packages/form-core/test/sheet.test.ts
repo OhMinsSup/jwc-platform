@@ -13,7 +13,7 @@ import {
 	missingHeaders,
 	systemColumnIndex,
 } from "../src/sheet/columns";
-import { parseSheetRow, toSheetRow } from "../src/sheet/rows";
+import { createSheetRowParser, toSheetRow } from "../src/sheet/rows";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
 // 2026-05-01 12:00:00 KST (금)
@@ -77,7 +77,7 @@ describe("시트 코덱", () => {
 		const row = toSheetRow(definition, headers, record).map(
 			(cell) => cell ?? "",
 		);
-		const parsed = parseSheetRow(definition, headers, row);
+		const parsed = createSheetRowParser(definition, headers)(row);
 		expect(parsed.errors).toStrictEqual({});
 		expect(parsed.answers).toStrictEqual(validation.answers);
 	});
@@ -96,7 +96,7 @@ describe("시트 코덱", () => {
 		);
 		row[headers.indexOf("참석일자")] = 46_200;
 		row[headers.indexOf("참석시간")] = 9 / 24;
-		const parsed = parseSheetRow(definition, headers, row);
+		const parsed = createSheetRowParser(definition, headers)(row);
 		expect(parsed.answers.arrival_at).toBe("2026-06-27T09:00");
 	});
 
@@ -106,7 +106,7 @@ describe("시트 코덱", () => {
 			(cell) => cell ?? "",
 		);
 		row[headers.indexOf("참석시간")] = "";
-		const parsed = parseSheetRow(definition, headers, row);
+		const parsed = createSheetRowParser(definition, headers)(row);
 		expect(parsed.answers.arrival_at).toBeUndefined();
 		expect(parsed.errors["참석일시"]).toBe("날짜와 시간을 모두 입력해주세요");
 	});
@@ -121,7 +121,7 @@ describe("시트 코덱", () => {
 				(cell) => cell ?? "",
 			);
 			row[legacyHeaders.indexOf("참석일시")] = "2026-06-26 14:30";
-			const parsed = parseSheetRow(definition, legacyHeaders, row);
+			const parsed = createSheetRowParser(definition, legacyHeaders)(row);
 			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
 			expect(missingHeaders(definition, legacyHeaders)).toStrictEqual([
 				"참석일자",
@@ -138,7 +138,7 @@ describe("시트 코덱", () => {
 			);
 			const cells = row.map((cell) => cell ?? "");
 			cells[headers.indexOf("참석일시")] = "2026-06-25 10:00";
-			const parsed = parseSheetRow(definition, headers, cells);
+			const parsed = createSheetRowParser(definition, headers)(cells);
 			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
 		});
 	});
@@ -180,11 +180,10 @@ describe("시트 코덱", () => {
 				null,
 				"미납",
 			]);
-			const parsed = parseSheetRow(
+			const parsed = createSheetRowParser(
 				definition,
 				legacy,
-				row.map((cell) => cell ?? ""),
-			);
+			)(row.map((cell) => cell ?? ""));
 			expect(parsed.id).toBe("sub_1");
 			expect(parsed.answers).toStrictEqual(validation.answers);
 		});

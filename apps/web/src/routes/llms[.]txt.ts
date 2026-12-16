@@ -4,7 +4,7 @@ import { openFormSummaries } from "../features/forms/server/definitions";
 import { CRAWLER_FILE_CACHE_CONTROL, llmsTxt } from "../platform/crawler-files";
 import { siteOrigin } from "../platform/server/runtime";
 
-/** AI 수집기용 사이트 요약 (llms.txt, ADR-0023) */
+/** AI 수집기용 사이트 요약 (llms.txt) */
 export const Route = createFileRoute("/llms.txt")({
 	server: {
 		handlers: {

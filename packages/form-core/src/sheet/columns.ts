@@ -20,7 +20,7 @@ import { SYSTEM_CELLS } from "./system-cells";
 /**
  * 시트 열 하나. 질문 열의 part는 답변의 어느 부분을 담는지:
  * "whole" = 답변 전체, "date"/"time" = 일시 답변의 날짜/시간 (fieldSheetColumns).
- * legacyOnly 열은 새 탭에 만들지 않고, 이전 버전이 만든 탭에 있으면 읽고 쓴다.
+ * legacyOnly 열은 새 탭에 만들지 않고, 시트에 있으면 읽고 쓴다.
  */
 export type SheetColumn =
 	| { kind: "system"; key: SystemColumnKey; header: string }
@@ -79,8 +79,8 @@ function withoutTakenHeaders(columns: SheetColumn[]): SheetColumn[] {
  * 시트 컬럼 구성은 정의에서 결정적으로 파생된다 (별도 저장 불필요).
  * 순서: 앞쪽 운영 컬럼(ID, 신청일시), 질문(표시 순서, 일시는 날짜·시간 열), 뒤쪽 운영 컬럼(납입여부)
  *
- * 헤더가 겹치면 먼저 나온 열이 이긴다: 운영 컬럼 → 앞쪽 질문 순. 새 정의는 무결성 검사가 겹침을 막고,
- * 규칙이 생기기 전에 발행된 옛 정의만 여기에 걸린다 (진 질문 열은 시트에 쓰이지 않는다).
+ * 헤더가 겹치면 먼저 나온 열이 이긴다: 운영 컬럼 → 앞쪽 질문 순. 편집·발행하는 정의는 무결성 검사가 겹침을 막고,
+ * 저장된 정의를 읽을 때만 여기에 걸린다 (진 질문 열은 시트에 쓰이지 않는다).
  */
 export function sheetColumns(definition: FormDefinition): SheetColumn[] {
 	const fields: SheetColumn[] = displayedFields(definition).flatMap((field) =>
@@ -109,7 +109,7 @@ function placementRank(column: SheetColumn): number {
 	return systemColumnOf(column.key).placement === "start" ? 0 : 2;
 }
 
-/** 새 탭에 만드는 열들 (이전 버전 전용 열 제외) */
+/** 새 탭에 만드는 열들 (legacyOnly 열 제외) */
 function createdColumns(definition: FormDefinition): SheetColumn[] {
 	return sheetColumns(definition).filter(
 		(column) => column.kind === "system" || !column.legacyOnly,
@@ -120,14 +120,14 @@ export function headerRow(definition: FormDefinition): string[] {
 	return createdColumns(definition).map((column) => column.header);
 }
 
-/** 컬럼으로 인식하는 헤더들 (현재 이름 + 이전 버전 이름) */
-export function acceptedHeaders(column: SheetColumn): readonly string[] {
+/** 컬럼으로 인식하는 헤더들 (현재 이름 + 대체 이름) */
+function acceptedHeaders(column: SheetColumn): readonly string[] {
 	return column.kind === "system"
 		? [column.header, ...systemColumnOf(column.key).legacyHeaders]
 		: [column.header];
 }
 
-/** 헤더 이름(이전 이름 포함) → 시트 컬럼 O(1) 조회 인덱스 */
+/** 헤더 이름(대체 이름 포함) → 시트 컬럼 O(1) 조회 인덱스 */
 export function columnIndexByHeader(
 	definition: FormDefinition,
 ): ReadonlyMap<string, SheetColumn> {
@@ -140,14 +140,7 @@ export function columnIndexByHeader(
 	return index;
 }
 
-export function findColumnByHeader(
-	definition: FormDefinition,
-	header: string,
-): SheetColumn | undefined {
-	return columnIndexByHeader(definition).get(header.trim());
-}
-
-/** 정의에는 있지만 시트 헤더에 (이전 이름으로도) 없는 컬럼의 헤더 */
+/** 정의에는 있지만 시트 헤더에 (대체 이름으로도) 없는 컬럼의 헤더 */
 export function missingHeaders(
 	definition: FormDefinition,
 	sheetHeaders: readonly string[],
@@ -161,7 +154,7 @@ export function missingHeaders(
 		.map((column) => column.header);
 }
 
-/** 운영 컬럼의 위치(0부터). 이전 이름도 찾는다. 없으면 -1 */
+/** 운영 컬럼의 위치(0부터). 대체 이름도 찾는다. 없으면 -1 */
 export function systemColumnIndex(
 	sheetHeaders: readonly string[],
 	key: SystemColumnKey,

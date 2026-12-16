@@ -24,7 +24,7 @@ export const Route = createRootRoute({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			// 기본은 비노출. 홈·접수 중인 공개 폼만 하위 화면에서 index로 덮는다 (ADR-0023)
+			// 기본은 비노출. 홈·접수 중인 공개 폼만 하위 화면에서 index로 덮는다
 			{ name: "robots", content: NOINDEX_ROBOTS },
 			{ name: "application-name", content: BRAND_NAME },
 			{ name: "apple-mobile-web-app-title", content: BRAND_NAME },

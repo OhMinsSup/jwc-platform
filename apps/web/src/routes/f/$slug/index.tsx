@@ -38,7 +38,7 @@ export const Route = createFileRoute("/f/$slug/")({
 			title: loaderData?.definition.title ?? "신청서",
 			description: loaderData?.definition.description,
 		});
-		// 접수 중인 폼만 검색에 노출한다. 마감·접수 전 폼은 root의 noindex를 따른다 (ADR-0023)
+		// 접수 중인 폼만 검색에 노출한다. 마감·접수 전 폼은 root의 noindex를 따른다
 		if (!loaderData?.accepting) {
 			return { meta };
 		}

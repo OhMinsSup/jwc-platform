@@ -12,6 +12,8 @@ import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
 
+import { formatWon } from "../../platform/format";
+
 interface ReviewViewProps {
 	answers: Answers;
 	definition: FormDefinition;
@@ -92,9 +94,7 @@ function AmountSummary({
 		<p className="bg-raised flex items-baseline justify-between rounded-xl px-5 py-4 text-sm">
 			납부 금액{" "}
 			<strong className="text-lg font-bold tabular-nums">
-				{exemption === null
-					? `${amount.toLocaleString("ko-KR")}원`
-					: `면제 (${exemption})`}
+				{exemption === null ? formatWon(amount) : `면제 (${exemption})`}
 			</strong>
 		</p>
 	);

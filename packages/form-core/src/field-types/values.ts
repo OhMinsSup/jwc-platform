@@ -85,7 +85,7 @@ export function partHeader(header: string, part: SheetPart): string {
 /**
  * 질문 하나가 시트에서 차지하는 열들.
  * - 나누지 않는 타입: 열 하나 (part: "whole")
- * - 나누는 타입(일시): 조각 열들 + 이전 버전이 만든 통짜 열(legacyOnly, 새 탭에는 만들지 않고 있으면 읽고 쓴다)
+ * - 나누는 타입(일시): 조각 열들 + 통짜 열(legacyOnly, 새 탭에는 만들지 않고 시트에 있으면 읽고 쓴다)
  */
 export interface FieldSheetColumn {
 	header: string;

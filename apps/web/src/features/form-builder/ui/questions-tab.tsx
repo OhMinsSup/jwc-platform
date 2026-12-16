@@ -59,7 +59,7 @@ function Outline({ definition }: { definition: FormDefinition }) {
 	);
 }
 
-/** 과거 JSON 편집으로 어느 페이지에도 없는 질문이 있으면 배치하도록 안내 */
+/** 어느 페이지에도 없는 질문이 있으면 배치하도록 안내 */
 function UnplacedFields({ definition }: { definition: FormDefinition }) {
 	const { dispatch } = useEditorActions();
 	const { unplaced } = useEditorIndex();

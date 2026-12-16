@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { formatCount } from "../../../platform/format";
 import { countByStatus, matchesQuery } from "../../../platform/list-filter";
 import type { StatusFilter } from "../../../platform/list-filter";
+import { formPath } from "../../../platform/search";
 import { DateTimeText } from "../../../platform/ui/date-time-text";
 import { FORM_STATUS_META } from "../domain/form-status";
 import { FormStatusBadge } from "./form-status-badge";
@@ -34,7 +35,7 @@ const ROW_GRID =
  * 제목 링크가 행 전체를 덮어(stretched link) 어디를 눌러도 열리고, 복사 버튼만 그 위로 올라와 따로 동작한다.
  */
 function FormRow({ form, origin }: { form: FormSummary; origin: string }) {
-	const publicPath = `/f/${form.slug}`;
+	const publicPath = formPath(form.slug);
 	return (
 		<li
 			className={`group hover:bg-raised relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors ${ROW_GRID}`}

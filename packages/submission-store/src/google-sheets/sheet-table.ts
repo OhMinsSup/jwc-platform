@@ -12,11 +12,7 @@ import type {
 	SheetRecord,
 	SheetWriteCell,
 } from "@jwc/form-core/sheet/record";
-import {
-	createSheetRowParser,
-	parseSheetRow,
-	toSheetRow,
-} from "@jwc/form-core/sheet/rows";
+import { createSheetRowParser, toSheetRow } from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
@@ -276,5 +272,5 @@ export async function readRecord(
 			`A${rowNumber}:${columnLetter(headers.length)}${rowNumber}`,
 		),
 	);
-	return parseSheetRow(definition, headers, cells);
+	return createSheetRowParser(definition, headers)(cells);
 }

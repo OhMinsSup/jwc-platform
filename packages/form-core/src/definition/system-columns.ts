@@ -41,12 +41,12 @@ interface SystemColumnRow {
 export type SystemColumn = (typeof SYSTEM_COLUMN_TABLE)[number];
 export type SystemColumnKey = SystemColumn["key"];
 
-/** 이전 버전이 만들었지만 더 이상 관리하지 않는 운영 컬럼. 값을 쓰지 않고 그대로 둔다 */
+/** 시트에 있어도 관리하지 않는 운영 컬럼. 값을 쓰지 않고 그대로 둔다 */
 const RETIRED_SYSTEM_HEADERS = ["수정일시"] as const;
 
 /**
- * 새로 편집·발행하는 정의에서 질문 헤더로 쓸 수 없는 이름 (현재·이전·폐기된 운영 컬럼).
- * 겹치면 기존 시트에서 엉뚱한 열을 읽는다.
+ * 편집·발행하는 정의에서 질문 헤더로 쓸 수 없는 이름 (운영 컬럼의 현재 이름·대체 이름·관리하지 않는 이름).
+ * 겹치면 시트에서 엉뚱한 열을 읽는다.
  */
 export const SYSTEM_COLUMN_HEADERS: readonly string[] = [
 	...SYSTEM_COLUMN_TABLE.flatMap((column) => [
@@ -57,8 +57,8 @@ export const SYSTEM_COLUMN_HEADERS: readonly string[] = [
 ];
 
 /**
- * 이미 발행된 정의를 다시 읽을 때 막는 이름: ADR-0025 이전부터 예약돼 있던 것만.
- * 이후에 예약한 이름("ID", "신청일시")을 질문 헤더로 쓴 옛 정의도 계속 열리게 한다
+ * 저장된 정의를 읽을 때 막는 이름. SYSTEM_COLUMN_HEADERS보다 좁아서
+ * "ID", "신청일시"를 질문 헤더로 쓴 저장된 정의도 열린다
  * (겹치면 시트에서는 운영 컬럼이 우선이고, 그 질문 열은 시트에 쓰이지 않는다).
  */
 export const STORED_RESERVED_HEADERS: readonly string[] = [

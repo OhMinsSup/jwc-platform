@@ -18,7 +18,7 @@ export interface EditorIndex {
 	ordered: readonly FieldDef[];
 	orderOf: ReadonlyMap<string, number>;
 	pageIndexOf: ReadonlyMap<string, number>;
-	/** 어느 페이지에도 없는 질문 (과거 JSON 편집으로 생길 수 있음) */
+	/** 어느 페이지에도 없는 질문 */
 	unplaced: readonly FieldDef[];
 }
 

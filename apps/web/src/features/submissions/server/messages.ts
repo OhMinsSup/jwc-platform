@@ -15,7 +15,7 @@ export interface SmsMessage {
 	traceId?: string;
 }
 
-/** 이전 배포의 대기 메시지도 읽되 발송 가능한 종류는 소비 경계에서 판단한다. */
+/** 버전 필드가 없는 대기 메시지도 읽고, 발송 가능한 종류는 소비 경계에서 판단한다. */
 export const SmsMessageSchema = z.discriminatedUnion("version", [
 	z.object({
 		version: z.literal(SMS_MESSAGE_VERSION),
@@ -43,7 +43,7 @@ export const SmsPayloadSchema: z.ZodType<SmsPayload> = z.object({
 	to: z.string(),
 });
 
-/** v2는 열람 권한과 발송 문맥도 AES-GCM 인증 범위에 포함한다. */
+/** 열람 권한과 발송 문맥도 AES-GCM 인증 범위에 포함한다. */
 export const SmsNotificationSchema = SmsPayloadSchema.and(
 	z.object({
 		submissionId: z.string(),

@@ -1,6 +1,6 @@
 import { recordingFetch, rejectionOf } from "@jwc/common/testing";
 import { buildCsp, privacyHeaders } from "@jwc/security/headers";
-import { judgeRequest } from "@jwc/security/request-policy";
+import { inspectRequest } from "@jwc/security/request-policy";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DomainError } from "../src/platform/server/errors/domain-error";
@@ -48,32 +48,34 @@ describe("앱 요청 정책", () => {
 		"/api/auth/phone-number/verify",
 		"/api/auth/sign-in/phone-number",
 	])("사용하지 않는 공개 인증 경로는 차단한다: %s", (path) => {
-		expect(judgeRequest(post(path), POLICY)).toMatchObject({
+		expect(inspectRequest(post(path), POLICY).verdict).toMatchObject({
 			kind: "reject",
 			status: 403,
 		});
 	});
 
 	it("Better Auth 공개 가입 엔드포인트는 막는다 (초대 코드 서버 함수로만 가입)", () => {
-		expect(judgeRequest(post("/api/auth/sign-up/email"), POLICY)).toMatchObject(
-			{
-				kind: "reject",
-				status: 403,
-			},
-		);
+		expect(
+			inspectRequest(post("/api/auth/sign-up/email"), POLICY).verdict,
+		).toMatchObject({
+			kind: "reject",
+			status: 403,
+		});
 	});
 
 	it("로그인은 admin_auth 규칙으로 속도 제한한다", () => {
-		expect(judgeRequest(post("/api/auth/sign-in/email"), POLICY)).toStrictEqual(
-			{
-				kind: "rate_limit",
-				rule: "admin_auth",
-			},
-		);
+		expect(
+			inspectRequest(post("/api/auth/sign-in/email"), POLICY).verdict,
+		).toStrictEqual({
+			kind: "rate_limit",
+			rule: "admin_auth",
+		});
 	});
 
 	it("서버 함수는 같은 출처면 통과", () => {
-		expect(judgeRequest(post("/_serverFn/abc"), POLICY)).toStrictEqual({
+		expect(
+			inspectRequest(post("/_serverFn/abc"), POLICY).verdict,
+		).toStrictEqual({
 			kind: "allow",
 		});
 	});

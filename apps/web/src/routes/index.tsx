@@ -8,7 +8,7 @@ import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";
 import { PublicShell } from "../platform/ui/public-shell";
 
-/** 설명 메타·공유 미리보기·구조화 데이터가 함께 쓰는 문장. 홈은 검색에 노출한다 (ADR-0023) */
+/** 설명 메타·공유 미리보기·구조화 데이터가 함께 쓰는 문장. 홈은 검색에 노출한다 */
 const HOME_TITLE = "신청서 목록";
 const HOME_DESCRIPTION =
 	"지금 접수 중인 신청서를 모았습니다. 신청서를 골라 신청하면 신청 내역과 안내를 문자로 보내드립니다.";

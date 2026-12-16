@@ -138,10 +138,10 @@ export const FormDefinitionSchema = definitionSchema({
 	headersOf: (field) => fieldSheetColumns(field).map((column) => column.header),
 });
 
-/** 이미 발행돼 저장된 정의용: 나중에 예약한 헤더 이름은 막지 않는다 (STORED_RESERVED_HEADERS) */
+/** 저장된 정의를 읽을 때 쓰는 스키마: STORED_RESERVED_HEADERS만 막고, 헤더 겹침은 질문당 대표 열 하나로 판정한다 */
 const StoredFormDefinitionSchema = definitionSchema({
 	reservedHeaders: STORED_RESERVED_HEADERS,
-	// 질문당 열 하나였던 시절의 규칙. 나눈 열 이름이 다른 질문과 겹치면 시트에서 앞선 열이 이긴다 (sheet/columns.ts)
+	// 나눈 열 이름이 다른 질문과 겹치면 시트에서 앞선 열이 이긴다 (sheet/columns.ts)
 	headersOf: (field) => [columnHeaderOf(field)],
 });
 

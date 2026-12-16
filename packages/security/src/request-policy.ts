@@ -64,18 +64,10 @@ function matchesGuardedMutation<R extends string>(
 	);
 }
 
-export function isGuardedMutation<R extends string>(
-	request: Request,
-	policy: RequestPolicy<R>,
-): boolean {
-	return matchesGuardedMutation(
-		request.method,
-		new URL(request.url).pathname,
-		policy,
-	);
-}
-
-/** URL을 한 번만 파싱해 경로·보호 대상 여부·판정을 함께 돌려준다 */
+/**
+ * URL을 한 번만 파싱해 경로·보호 대상 여부·판정을 함께 돌려준다.
+ * 판정 순서: 검사 대상 여부 → 본문 크기 → 교차 출처 → 경로 규칙
+ */
 export function inspectRequest<R extends string>(
 	request: Request,
 	policy: RequestPolicy<R>,
@@ -111,12 +103,4 @@ export function inspectRequest<R extends string>(
 		pathname.startsWith(candidate.prefix),
 	);
 	return { guarded, pathname, verdict: rule ? rule.action : ALLOW };
-}
-
-/** 판정 순서: 검사 대상 여부 → 본문 크기 → 교차 출처 → 경로 규칙 */
-export function judgeRequest<R extends string>(
-	request: Request,
-	policy: RequestPolicy<R>,
-): RequestVerdict<R> {
-	return inspectRequest(request, policy).verdict;
 }

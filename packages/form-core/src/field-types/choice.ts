@@ -4,7 +4,7 @@ import type { ChoiceField, FieldOf } from "../definition/fields";
 import type { FieldTypeSpec } from "./spec";
 
 /** 시트에는 사람이 읽는 label을 쓰고, 값은 value로 저장한다 */
-export function labelOf(field: ChoiceField, value: string): string {
+function labelOf(field: ChoiceField, value: string): string {
 	return field.options.find((option) => option.value === value)?.label ?? value;
 }
 

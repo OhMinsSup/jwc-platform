@@ -3,7 +3,7 @@ import { absoluteUrl, formPath, HOME_PATH } from "./search";
 import type { ListedForm } from "./structured-data";
 
 /**
- * 수집기용 텍스트 파일 (ADR-0023). 사이트 출처가 환경마다 달라 정적 파일 대신 요청 때 만든다.
+ * 수집기용 텍스트 파일. 사이트 출처가 환경마다 달라 정적 파일 대신 요청 때 만든다.
  * - robots.txt: 모든 수집기(검색·AI·링크 미리보기)에 공개 화면을 열고 개인정보 화면은 막는다
  * - sitemap.xml: 홈 + 접수 중인 공개 폼
  * - llms.txt: AI 수집기가 읽는 사이트 요약 (https://llmstxt.org 형식)
@@ -26,7 +26,7 @@ export const CRAWLER_FILE_CACHE_CONTROL = "public, max-age=3600";
 
 export function robotsTxt(origin: string): string {
 	return [
-		"# 검색·AI·링크 미리보기 수집기 모두 같은 규칙을 따른다 (ADR-0023)",
+		"# 검색·AI·링크 미리보기 수집기 모두 같은 규칙을 따른다",
 		"# 노출 여부는 화면별 robots 메타가 정한다: 홈·접수 중인 공개 폼만 index",
 		"User-agent: *",
 		"Allow: /",

@@ -35,7 +35,7 @@ export type AuditOf<T> = (result: T) => Omit<AuditEntry, "actorId" | "now">;
 
 /**
  * 작업을 실행하고, 성공하면 그 결과로 감사 기록을 남긴다.
- * 서버 함수마다 반복하던 기록 코드를 "무엇을 남길지"(AuditOf, 데이터)만 선언하게 바꾼다.
+ * 서버 함수는 "무엇을 남길지"(AuditOf, 데이터)만 선언한다.
  */
 export async function audited<T>(
 	actor: { id: string },

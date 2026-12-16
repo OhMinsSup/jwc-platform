@@ -27,7 +27,7 @@ const PARTIAL_ATTENDANCE = {
 } as const;
 
 /**
- * 2026 여름 청년부 수련회 신청서 — 기존 하드코딩 폼을 데이터로 옮긴 것.
+ * 2026 여름 청년부 수련회 신청서.
  * 회비: 3박4일 65,000 / 2박3일 55,000 / 1박2일 45,000 / 무박 35,000. 친구 초대 VIP는 무료(진입 질문 is_vip).
  */
 export const retreat2026Definition: FormDefinitionInput = {

@@ -33,7 +33,7 @@ export interface ObserveOptions {
 	posthog: () => PostHogConfig | null;
 }
 
-export const REQUEST_ID_HEADER = "x-request-id";
+const REQUEST_ID_HEADER = "x-request-id";
 
 /** Cloudflare가 붙이는 cf-ray가 있으면 그것을 쓴다 (대시보드 로그와 바로 대조 가능) */
 function requestIdOf(request: Request): string {

@@ -60,7 +60,7 @@ export type TablePlan =
 			/** 표가 덮을 행 수 (머리글 + 기존 응답, 최소 본문 1행) */
 			rowCount: number;
 			columns: TableColumnSpec[];
-			/** 표와 겹치면 안 되는 이전 버전의 줄무늬(A1에서 시작)와 기본 필터 */
+			/** 표와 겹쳐 지워야 하는 줄무늬(A1에서 시작)와 기본 필터 */
 			removeBandingIds: number[];
 			clearBasicFilter: boolean;
 	  }
@@ -185,7 +185,7 @@ function planExistingTable(
 	};
 }
 
-/** A1에서 시작하는 줄무늬 (이전 버전이 만든 것. 표와 겹치면 표를 만들 수 없다) */
+/** A1에서 시작하는 줄무늬 (표와 겹치면 표를 만들 수 없다) */
 function bandingsAtOrigin(info: SheetInfo | undefined): number[] {
 	return (info?.bandings ?? [])
 		.filter(
