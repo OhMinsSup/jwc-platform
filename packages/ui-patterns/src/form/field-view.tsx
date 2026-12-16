@@ -1,41 +1,15 @@
 import type { AnswerValue } from "@jwc/form-core/answers/value";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Label } from "@jwc/ui/components/label";
 import { memo, Suspense, useCallback } from "react";
 
+import { Callout } from "../components/callout";
 import { FIELD_RENDERERS } from "./fields/registry";
-import { useDraftStore } from "./store";
 
-/** 폼 컨테이너가 조건을 다시 계산해도 답변·오류가 바뀐 질문만 다시 그린다. */
-export const DraftField = memo(function DraftFieldView({
-	field,
-	slug,
-	error,
-	onClearError,
-}: {
-	field: FieldDef;
-	slug: string;
-	error: string | undefined;
-	onClearError?: (fieldId: string) => void;
-}) {
-	const value = useDraftStore((state) => state.drafts[slug]?.[field.id]);
-	const setAnswer = useDraftStore((state) => state.setAnswer);
-	const onChange = useCallback(
-		(next: AnswerValue | undefined) => {
-			setAnswer(slug, field.id, next);
-			onClearError?.(field.id);
-		},
-		[setAnswer, slug, field.id, onClearError],
-	);
-	return (
-		<FieldView field={field} value={value} error={error} onChange={onChange} />
-	);
-});
-
-interface FieldViewProps {
+export interface FieldViewProps {
 	error?: string;
 	field: FieldDef;
+	onBlur?: () => void;
 	onChange: (value: AnswerValue | undefined) => void;
 	value: AnswerValue | undefined;
 }
@@ -70,8 +44,14 @@ function FieldHeading({
 	);
 }
 
-/** 라벨/설명/오류 표시는 모든 타입에 공통, 입력부만 레지스트리에서 고른다 */
-function FieldView({ field, value, error, onChange }: FieldViewProps) {
+/** 라벨·설명·오류 표시는 모든 타입에 공통, 입력부만 레지스트리에서 고른다 */
+export const FieldView = memo(function FieldViewInner({
+	field,
+	value,
+	error,
+	onBlur,
+	onChange,
+}: FieldViewProps) {
 	const Renderer = FIELD_RENDERERS[field.type];
 	const inputId = `field-${field.id}`;
 	const errorId = `${inputId}-error`;
@@ -89,10 +69,15 @@ function FieldView({ field, value, error, onChange }: FieldViewProps) {
 	}
 
 	return (
-		<div aria-describedby={error ? errorId : undefined} className="space-y-3">
+		<div
+			aria-describedby={error ? errorId : undefined}
+			className="jwc-field-enter space-y-3"
+			onBlur={onBlur}
+		>
 			<FieldHeading field={field} inputId={inputId} />
 			<Suspense fallback={INPUT_LOADING}>
 				<Renderer
+					describedBy={error ? errorId : undefined}
 					field={field}
 					inputId={inputId}
 					invalid={Boolean(error)}
@@ -102,7 +87,7 @@ function FieldView({ field, value, error, onChange }: FieldViewProps) {
 			</Suspense>
 			{error && (
 				<p
-					className="text-destructive-ink type-label2 font-medium"
+					className="jwc-field-error text-destructive-ink type-label2 font-medium"
 					id={errorId}
 					role="alert"
 				>
@@ -111,4 +96,41 @@ function FieldView({ field, value, error, onChange }: FieldViewProps) {
 			)}
 		</div>
 	);
-}
+});
+
+/** 필드별 onChange 안정 래퍼 (페이지에서 답변·오류가 바뀐 필드만 다시 그린다) */
+export const BoundFieldView = memo(function BoundFieldViewInner({
+	field,
+	value,
+	error,
+	onBlurField,
+	onSetAnswer,
+	onClearError,
+}: {
+	error: string | undefined;
+	field: FieldDef;
+	onBlurField?: (fieldId: string) => void;
+	onClearError?: (fieldId: string) => void;
+	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
+	value: AnswerValue | undefined;
+}) {
+	const handleChange = useCallback(
+		(next: AnswerValue | undefined) => {
+			onSetAnswer(field.id, next);
+			onClearError?.(field.id);
+		},
+		[field.id, onSetAnswer, onClearError],
+	);
+	const handleBlur = useCallback(() => {
+		onBlurField?.(field.id);
+	}, [field.id, onBlurField]);
+	return (
+		<FieldView
+			error={error}
+			field={field}
+			onBlur={onBlurField ? handleBlur : undefined}
+			onChange={handleChange}
+			value={value}
+		/>
+	);
+});

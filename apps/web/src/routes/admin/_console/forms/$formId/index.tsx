@@ -3,25 +3,30 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { FormBuilder } from "../../../../../features/form-builder/ui/form-builder";
 import type { CommandOutcome } from "../../../../../features/form-builder/ui/use-editor-session";
 import {
-	getFormEditorFn,
 	publishFormFn,
 	saveDraftFn,
 } from "../../../../../features/forms/functions/admin";
-
-/** 저장 후 다시 읽을 라우트: 편집기 위에 함께 보이는 공통 머리(제목). 편집기 데이터는 다시 읽지 않는다 */
-const FORM_HEADER_ROUTE_ID = "/admin/_console/forms/$formId";
+import type { getFormEditorFn } from "../../../../../features/forms/functions/admin";
+import {
+	formEditorQueryOptions,
+	formQueryKeys,
+} from "../../../../../features/forms/queries";
 
 const RECOVERY_TITLE = "새 폼";
 
 export const Route = createFileRoute("/admin/_console/forms/$formId/")({
-	loader: async ({ params }) => {
-		const result = await getFormEditorFn({ data: { formId: params.formId } });
+	loader: async ({ context, params }) => {
+		const result = await context.queryClient.query({
+			...formEditorQueryOptions(params.formId),
+			staleTime: 0,
+		});
 		if (!result.ok) {
 			throw notFound();
 		}
@@ -50,17 +55,24 @@ type LoaderData = Extract<
 >["data"];
 
 function useFormCommands(form: LoaderData) {
-	const router = useRouter();
+	const queryClient = useQueryClient();
+	const saveMutation = useMutation({
+		mutationFn: (definition: FormDefinition) =>
+			saveDraftFn({
+				data: { formId: form.id, draftJson: JSON.stringify(definition) },
+			}),
+	});
+	const publishMutation = useMutation({
+		mutationFn: () => publishFormFn({ data: { formId: form.id } }),
+	});
 	const onSave = useCallback(
 		async (definition: FormDefinition): Promise<CommandOutcome> => {
-			const result = await saveDraftFn({
-				data: { formId: form.id, draftJson: JSON.stringify(definition) },
-			});
+			const result = await saveMutation.mutateAsync(definition);
 			if (!result.ok) {
 				return { ok: false, message: result.message };
 			}
-			await router.invalidate({
-				filter: (match) => match.routeId === FORM_HEADER_ROUTE_ID,
+			await queryClient.invalidateQueries({
+				queryKey: formQueryKeys.summary(form.id),
 			});
 			return {
 				ok: true,
@@ -69,18 +81,25 @@ function useFormCommands(form: LoaderData) {
 					: "초안을 저장했습니다. 오류를 고쳐야 발행할 수 있습니다.",
 			};
 		},
-		[form.id, router],
+		[form.id, queryClient, saveMutation],
 	);
 	const onPublish = useCallback(async (): Promise<CommandOutcome> => {
-		const result = await publishFormFn({ data: { formId: form.id } });
-		await router.invalidate();
+		const result = await publishMutation.mutateAsync();
+		await Promise.all([
+			queryClient.invalidateQueries({
+				queryKey: formQueryKeys.detail(form.id),
+			}),
+			queryClient.invalidateQueries({
+				queryKey: formQueryKeys.adminList(),
+			}),
+		]);
 		return result.ok
 			? {
 					ok: true,
 					message: `버전 ${result.data}을(를) 발행했습니다. 시트 탭 "${form.sheetName}"이 준비되었습니다.`,
 				}
 			: { ok: false, message: result.message };
-	}, [form.id, form.sheetName, router]);
+	}, [form.id, form.sheetName, publishMutation, queryClient]);
 	return { onSave, onPublish };
 }
 

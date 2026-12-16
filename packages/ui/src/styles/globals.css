@@ -15,6 +15,7 @@
 @custom-variant data-closed (&:where([data-closed]:not([data-closed="false"])));
 @custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
 @custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-pressed (&:where([data-pressed]:not([data-pressed="false"])));
 @custom-variant data-selected (&:where([data-selected]:not([data-selected="false"])));
 @custom-variant data-highlighted (&:where([data-highlighted]:not([data-highlighted="false"])));
 @custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));

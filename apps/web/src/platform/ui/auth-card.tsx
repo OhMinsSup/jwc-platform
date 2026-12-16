@@ -1,3 +1,8 @@
+import {
+	formatPhoneInput,
+	isValidPhone,
+	validatePhoneDraft,
+} from "@jwc/form-core/field-types/text";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { Field, FieldGroup } from "@jwc/ui/components/field";
@@ -37,6 +42,8 @@ interface AuthCardProps {
 
 const NETWORK_FAILURE_MESSAGE =
 	"요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요";
+const INVALID_PHONE_MESSAGE =
+	"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
 
 async function submitAuth(
 	onSubmit: AuthCardProps["onSubmit"],
@@ -66,6 +73,16 @@ function useAuthForm(
 			fields.map((field) => [field.name, ""]),
 		) as Record<string, string>,
 		onSubmit: async ({ value }) => {
+			const invalidTel = fields.find(
+				(field) =>
+					field.type === "tel" &&
+					(value[field.name] ?? "") !== "" &&
+					!isValidPhone(value[field.name] ?? ""),
+			);
+			if (invalidTel) {
+				setError(INVALID_PHONE_MESSAGE);
+				return;
+			}
 			setError(await submitAuth(onSubmit, value));
 		},
 	});
@@ -74,42 +91,119 @@ function useAuthForm(
 
 type AuthForm = ReturnType<typeof useAuthForm>["form"];
 
+function authDescribedBy(field: AuthFieldDef, hasError: boolean) {
+	const ids = [
+		field.hint ? `${field.name}-hint` : undefined,
+		hasError ? `${field.name}-error` : undefined,
+	].filter(Boolean);
+	return ids.length > 0 ? ids.join(" ") : undefined;
+}
+
+function AuthFieldMessages({
+	field,
+	telError,
+}: {
+	field: AuthFieldDef;
+	telError: string | null;
+}) {
+	return (
+		<>
+			{telError && (
+				<p
+					className="text-destructive-ink type-caption1 font-medium"
+					id={`${field.name}-error`}
+					role="alert"
+				>
+					{telError}
+				</p>
+			)}
+			{field.hint && (
+				<p
+					className="text-faint-foreground type-caption1"
+					id={`${field.name}-hint`}
+				>
+					{field.hint}
+				</p>
+			)}
+		</>
+	);
+}
+
+function AuthFieldLabel({ field }: { field: AuthFieldDef }) {
+	return (
+		<Label
+			className="text-muted-foreground type-label2 gap-1 font-medium"
+			htmlFor={field.name}
+		>
+			{field.label}
+			{field.optional === true && (
+				<span className="text-faint-foreground">(선택)</span>
+			)}
+		</Label>
+	);
+}
+
+function AuthFieldControl({
+	field,
+	value,
+	onBlur,
+	onChange,
+}: {
+	field: AuthFieldDef;
+	value: string;
+	onBlur: () => void;
+	onChange: (next: string) => void;
+}) {
+	const [telError, setTelError] = useState<string | null>(null);
+	const isTel = field.type === "tel";
+	const handleBlur = () => {
+		onBlur();
+		if (isTel && value !== "" && !isValidPhone(value)) {
+			setTelError(INVALID_PHONE_MESSAGE);
+		}
+	};
+	const handleChange = (raw: string) => {
+		const next = isTel ? formatPhoneInput(raw) : raw;
+		onChange(next);
+		if (isTel) {
+			setTelError(validatePhoneDraft(next));
+		}
+	};
+	return (
+		<Field>
+			<AuthFieldLabel field={field} />
+			<Input
+				aria-describedby={authDescribedBy(field, Boolean(telError))}
+				aria-invalid={telError ? true : undefined}
+				autoComplete={field.autoComplete}
+				id={field.name}
+				inputMode={field.inputMode ?? (isTel ? "tel" : undefined)}
+				maxLength={field.maxLength}
+				minLength={field.minLength}
+				name={field.name}
+				onBlur={handleBlur}
+				onChange={(event) => handleChange(event.target.value)}
+				pattern={field.pattern}
+				placeholder={isTel ? "010-0000-0000" : undefined}
+				required={field.optional !== true}
+				type={field.type}
+				value={value}
+			/>
+			<AuthFieldMessages field={field} telError={telError} />
+		</Field>
+	);
+}
+
 function AuthField({ field, form }: { field: AuthFieldDef; form: AuthForm }) {
-	const hintId = `${field.name}-hint`;
 	return (
 		<form.Field name={field.name}>
 			{(input) => (
-				<Field>
-					<Label
-						className="text-muted-foreground type-label2 gap-1 font-medium"
-						htmlFor={field.name}
-					>
-						{field.label}
-						{field.optional === true && (
-							<span className="text-faint-foreground">(선택)</span>
-						)}
-					</Label>
-					<Input
-						aria-describedby={field.hint ? hintId : undefined}
-						autoComplete={field.autoComplete}
-						id={field.name}
-						minLength={field.minLength}
-						maxLength={field.maxLength}
-						inputMode={field.inputMode}
-						pattern={field.pattern}
-						name={field.name}
-						onBlur={input.handleBlur}
-						onChange={(event) => input.handleChange(event.target.value)}
-						required={field.optional !== true}
-						type={field.type}
-						value={input.state.value ?? ""}
-					/>
-					{field.hint && (
-						<p className="text-faint-foreground type-caption1" id={hintId}>
-							{field.hint}
-						</p>
-					)}
-				</Field>
+				<AuthFieldControl
+					field={field}
+					onBlur={input.handleBlur}
+					onChange={input.handleChange}
+					value={input.state.value ?? ""}
+				/>
 			)}
 		</form.Field>
 	);

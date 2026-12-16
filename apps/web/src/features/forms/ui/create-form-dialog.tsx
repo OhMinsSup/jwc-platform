@@ -13,11 +13,13 @@ import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@jwc/ui/components/radio-group";
 import { useForm } from "@tanstack/react-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Plus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { createFormFn } from "../functions/admin";
+import { formQueryKeys } from "../queries";
 
 /** 템플릿 선택지 (서버 FORM_TEMPLATES 키와 같다) */
 const TEMPLATES = [
@@ -87,20 +89,27 @@ interface CreateFormValues {
 
 const EMPTY_FORM: CreateFormValues = { slug: "", template: "blank", title: "" };
 
-/** 제출 → 생성 → 편집 화면 이동. 실패 메시지는 값으로 받는다 */
+/** 제출 → 생성 → 목록 쿼리 무효화 → 편집 화면 이동. 실패 메시지는 값으로 받는다 */
 function useCreateForm() {
 	const navigate = useNavigate();
+	const queryClient = useQueryClient();
 	const [error, setError] = useState<string | null>(null);
+	const mutation = useMutation({
+		mutationFn: (value: CreateFormValues) => createFormFn({ data: value }),
+	});
 	const form = useForm({
 		defaultValues: EMPTY_FORM,
 		onSubmit: async ({ value }) => {
 			setError(null);
 			try {
-				const result = await createFormFn({ data: value });
+				const result = await mutation.mutateAsync(value);
 				if (!result.ok) {
 					setError(result.message);
 					return;
 				}
+				await queryClient.invalidateQueries({
+					queryKey: formQueryKeys.adminList(),
+				});
 				await navigate({
 					to: "/admin/forms/$formId",
 					params: { formId: result.data },
@@ -127,7 +136,7 @@ function TitleField({ form }: { form: CreateFormApi }) {
 						name="title"
 						onBlur={field.handleBlur}
 						onChange={(event) => field.handleChange(event.target.value)}
-						placeholder="2026 여름 수련회 신청"
+						placeholder="2027 겨울 수련회 신청"
 						required
 						value={field.state.value}
 					/>
@@ -155,7 +164,7 @@ function SlugField({ form }: { form: CreateFormApi }) {
 							onBlur={field.handleBlur}
 							onChange={(event) => field.handleChange(event.target.value)}
 							pattern={SLUG_PATTERN}
-							placeholder="retreat-2026-summer"
+							placeholder="retreat-2027-winter"
 							required
 							value={field.state.value}
 						/>

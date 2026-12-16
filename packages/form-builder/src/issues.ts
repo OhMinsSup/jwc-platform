@@ -4,6 +4,7 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 /** 설정 탭의 구역. 오류를 해당 카드 옆에 표시하기 위한 분류 키 */
 export type SettingsSection =
 	| "basic"
+	| "presentation"
 	| "identity"
 	| "entry"
 	| "sms"
@@ -49,9 +50,12 @@ const PROPERTY_LABELS: Record<string, string> = {
 	exemption: "회비 면제",
 	fieldId: "기준 질문",
 	phoneFieldId: "수신 번호 질문",
+	assistantName: "에이전트 이름",
+	welcomeMessage: "첫 인사말",
 };
 
 const SECTION_OF_ROOT: Record<string, SettingsSection> = {
+	presentation: "presentation",
 	identity: "identity",
 	entry: "entry",
 	contact: "sms",

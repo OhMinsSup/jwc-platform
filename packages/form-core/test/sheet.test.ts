@@ -24,8 +24,8 @@ import { retreat, validRetreatAnswers } from "./fixtures";
 
 // 2026-05-01 12:00:00 KST (금)
 const SUBMITTED = Date.UTC(2026, 4, 1, 3, 0, 0);
-// 2026-06-26 14:30 → 날짜 46199, 시간 14.5/24
-const ARRIVAL_DATE_SERIAL = 46_199;
+// 2027-01-15 14:30 → 날짜 46402, 시간 14.5/24
+const ARRIVAL_DATE_SERIAL = 46_402;
 const ARRIVAL_TIME_SERIAL = 14.5 / 24;
 
 describe("시트 코덱", () => {
@@ -97,10 +97,10 @@ describe("시트 코덱", () => {
 	it("운영자가 시트에서 날짜·시간을 각각 고친 값을 합쳐 읽는다", () => {
 		const headers = headerRow(definition);
 		const row = toSheetRow(plan, headers, record).map((cell) => cell ?? "");
-		row[headers.indexOf("참석일자")] = 46_200;
+		row[headers.indexOf("참석일자")] = 46_403;
 		row[headers.indexOf("참석시간")] = 9 / 24;
 		const parsed = createSheetRowParser(plan, headers)(row);
-		expect(parsed.answers.arrival_at).toBe("2026-06-27T09:00");
+		expect(parsed.answers.arrival_at).toBe("2027-01-16T09:00");
 	});
 
 	it("날짜나 시간 한쪽만 있으면 그 질문의 오류로 알린다", () => {
@@ -121,9 +121,9 @@ describe("시트 코덱", () => {
 			const row = toSheetRow(plan, legacyHeaders, record).map(
 				(cell) => cell ?? "",
 			);
-			row[legacyHeaders.indexOf("참석일시")] = "2026-06-26 14:30";
+			row[legacyHeaders.indexOf("참석일시")] = "2027-01-15 14:30";
 			const parsed = createSheetRowParser(plan, legacyHeaders)(row);
-			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
+			expect(parsed.answers.arrival_at).toBe("2027-01-15T14:30");
 			expect(missingHeaders(plan, legacyHeaders)).toStrictEqual([
 				"참석일자",
 				"참석시간",
@@ -138,9 +138,9 @@ describe("시트 코덱", () => {
 				9,
 			);
 			const cells = row.map((cell) => cell ?? "");
-			cells[headers.indexOf("참석일시")] = "2026-06-25 10:00";
+			cells[headers.indexOf("참석일시")] = "2027-01-14 10:00";
 			const parsed = createSheetRowParser(plan, headers)(cells);
-			expect(parsed.answers.arrival_at).toBe("2026-06-26T14:30");
+			expect(parsed.answers.arrival_at).toBe("2027-01-15T14:30");
 		});
 	});
 

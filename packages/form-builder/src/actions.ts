@@ -2,9 +2,11 @@ import type { Condition } from "@jwc/form-core/definition/condition";
 import type {
 	ExemptionDef,
 	FormDefinition,
+	FormPresentationMode,
 	NotificationKind,
 	PageDef,
 	PaymentDef,
+	PresentationDef,
 } from "@jwc/form-core/definition/definition";
 import type {
 	ChoiceOption,
@@ -36,6 +38,10 @@ type OptionPatch = Partial<Pick<ChoiceOption, "label" | "description">>;
 
 type PaymentPatch = Partial<Pick<PaymentDef, "account" | "amount">>;
 
+export type PresentationPatch = Partial<
+	Pick<PresentationDef, "assistantName" | "welcomeMessage">
+>;
+
 export type FieldAction =
 	| { type: "field/add"; pageId: string; fieldId: string; fieldType: FieldType }
 	| { type: "field/update"; fieldId: string; patch: FieldPatch }
@@ -63,6 +69,8 @@ export type PageAction =
 
 export type SettingsAction =
 	| { type: "meta/update"; patch: MetaPatch }
+	| { type: "presentation/mode"; mode: FormPresentationMode }
+	| { type: "presentation/update"; patch: PresentationPatch }
 	| { type: "identity/set"; fieldId: string }
 	| { type: "sms/set"; phoneFieldId: string | null }
 	/** template = null 이면 해당 알림을 끈다 */

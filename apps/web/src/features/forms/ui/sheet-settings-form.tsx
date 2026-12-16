@@ -3,12 +3,13 @@ import { Button } from "@jwc/ui/components/button";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
 import { useForm } from "@tanstack/react-form";
-import { useRouter } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { updateSheetLocationFn } from "../functions/admin";
 import type { getSheetSettingsFn } from "../functions/admin";
+import { formQueryKeys } from "../queries";
 import {
 	MovedResponsesNote,
 	SaveFeedback,
@@ -70,11 +71,15 @@ async function saveSheetLocation(
 
 /**
  * 입력값 + 저장. 저장하면 서버가 정리한 값(URL → ID, 앞뒤 공백 제거)으로 입력칸을 다시 채우고,
- * 같은 폼의 다른 화면(머리의 "응답 시트" 링크 등)을 다시 읽는다.
+ * 같은 폼의 요약·설정 쿼리를 무효화한다.
  */
 function useSheetLocationForm(settings: SheetSettings) {
-	const router = useRouter();
+	const queryClient = useQueryClient();
 	const [feedback, setFeedback] = useState<Feedback>(IDLE);
+	const mutation = useMutation({
+		mutationFn: (values: { spreadsheet: string; sheetName: string }) =>
+			saveSheetLocation(settings.id, values),
+	});
 	const form = useForm({
 		defaultValues: {
 			spreadsheet: settings.spreadsheetId,
@@ -82,14 +87,16 @@ function useSheetLocationForm(settings: SheetSettings) {
 		},
 		// saveSheetLocation은 예외를 던지지 않는다 (전송 오류도 결과로 바꾼다) → 처리 중 표시가 항상 풀린다
 		onSubmit: async ({ value, formApi }) => {
-			const outcome = await saveSheetLocation(settings.id, value);
+			const outcome = await mutation.mutateAsync(value);
 			setFeedback(outcome.feedback);
 			if (outcome.saved) {
 				formApi.reset({
 					spreadsheet: outcome.saved.spreadsheetId ?? "",
 					sheetName: outcome.saved.sheetName,
 				});
-				await router.invalidate();
+				await queryClient.invalidateQueries({
+					queryKey: formQueryKeys.detail(settings.id),
+				});
 			}
 		},
 	});

@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useCallback, useImperativeHandle, useRef, useState } from "react";
 import type { Ref } from "react";
 
 /** 부모가 ref로 받는 알림 함수 */
@@ -6,23 +6,28 @@ export interface LiveRegionHandle {
 	announce: (message: string) => void;
 }
 
+function noopCleanup() {
+	// 해제 시 별도 rAF가 없다
+}
+
 /**
  * 스크린리더 알림 영역. 상태를 이 컴포넌트 안에만 두어 알림이 편집기 전체를 리렌더하지 않게 한다.
- * 부모는 ref로 받은 announce를 호출한다 (마운트 전·해제 후에는 ref가 null).
+ * React 19 ref prop과 ref cleanup 함수로 별도 useEffect 없이 예약된 rAF를 정리한다.
  */
 export function LiveRegion({ ref }: { ref: Ref<LiveRegionHandle> }) {
 	const [message, setMessage] = useState("");
 	const rafRef = useRef<number | null>(null);
-	// 언마운트 시 예약된 requestAnimationFrame 콜백을 취소해 해제된 컴포넌트 상태 갱신을 막는다
-	useEffect(
-		() => () => {
+	const bindCleanup = useCallback((node: HTMLParagraphElement | null) => {
+		if (!node) {
+			return noopCleanup;
+		}
+		return () => {
 			if (rafRef.current !== null) {
 				cancelAnimationFrame(rafRef.current);
 				rafRef.current = null;
 			}
-		},
-		[],
-	);
+		};
+	}, []);
 	useImperativeHandle(
 		ref,
 		() => ({
@@ -41,7 +46,7 @@ export function LiveRegion({ ref }: { ref: Ref<LiveRegionHandle> }) {
 		[],
 	);
 	return (
-		<p aria-live="polite" className="sr-only">
+		<p aria-live="polite" className="sr-only" ref={bindCleanup}>
 			{message}
 		</p>
 	);

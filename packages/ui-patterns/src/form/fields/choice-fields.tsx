@@ -1,9 +1,9 @@
 import type { ChoiceOption, FieldOf } from "@jwc/form-core/definition/fields";
-import { ChoiceSelect } from "@jwc/ui-patterns/components/pickers";
 import { RadioGroup, RadioOption } from "@jwc/ui/components/radio-group";
-import { cn } from "@jwc/ui/lib/utils";
+import { Toggle, ToggleGroup } from "@jwc/ui/components/toggle-group";
 import { Check } from "lucide-react";
 
+import { ChoiceSelect } from "../../components/pickers";
 import type { FieldProps } from "./types";
 
 /**
@@ -17,34 +17,11 @@ function groupProps(inputId: string, invalid: boolean) {
 const CHIP_CLASS =
 	"focus-visible:ring-ring-halo border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none";
 
-const CARD_CLASS =
-	"focus-visible:ring-ring-halo border-input bg-card hover:border-border-strong group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary-subtle flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none";
+const TOGGLE_CHIP_CLASS =
+	"focus-visible:ring-ring-halo border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none";
 
-function ToggleChip({
-	selected,
-	onClick,
-	children,
-}: {
-	selected: boolean;
-	onClick: () => void;
-	children: React.ReactNode;
-}) {
-	return (
-		<button
-			aria-pressed={selected}
-			className={cn(
-				"focus-visible:ring-ring-halo type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none",
-				selected
-					? "border-primary bg-primary text-primary-foreground"
-					: "border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70",
-			)}
-			onClick={onClick}
-			type="button"
-		>
-			{children}
-		</button>
-	);
-}
+const CARD_CLASS =
+	"focus-visible:ring-ring-halo border-input bg-card hover:border-border-strong group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none";
 
 function RadioCard({
 	option,
@@ -55,15 +32,19 @@ function RadioCard({
 }) {
 	return (
 		<RadioOption className={CARD_CLASS} value={option.value}>
-			<span>
-				<span className="block font-semibold">{option.label}</span>
+			<span className="min-w-0 flex-1">
+				<span className="block font-semibold [overflow-wrap:anywhere]">
+					{option.label}
+				</span>
 				{option.description && (
-					<span className="text-muted-foreground block text-sm">
+					<span className="text-muted-foreground block text-sm [overflow-wrap:anywhere]">
 						{option.description}
 					</span>
 				)}
 			</span>
-			{selected && <Check aria-hidden className="text-primary size-5" />}
+			{selected && (
+				<Check aria-hidden className="text-primary size-5 shrink-0" />
+			)}
 		</RadioOption>
 	);
 }
@@ -190,27 +171,25 @@ export function MultiChoiceField({
 	onChange,
 }: FieldProps<FieldOf<"multi_choice">>) {
 	const selected = Array.isArray(value) ? value : [];
-	const toggle = (optionValue: string) => {
-		const next = selected.includes(optionValue)
-			? selected.filter((v) => v !== optionValue)
-			: [...selected, optionValue];
-		onChange(next.length > 0 ? next : undefined);
-	};
 	return (
-		<div
+		<ToggleGroup
 			{...groupProps(inputId, invalid)}
+			aria-invalid={invalid}
 			className="group/choice flex flex-wrap gap-2"
+			multiple
+			onValueChange={(next) => onChange(next.length > 0 ? next : undefined)}
+			value={selected}
 		>
 			{field.options.map((option) => (
-				<ToggleChip
+				<Toggle
+					className={TOGGLE_CHIP_CLASS}
 					key={option.value}
-					onClick={() => toggle(option.value)}
-					selected={selected.includes(option.value)}
+					value={option.value}
 				>
 					{option.label}
-				</ToggleChip>
+				</Toggle>
 			))}
-		</div>
+		</ToggleGroup>
 	);
 }
 
@@ -235,7 +214,7 @@ export function BooleanField({
 		<RadioGroup
 			{...groupProps(inputId, invalid)}
 			aria-invalid={invalid}
-			className="group/choice flex gap-2"
+			className="group/choice flex flex-wrap gap-2"
 			onValueChange={(next) => {
 				if (next !== null) {
 					onChange(next === "true");

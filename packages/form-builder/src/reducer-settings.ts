@@ -60,6 +60,15 @@ const setSms: Handler<"sms/set"> = (state, { phoneFieldId }) => {
 
 export const SETTINGS_HANDLERS: SettingsHandlers = {
 	"meta/update": (state, { patch }) => ({ ...state, ...patch }),
+	"presentation/mode": (state, { mode }) => ({
+		...state,
+		presentation:
+			mode === "form" ? undefined : { ...state.presentation, mode: "chat" },
+	}),
+	"presentation/update": (state, { patch }) =>
+		state.presentation?.mode === "chat"
+			? { ...state, presentation: { ...state.presentation, ...patch } }
+			: state,
 	"identity/set": (state, { fieldId }) => ({ ...state, identity: { fieldId } }),
 	"sms/set": setSms,
 	"notification/set": (state, { kind, template }) => ({

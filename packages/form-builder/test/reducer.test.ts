@@ -214,6 +214,43 @@ describe("coupled settings", () => {
 		expect(next.notifications).toStrictEqual(retreat().notifications);
 		expect(parseFormDefinition(next).ok).toBe(true);
 	});
+
+	it("switches between form and agent chat presentation modes and routes validation errors", () => {
+		const chat = run(
+			retreat(),
+			{ type: "presentation/mode", mode: "chat" },
+			{
+				type: "presentation/update",
+				patch: {
+					assistantName: "수련회 도우미",
+					welcomeMessage: "안녕하세요!",
+				},
+			},
+		);
+		expect(chat.presentation).toStrictEqual({
+			mode: "chat",
+			assistantName: "수련회 도우미",
+			welcomeMessage: "안녕하세요!",
+		});
+		expect(parseFormDefinition(chat).ok).toBe(true);
+
+		const invalid = run(chat, {
+			type: "presentation/update",
+			patch: { assistantName: "가".repeat(41) },
+		});
+		expect(
+			validateDefinition(invalid).bySection.get("presentation")?.[0],
+		).toContain("에이전트 이름");
+
+		const backToForm = run(chat, { type: "presentation/mode", mode: "form" });
+		expect(backToForm.presentation).toBeUndefined();
+		expect(
+			run(backToForm, {
+				type: "presentation/update",
+				patch: { assistantName: "무시" },
+			}),
+		).toBe(backToForm);
+	});
 });
 
 describe("validation index", () => {

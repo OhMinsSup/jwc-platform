@@ -4,13 +4,14 @@ import { Button } from "@jwc/ui/components/button";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
 import { useForm } from "@tanstack/react-form";
-import { useRouter } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { DateTimeText } from "../../../platform/ui/date-time-text";
 import { MAX_EMAIL_LENGTH } from "../domain/admin-input";
 import { createInviteFn } from "../functions";
+import { adminAccessQueryKeys } from "../queries";
 
 interface IssuedInvite {
 	code: string;
@@ -18,24 +19,29 @@ interface IssuedInvite {
 	expiresAt: number;
 }
 
-/** 발급 → 코드 한 번 표시 → 입력 비우기 → 목록 다시 읽기. 실패 메시지는 값으로 받는다 */
+/** 발급 → 코드 한 번 표시 → 입력 비우기 → 목록 쿼리 무효화. 실패 메시지는 값으로 받는다 */
 function useCreateInvite() {
-	const router = useRouter();
+	const queryClient = useQueryClient();
 	const [issued, setIssued] = useState<IssuedInvite | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const mutation = useMutation({
+		mutationFn: (email: string) => createInviteFn({ data: { email } }),
+	});
 	const form = useForm({
 		defaultValues: { email: "" },
 		onSubmit: async ({ value, formApi }) => {
 			setError(null);
 			try {
-				const result = await createInviteFn({ data: { email: value.email } });
+				const result = await mutation.mutateAsync(value.email);
 				if (!result.ok) {
 					setError(result.message);
 					return;
 				}
 				setIssued(result.data);
 				formApi.reset();
-				await router.invalidate();
+				await queryClient.invalidateQueries({
+					queryKey: adminAccessQueryKeys.all,
+				});
 			} catch {
 				setError("초대 코드를 만들지 못했습니다. 잠시 후 다시 시도해주세요.");
 			}

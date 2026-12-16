@@ -15,7 +15,11 @@ import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
 
-import { formatWon } from "../../platform/format";
+const WON_FORMAT = new Intl.NumberFormat("ko-KR");
+
+function formatWon(amount: number): string {
+	return `${WON_FORMAT.format(amount)}원`;
+}
 
 interface ReviewViewProps {
 	answers: Answers;
@@ -35,10 +39,10 @@ interface ReviewSectionProps {
 function ReviewSection({ page, fields, answers, onEdit }: ReviewSectionProps) {
 	return (
 		<section className="bg-card overflow-hidden rounded-xl border">
-			<header className="border-rule flex items-center justify-between border-b px-5 py-3">
-				<h3 className="font-semibold">{page.title}</h3>
+			<header className="border-rule flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
+				<h3 className="min-w-0 truncate font-semibold">{page.title}</h3>
 				<Button
-					className="-mr-2"
+					className="-mr-2 shrink-0"
 					onClick={() => onEdit(page.id)}
 					size="sm"
 					variant="ghost"
@@ -54,11 +58,13 @@ function ReviewSection({ page, fields, answers, onEdit }: ReviewSectionProps) {
 						const value = answers[field.id];
 						return (
 							<div
-								className="flex justify-between gap-4 px-5 py-2.5 text-sm"
+								className="flex flex-col gap-0.5 px-4 py-2.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:px-5"
 								key={field.id}
 							>
-								<dt className="text-muted-foreground">{field.label}</dt>
-								<dd className="text-right font-medium whitespace-pre-line">
+								<dt className="text-muted-foreground shrink-0 sm:max-w-[45%]">
+									{field.label}
+								</dt>
+								<dd className="min-w-0 font-medium [overflow-wrap:anywhere] whitespace-pre-line sm:text-right">
 									{value === undefined ? "-" : formatFieldValue(field, value)}
 								</dd>
 							</div>
@@ -81,7 +87,7 @@ function AmountSummary({
 		return null;
 	}
 	return (
-		<p className="bg-raised flex items-baseline justify-between rounded-xl px-5 py-4 text-sm">
+		<p className="bg-raised flex flex-wrap items-baseline justify-between gap-2 rounded-xl px-4 py-4 text-sm sm:px-5">
 			납부 금액{" "}
 			<strong className="text-lg font-bold tabular-nums">
 				{exemption === null ? formatWon(amount) : `면제 (${exemption})`}

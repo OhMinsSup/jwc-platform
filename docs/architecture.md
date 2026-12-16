@@ -80,23 +80,23 @@ sequenceDiagram
 
 ## 패키지 지도
 
-| 자리                        | 이름                     | 하는 일                                                                 | 규칙                                           |
-| --------------------------- | ------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
-| `apps/web`                  | `web`                    | 공개 신청·관리자 콘솔(TanStack Start), 서버 함수, 큐·크론, Void 진입점  | [server](rules/server.md), [web](rules/web.md) |
-| `packages/common`           | `@jwc/common`            | 인코딩, Web Crypto(HKDF·AES-GCM·HMAC), 레코드 키, FormData 유틸         | [workflow](rules/workflow.md)                  |
-| `packages/db`               | `@jwc/db`                | D1 Drizzle 스키마·도메인 쿼리·오류 분류·`node:sqlite` 테스트 어댑터     | [database](rules/database.md)                  |
-| `packages/form-core`        | `@jwc/form-core`         | 폼 정의 스키마, 검증, 조건 분기, 회비·면제, 시트 코덱, 알림 변수(순수)  | [form-domain](rules/form-domain.md)            |
-| `packages/form-builder`     | `@jwc/form-builder`      | 폼 편집기 순수 리듀서, 참조 전파, 오류 목록, 질문 타입별 편집 표        | [form-domain](rules/form-domain.md)            |
-| `packages/google`           | `@jwc/google`            | 서비스 계정 JWT·토큰, Sheets v4 REST 클라이언트, 시트 주소·탭 규칙      | [database](rules/database.md)                  |
-| `packages/submission-store` | `@jwc/submission-store`  | `SubmissionStore` 포트, Google Sheets·메모리 어댑터, 계약 테스트        | [database](rules/database.md)                  |
-| `packages/observability`    | `@jwc/observability`     | 요청 범위(`requestId`), 카탈로그 로거, PostHog 서버 전송, 워커 래퍼     | [server](rules/server.md)                      |
-| `packages/security`         | `@jwc/security`          | 요청 판정, CSP·보안 헤더 정책, 고정 창 속도 제한 엔진, Turnstile 검증   | [security](rules/security.md)                  |
-| `packages/analytics`        | `@jwc/analytics`         | 브라우저 PostHog 동적 로더, 카탈로그 필터, URL 정리, Web Vitals 수집    | [web](rules/web.md)                            |
-| `packages/ui`               | `@jwc/ui`                | `@ui-sdk/react` 어댑터 + Montage v4.4.0 시맨틱 토큰·타이포 스케일       | [web](rules/web.md)                            |
-| `packages/ui-patterns`      | `@jwc/ui-patterns`       | `@jwc/ui` 기반 재사용 패턴(상태 배지, 선택기, 대화상자, 날짜/시각 입력) | [web](rules/web.md)                            |
-| `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트 | [testing](rules/testing.md)                    |
-| `tooling/playwright`        | `@jwc/playwright-config` | 워크스페이스 공용 Playwright 베이스 설정(`ko-KR`, `Asia/Seoul`, CI)     | [testing](rules/testing.md)                    |
-| `tooling/lint-plugins`      | —                        | Oxlint 전용 규칙(`jwc/no-reexport`, `jwc/no-arbitrary-design-tokens`)   | [workflow](rules/workflow.md)                  |
+| 자리                        | 이름                     | 하는 일                                                                                        | 규칙                                           |
+| --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `apps/web`                  | `web`                    | 공개 신청·관리자 콘솔(TanStack Start), 서버 함수, 큐·크론, Void 진입점                         | [server](rules/server.md), [web](rules/web.md) |
+| `packages/common`           | `@jwc/common`            | 인코딩, Web Crypto(HKDF·AES-GCM·HMAC), 레코드 키, FormData 유틸                                | [workflow](rules/workflow.md)                  |
+| `packages/db`               | `@jwc/db`                | D1 Drizzle 스키마·도메인 쿼리·오류 분류·`node:sqlite` 테스트 어댑터                            | [database](rules/database.md)                  |
+| `packages/form-core`        | `@jwc/form-core`         | 폼 정의 스키마, 검증, 조건 분기, 회비·면제, 시트 코덱, 알림 변수(순수)                         | [form-domain](rules/form-domain.md)            |
+| `packages/form-builder`     | `@jwc/form-builder`      | 폼 편집기 순수 리듀서, 참조 전파, 오류 목록, 질문 타입별 편집 표                               | [form-domain](rules/form-domain.md)            |
+| `packages/google`           | `@jwc/google`            | 서비스 계정 JWT·토큰, Sheets v4 REST 클라이언트, 시트 주소·탭 규칙                             | [database](rules/database.md)                  |
+| `packages/submission-store` | `@jwc/submission-store`  | `SubmissionStore` 포트, Google Sheets·메모리 어댑터, 계약 테스트                               | [database](rules/database.md)                  |
+| `packages/observability`    | `@jwc/observability`     | 요청 범위(`requestId`), 카탈로그 로거, PostHog 서버 전송, 워커 래퍼                            | [server](rules/server.md)                      |
+| `packages/security`         | `@jwc/security`          | 요청 판정, CSP·보안 헤더 정책, 고정 창 속도 제한 엔진, Turnstile 검증                          | [security](rules/security.md)                  |
+| `packages/analytics`        | `@jwc/analytics`         | 브라우저 PostHog 동적 로더, 카탈로그 필터, URL 정리, Web Vitals 수집                           | [web](rules/web.md)                            |
+| `packages/ui`               | `@jwc/ui`                | `@ui-sdk/react` 어댑터 + Montage v4.4.0 시맨틱 토큰·타이포 스케일                              | [web](rules/web.md)                            |
+| `packages/ui-patterns`      | `@jwc/ui-patterns`       | `@jwc/ui`·`@jwc/form-core` 기반 재사용 UI 패턴(공통 컨트롤·폼 렌더러·OpenBot 에이전트 채팅 UI) | [web](rules/web.md)                            |
+| `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트                        | [testing](rules/testing.md)                    |
+| `tooling/playwright`        | `@jwc/playwright-config` | 워크스페이스 공용 Playwright 베이스 설정(`ko-KR`, `Asia/Seoul`, CI)                            | [testing](rules/testing.md)                    |
+| `tooling/lint-plugins`      | —                        | Oxlint 전용 규칙(`jwc/no-reexport`, `jwc/no-arbitrary-design-tokens`)                          | [workflow](rules/workflow.md)                  |
 
 ## 의존 방향
 
@@ -112,6 +112,7 @@ flowchart LR
   common --> submission-store
   form-core --> submission-store
   google --> submission-store
+  form-core --> ui-patterns
   ui --> ui-patterns
   analytics --> web
   common --> web

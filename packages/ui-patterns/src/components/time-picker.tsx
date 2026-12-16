@@ -21,8 +21,8 @@ const nameWithoutLabel = (id: string | undefined, name: string) =>
 	id === undefined ? name : undefined;
 
 const TRIGGER_SIZES: Record<PickerSize, string> = {
-	default: "min-w-24",
-	lg: "min-w-28",
+	default: "min-w-0",
+	lg: "min-w-0",
 };
 
 export interface TimePickerProps {

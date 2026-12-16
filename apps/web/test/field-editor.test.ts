@@ -14,8 +14,8 @@ import {
 } from "vite-plus/test";
 
 import {
-	EditorActionsProvider,
-	EditorIndexProvider,
+	EditorActionsContext,
+	EditorIndexContext,
 } from "../src/features/form-builder/ui/editor-context";
 import type { EditorActions } from "../src/features/form-builder/ui/editor-context";
 import { FieldEditor } from "../src/features/form-builder/ui/field-editor";
@@ -52,10 +52,10 @@ async function renderEditor(focusOnMount: boolean, label = field.label) {
 				StrictMode,
 				null,
 				createElement(
-					EditorActionsProvider,
+					EditorActionsContext,
 					{ value: actions },
 					createElement(
-						EditorIndexProvider,
+						EditorIndexContext,
 						{ value: index },
 						createElement(FieldEditor, {
 							field: { ...field, label },

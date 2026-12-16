@@ -2,10 +2,10 @@ import type { EditorDispatch } from "@jwc/form-builder/actions";
 import type { EditorIndex } from "@jwc/form-builder/derive";
 import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 
 /**
- * 컨텍스트를 변경 빈도별로 나눈다.
+ * 컨텍스트를 변경 빈도별로 나눈다 (React 19: `<Context value={...}>` 직접 렌더 + `use()`로 읽기).
  * - Actions: 마운트 동안 불변 (dispatch, 최신 상태 읽기, 알림) → 구독해도 리렌더 없음
  * - Index: 질문/페이지 구조가 바뀔 때만
  * - Issues: 검증이 끝날 때만 (useDeferredValue로 입력보다 늦게)
@@ -19,13 +19,9 @@ export interface EditorActions {
 	lockedFieldIds: ReadonlySet<string>;
 }
 
-const ActionsContext = createContext<EditorActions | null>(null);
-const IndexContext = createContext<EditorIndex | null>(null);
-const IssuesContext = createContext<IssueIndex | null>(null);
-
-export const EditorActionsProvider = ActionsContext.Provider;
-export const EditorIndexProvider = IndexContext.Provider;
-export const EditorIssuesProvider = IssuesContext.Provider;
+export const EditorActionsContext = createContext<EditorActions | null>(null);
+export const EditorIndexContext = createContext<EditorIndex | null>(null);
+export const EditorIssuesContext = createContext<IssueIndex | null>(null);
 
 function required<T>(value: T | null, name: string): T {
 	if (value === null) {
@@ -35,13 +31,13 @@ function required<T>(value: T | null, name: string): T {
 }
 
 export function useEditorActions(): EditorActions {
-	return required(useContext(ActionsContext), "useEditorActions");
+	return required(use(EditorActionsContext), "useEditorActions");
 }
 
 export function useEditorIndex(): EditorIndex {
-	return required(useContext(IndexContext), "useEditorIndex");
+	return required(use(EditorIndexContext), "useEditorIndex");
 }
 
 export function useEditorIssues(): IssueIndex {
-	return required(useContext(IssuesContext), "useEditorIssues");
+	return required(use(EditorIssuesContext), "useEditorIssues");
 }

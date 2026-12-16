@@ -110,11 +110,11 @@ describe("시트 저장소 (Sheets as DB)", () => {
 			sheets,
 			TAB,
 			definition(),
-			record("s1", { stay_type: "day", arrival_at: "2026-06-27T10:00" }),
+			record("s1", { stay_type: "day", arrival_at: "2027-01-16T10:00" }),
 		);
 		const parsed = await readRecord(sheets, TAB, definition(), "s1");
 		expect(parsed?.answers.stay_type).toBe("day");
-		expect(parsed?.answers.arrival_at).toBe("2026-06-27T10:00");
+		expect(parsed?.answers.arrival_at).toBe("2027-01-16T10:00");
 		expect(grid[1]?.at(-1)).toBe("중요");
 	});
 

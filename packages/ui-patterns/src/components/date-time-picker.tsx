@@ -42,29 +42,30 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
 	const { date, time } = splitDateTime(value);
 	return (
-		// 시각 칸은 글자 폭만큼, 날짜 칸이 나머지 (좁은 열에서도 잘리지 않게)
-		<div
-			className={cn("grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]", className)}
-		>
-			<DatePicker
-				clearable={clearable}
-				describedBy={describedBy}
-				id={id}
-				invalid={invalid}
-				max={splitDateTime(max).date}
-				min={splitDateTime(min).date}
-				onChange={(next) => onChange(joinDateTime(next, time, defaultTime))}
-				size={size}
-				value={date}
-			/>
-			<TimePicker
-				disabled={!date}
-				invalid={invalid}
-				onChange={(next) => onChange(joinDateTime(date, next, defaultTime))}
-				size={size}
-				stepMinutes={stepMinutes}
-				value={date ? (time ?? defaultTime) : time}
-			/>
+		// 컨테이너 폭이 28rem(448px) 이상일 때만 한 줄 배치, 좁으면 날짜 위 + 시/분 아래로 쌓아 잘림 방지
+		<div className={cn("@container w-full min-w-0", className)}>
+			<div className="grid gap-2 @md:grid-cols-[minmax(0,1fr)_auto]">
+				<DatePicker
+					clearable={clearable}
+					describedBy={describedBy}
+					id={id}
+					invalid={invalid}
+					max={splitDateTime(max).date}
+					min={splitDateTime(min).date}
+					onChange={(next) => onChange(joinDateTime(next, time, defaultTime))}
+					size={size}
+					value={date}
+				/>
+				<TimePicker
+					className="w-full @md:w-56"
+					disabled={!date}
+					invalid={invalid}
+					onChange={(next) => onChange(joinDateTime(date, next, defaultTime))}
+					size={size}
+					stepMinutes={stepMinutes}
+					value={date ? (time ?? defaultTime) : time}
+				/>
+			</div>
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { Button } from "@jwc/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
@@ -41,6 +42,7 @@ function DonePage() {
 				>
 					신청 내역 보기
 				</Button>
+				<VenueDirections className="mt-8 w-full max-w-md" variant="card" />
 			</div>
 		</PublicShell>
 	);

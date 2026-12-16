@@ -1,9 +1,10 @@
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { PageHeader } from "@jwc/ui-patterns/components/page-header";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { FilePlus2 } from "lucide-react";
 
-import { listFormsFn } from "../../../features/forms/functions/admin";
+import { adminFormsQueryOptions } from "../../../features/forms/queries";
 import { CreateFormDialog } from "../../../features/forms/ui/create-form-dialog";
 import { FormList } from "../../../features/forms/ui/form-list";
 import type { FormSummary } from "../../../features/forms/ui/form-list";
@@ -12,7 +13,8 @@ import { formatCount } from "../../../platform/format";
 
 export const Route = createFileRoute("/admin/_console/")({
 	head: () => ({ meta: [{ title: `폼 · ${BRAND_NAME}` }] }),
-	loader: () => listFormsFn(),
+	loader: ({ context }) =>
+		context.queryClient.query({ ...adminFormsQueryOptions(), staleTime: 0 }),
 	component: FormsPage,
 });
 
@@ -27,7 +29,7 @@ function finding(forms: readonly FormSummary[]): string {
 }
 
 function FormsPage() {
-	const forms = Route.useLoaderData();
+	const { data: forms } = useSuspenseQuery(adminFormsQueryOptions());
 	return (
 		<div className="space-y-8">
 			<PageHeader

@@ -9,3 +9,8 @@
 /* @jwc/ui 컴포넌트와 이 앱의 클래스를 Tailwind가 스캔하도록 지정 */
 @source "../../../packages/ui/src";
 @source "./";
+
+/* 고정 상단 헤더 아래로 포커스·앵커 스크롤이 가려지지 않도록 여백 확보 */
+html {
+	scroll-padding-block-start: 7.5rem;
+}

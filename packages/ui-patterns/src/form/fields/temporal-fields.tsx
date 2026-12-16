@@ -1,8 +1,8 @@
 import type { FieldOf } from "@jwc/form-core/definition/fields";
-import { DatePicker } from "@jwc/ui-patterns/components/date-picker";
-import { DateTimePicker } from "@jwc/ui-patterns/components/date-time-picker";
-import { TimePicker } from "@jwc/ui-patterns/components/time-picker";
 
+import { DatePicker } from "../../components/date-picker";
+import { DateTimePicker } from "../../components/date-time-picker";
+import { TimePicker } from "../../components/time-picker";
 import type { FieldProps } from "./types";
 
 /**

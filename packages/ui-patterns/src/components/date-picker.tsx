@@ -130,8 +130,11 @@ export function DatePicker(props: DatePickerProps) {
 				id={props.id}
 				render={renderKoreanTrigger}
 			>
-				<CalendarDays aria-hidden className="text-muted-foreground size-4" />
-				<span className="truncate tabular-nums" id={valueId}>
+				<CalendarDays
+					aria-hidden
+					className="text-muted-foreground size-4 shrink-0"
+				/>
+				<span className="min-w-0 truncate tabular-nums" id={valueId}>
 					{display}
 				</span>
 			</DatePickerTrigger>

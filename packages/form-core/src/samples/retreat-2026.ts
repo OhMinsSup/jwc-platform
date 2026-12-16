@@ -27,16 +27,16 @@ const PARTIAL_ATTENDANCE = {
 } as const;
 
 /**
- * 2026 여름 청년부 수련회 신청서.
+ * 2027 겨울 청년부 수련회 신청서 (2027년 1월 14일(목) ~ 1월 17일(일), 광림수도원).
  * 회비: 3박4일 65,000 / 2박3일 55,000 / 1박2일 45,000 / 무박 35,000. 친구 초대 VIP는 무료(진입 질문 is_vip).
  */
 export const retreat2026Definition: FormDefinitionInput = {
 	schemaVersion: 1,
-	title: "2026 여름 청년부 수련회 - 나 찾으심?",
+	title: "2027 겨울 청년부 수련회",
 	description:
-		"2026년 6월 25일(목) ~ 6월 28일(일) 광림 수도원에서 진행되는 청년부 수련회에 초대합니다.",
+		"2027년 1월 14일(목) ~ 1월 17일(일) 광림수도원에서 진행되는 청년부 수련회에 초대합니다.",
 	timezone: "Asia/Seoul",
-	closesAt: "2026-06-14T23:59",
+	closesAt: "2027-01-10T23:59",
 	identity: { fieldId: "phone" },
 	contact: { phoneFieldId: "phone" },
 	entry: { fieldId: "is_vip" },
@@ -137,8 +137,8 @@ export const retreat2026Definition: FormDefinitionInput = {
 			label: "참석(픽업) 희망 일시",
 			columnHeader: "참석일시",
 			required: true,
-			min: "2026-06-25T06:00",
-			max: "2026-06-28T22:00",
+			min: "2027-01-14T06:00",
+			max: "2027-01-17T22:00",
 			stepMinutes: 30,
 			showIf: PARTIAL_ATTENDANCE,
 		},

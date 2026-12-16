@@ -35,14 +35,17 @@
 		"@jwc/ui": "workspace:*",
 		"@jwc/ui-patterns": "workspace:*",
 		"@tanstack/react-form": "^1.33.6",
+		"@tanstack/react-query": "^5.108.7",
 		"@tanstack/react-router": "^1.171.0",
+		"@tanstack/react-router-ssr-query": "^1.167.3",
 		"@tanstack/react-start": "^1.170.1",
+		"@tanstack/react-store": "^0.11.4",
 		"better-auth": "^1.7.30",
 		"lucide-react": "catalog:",
 		"react": "catalog:react19",
 		"react-dom": "catalog:react19",
-		"zod": "catalog:",
-		"zustand": "^5.1.0"
+		"unstorage": "2.0.0-beta.0",
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@jwc/playwright-config": "workspace:*",

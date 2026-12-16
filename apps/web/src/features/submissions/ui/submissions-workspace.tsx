@@ -3,7 +3,7 @@ import { CountFilter } from "@jwc/ui-patterns/components/count-filter";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { SearchInput } from "@jwc/ui-patterns/components/search-input";
 import { Inbox } from "lucide-react";
-import { useState } from "react";
+import { useDeferredValue, useState, useTransition } from "react";
 
 import { formatCount } from "../../../platform/format";
 import { summarizePayment } from "../domain/payment";
@@ -145,6 +145,10 @@ function EmptySubmissions() {
 export function SubmissionsWorkspace(props: SubmissionsWorkspaceProps) {
 	const [filter, setFilter] = useState<PaidFilter>("all");
 	const [query, setQuery] = useState("");
+	const deferredQuery = useDeferredValue(query, "");
+	const [, startTransition] = useTransition();
+	const selectFilter = (next: PaidFilter) =>
+		startTransition(() => setFilter(next));
 	if (props.table.ids.length === 0) {
 		return <EmptySubmissions />;
 	}
@@ -154,20 +158,20 @@ export function SubmissionsWorkspace(props: SubmissionsWorkspaceProps) {
 		summary,
 		props.payment?.hasExemption ?? false,
 	);
-	const visible = filterSubmissionRows(props.table, filter, query);
+	const visible = filterSubmissionRows(props.table, filter, deferredQuery);
 	return (
 		<div className="space-y-6">
 			{props.payment && (
 				<PaymentTrack
 					account={props.payment.account}
 					groupLabel={props.payment.groupLabel}
-					onShowUnpaid={() => setFilter("unpaid")}
+					onShowUnpaid={() => selectFilter("unpaid")}
 					summary={summary}
 				/>
 			)}
 			<CountFilter
 				label="납입 상태로 거르기"
-				onChange={setFilter}
+				onChange={selectFilter}
 				options={options}
 				value={filter}
 			/>

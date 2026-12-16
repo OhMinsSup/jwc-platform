@@ -9,7 +9,7 @@ import {
 	signInReadyAdmin,
 } from "./auth-fixture";
 import { executeE2ESql } from "./database";
-import { E2E_FORM, E2E_VIP_FORM } from "./fixture";
+import { E2E_CHAT_FORM, E2E_FORM, E2E_VIP_FORM } from "./fixture";
 
 /** "새 폼" 성공 경로가 만드는 폼. 다른 데이터와 섞이지 않게 E2E 전용 주소를 쓰고 끝나면 지운다 */
 const CREATED_FORM_SLUG = "e2e-created-form";
@@ -246,7 +246,7 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		page,
 		baseURL,
 	}) => {
-		const run = String(Date.now()).slice(-8);
+		const run = `5${String(Date.now()).slice(-7)}`;
 		const vip = {
 			name: `면제${run}`,
 			phone: `010-${run.slice(0, 4)}-${run.slice(4)}`,
@@ -288,5 +288,45 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 
 		await search.fill(`없는응답${run}`);
 		await expect(page.getByText("조건에 맞는 응답이 없습니다")).toBeVisible();
+	});
+
+	test("관리자 미리보기와 콘솔은 모바일·태블릿·데스크톱 전환에서 가로 오버플로 없이 표시된다", async ({
+		page,
+		baseURL,
+	}) => {
+		const checkDevice = async (label: string) => {
+			await page.getByRole("radio", { name: label }).click();
+			await expect(page.locator(".ob-chat-shell")).toBeVisible();
+			// 헤더가 미리보기 카드 안쪽 좌우 끝까지 빈틈없이 밀착되는지 확인
+			const headerGap = await page.evaluate(() => {
+				const header = document.querySelector(".ob-header");
+				const frame = header?.closest(".overflow-y-auto");
+				if (!header || !frame) {
+					return 999;
+				}
+				const h = header.getBoundingClientRect();
+				const f = frame.getBoundingClientRect();
+				return Math.max(
+					Math.abs(h.left - (f.left + 1)),
+					Math.abs(h.right - (f.right - 1)),
+				);
+			});
+			expect(headerGap).toBeLessThanOrEqual(4);
+		};
+		const checkViewport = async (width: number, height: number) => {
+			await page.setViewportSize({ width, height });
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth > window.innerWidth,
+			);
+			expect(overflow).toBe(false);
+		};
+		await openConsole(page, baseURL);
+		await open(page, `/admin/forms/${E2E_CHAT_FORM.id}/preview`);
+		await checkDevice("모바일");
+		await checkDevice("태블릿");
+		await checkDevice("데스크톱");
+		await checkViewport(390, 844);
+		await checkViewport(768, 1024);
+		await checkViewport(1280, 800);
 	});
 });

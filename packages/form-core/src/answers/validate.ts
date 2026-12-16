@@ -67,3 +67,12 @@ export function validatePage(
 	const page = definition.pages.find((p) => p.id === pageId);
 	return validateAnswers(definition, raw, new Set(page?.fieldIds));
 }
+
+/** 단일 필드 하나만 검사 (대화형 채팅 모드에서 문항별 전송 전 검증에 사용) */
+export function validateField(
+	definition: FormDefinition,
+	raw: Record<string, unknown>,
+	fieldId: string,
+): AnswerValidation {
+	return validateAnswers(definition, raw, new Set([fieldId]));
+}

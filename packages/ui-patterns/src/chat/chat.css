@@ -1,0 +1,885 @@
+/*
+ * OpenBot 에이전트 채팅 구조 × Montage v4.4.0 시맨틱 토큰.
+ * 모든 색·선·면은 @jwc/ui/globals.css의 시맨틱 변수만 사용해 라이트/다크 자동 전환과 WCAG AA 대비를 유지한다.
+ * 컨테이너 쿼리(@container ob-chat)를 사용해 실제 모바일·태블릿·데스크톱뿐 아니라 관리자 미리보기 폭 전환에서도 동일하게 반응한다.
+ * 전환 모션은 Modern Web Guidance(motion · scoped-component-transitions) 기준을 따른다.
+ */
+
+/* ── 0. 대화 컨테이너 루트 (OpenBot app-frame / conversation-panel 패턴) ── */
+.ob-chat-shell {
+	--ob-header-top: 4rem;
+	--ob-stack-inset: 12px;
+
+	container-type: inline-size;
+	container-name: ob-chat;
+	view-transition-scope: all;
+	display: flex;
+	width: 100%;
+	min-width: 0;
+	min-height: calc(100dvh - 11.5rem);
+	flex-direction: column;
+}
+
+.ob-chat-shell[data-preview="true"] {
+	--ob-header-top: 0px;
+
+	min-height: 32rem;
+}
+
+.ob-chat-shell[data-preview="true"] .ob-header-inner,
+.ob-chat-shell[data-preview="true"] .ob-thread,
+.ob-chat-shell[data-preview="true"] .ob-composer-dock {
+	padding-inline: 16px;
+}
+
+@container ob-chat (min-width: 521px) {
+	.ob-chat-shell[data-preview="true"] .ob-header-inner,
+	.ob-chat-shell[data-preview="true"] .ob-thread,
+	.ob-chat-shell[data-preview="true"] .ob-composer-dock {
+		padding-inline: 20px;
+	}
+}
+
+/* ── 1. 에이전트 캐릭터 아바타 + 원형 진행 링 + 상태 점 ── */
+.ob-avatar {
+	position: relative;
+	display: inline-grid;
+	flex: 0 0 auto;
+	place-items: center;
+	overflow: hidden;
+	border-radius: 26%;
+	background: var(--primary);
+	color: var(--primary-foreground);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, var(--primary-foreground) 24%, transparent),
+		0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.ob-avatar-ring .ob-avatar {
+	border-radius: 999px;
+}
+
+.ob-avatar[data-mood="done"] {
+	background: var(--success);
+}
+
+.ob-avatar-eye {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.ob-avatar-status {
+	position: absolute;
+	right: -1px;
+	bottom: -1px;
+	width: 9px;
+	height: 9px;
+	border-radius: 999px;
+	border: 2px solid var(--background);
+	background: var(--primary);
+}
+
+.ob-avatar-status[data-mood="done"] {
+	background: var(--success);
+}
+
+.ob-progress-arc {
+	transition:
+		stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1),
+		stroke 220ms ease;
+}
+
+@keyframes ob-eye-blink {
+	0%,
+	92%,
+	100% {
+		transform: scaleY(1);
+	}
+	96% {
+		transform: scaleY(0.14);
+	}
+}
+
+@keyframes ob-status-pulse {
+	0%,
+	100% {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 42%, transparent);
+	}
+	55% {
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 0%, transparent);
+	}
+}
+
+/* ── 2. Naver Bird 스타일 플로팅 대화 헤더 + 드로어 · 에이전트 허브 ── */
+.ob-header {
+	position: sticky;
+	top: var(--ob-header-top);
+	z-index: 20;
+	width: 100%;
+	padding-top: 6px;
+	padding-bottom: 14px;
+	background: linear-gradient(
+		to bottom,
+		var(--background) 78%,
+		color-mix(in srgb, var(--background) 0%, transparent)
+	);
+}
+
+.ob-agent-pill,
+.ob-header-circle {
+	border: 1px solid var(--border);
+	background: color-mix(in srgb, var(--card) 86%, transparent);
+	backdrop-filter: blur(12px);
+	box-shadow: var(--shadow-elev-xs);
+}
+
+.ob-header-circle-progress {
+	border-color: transparent;
+}
+
+.ob-agent-pill:hover,
+.ob-header-circle:hover {
+	border-color: var(--border-strong);
+	background: var(--card);
+}
+
+.ob-header-circle-progress:hover {
+	border-color: transparent;
+}
+
+.ob-header-subtitle {
+	display: none;
+}
+
+.ob-drawer-item[data-active="true"] {
+	border: 1px solid var(--border);
+	background: var(--card);
+	box-shadow: var(--shadow-elev-xs);
+}
+
+.ob-hub-hero {
+	background: radial-gradient(
+		circle at 50% 24%,
+		color-mix(in srgb, var(--primary) 16%, transparent),
+		transparent 68%
+	);
+}
+
+.ob-hub-avatar-halo {
+	display: grid;
+	width: 76px;
+	height: 76px;
+	place-items: center;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--primary) 12%, var(--muted));
+}
+
+/* ── 2b. 대화 오프닝 (OpenBot AgentChatEmptyState 감성) ── */
+.ob-welcome {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 16px 16px 8px;
+	text-align: center;
+}
+
+/* ── 3. OpenBot 2열 메시지 그리드 (하단 정렬 아바타 + 말풍선) ── */
+.ob-msg-agent {
+	display: grid;
+	min-width: 0;
+	grid-template-columns: 34px minmax(0, 1fr);
+	column-gap: 10px;
+	row-gap: 4px;
+	align-items: end;
+}
+
+.ob-msg-agent-name {
+	grid-column: 2;
+	grid-row: 1;
+	min-width: 0;
+	padding-inline: 12px;
+}
+
+.ob-msg-agent-avatar {
+	grid-column: 1;
+	grid-row: 2;
+	display: grid;
+	place-items: center;
+	align-self: end;
+}
+
+.ob-msg-agent-body {
+	grid-column: 2;
+	grid-row: 2;
+	min-width: 0;
+}
+
+.ob-bubble-agent {
+	position: relative;
+	width: fit-content;
+	max-width: min(86%, 560px);
+	border: 1px solid var(--border);
+	border-radius: 20px;
+	background: var(--card);
+	padding: 10px 15px;
+	color: var(--foreground);
+	overflow-wrap: anywhere;
+	transform-origin: left bottom;
+}
+
+.ob-prompt-header {
+	position: relative;
+}
+
+.ob-typing-dots {
+	display: none;
+	align-items: center;
+	gap: 5px;
+}
+
+.ob-typing-dots[data-live="true"] {
+	display: inline-flex;
+}
+
+.ob-typing-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--muted-foreground);
+	opacity: 0.55;
+}
+
+.ob-bubble-statement {
+	width: fit-content;
+	max-width: min(86%, 560px);
+	border: 1px solid var(--info-line);
+	border-radius: 20px;
+	background: var(--info-soft);
+	padding: 10px 15px;
+	overflow-wrap: anywhere;
+	transform-origin: left bottom;
+}
+
+.ob-msg-user {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+}
+
+.ob-msg-user-shell {
+	display: flex;
+	width: 100%;
+	min-width: 0;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+}
+
+.ob-bubble-user {
+	width: fit-content;
+	max-width: min(80%, 480px);
+	min-width: 0;
+	border-radius: 20px;
+	background: var(--foreground);
+	padding: 9px 15px;
+	color: var(--background);
+	text-align: start;
+	overflow-wrap: anywhere;
+	transform-origin: right bottom;
+	transition: opacity 140ms ease;
+}
+
+.ob-bubble-user:hover {
+	opacity: 0.9;
+	background: var(--foreground);
+	color: var(--background);
+}
+
+.ob-bubble-user[data-skipped="true"] {
+	border: 1px dashed var(--border-strong);
+	background: var(--muted);
+	color: var(--muted-foreground);
+}
+
+.ob-bubble-user[data-skipped="true"]:hover {
+	background: var(--muted);
+	color: var(--muted-foreground);
+}
+
+.ob-msg-action {
+	display: inline-flex;
+	width: 28px;
+	height: 28px;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	color: var(--muted-foreground);
+	opacity: 0;
+	transition:
+		opacity 140ms ease,
+		background-color 140ms ease,
+		color 140ms ease;
+}
+
+.ob-msg-user:hover .ob-msg-action,
+.ob-msg-user:focus-within .ob-msg-action {
+	opacity: 1;
+}
+
+.ob-msg-action:hover,
+.ob-msg-action:focus-visible {
+	background: var(--muted);
+	color: var(--foreground);
+}
+
+@media (hover: none), (pointer: coarse) {
+	.ob-msg-action {
+		opacity: 1;
+	}
+}
+
+/* ── 4. OpenBot QuestionPromptBubble (A/B/C 키캡 + 진행 도트 카드) ── */
+.ob-prompt-card {
+	width: min(540px, 100%);
+	min-width: 0;
+	border: 1px solid var(--border);
+	border-radius: 22px;
+	background: var(--card);
+	padding: 16px 10px 12px;
+	transform-origin: left bottom;
+}
+
+.ob-option-row {
+	display: grid;
+	width: 100%;
+	min-height: 42px;
+	grid-template-columns: 24px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px;
+	border-radius: 12px;
+	padding: 8px 10px;
+	text-align: start;
+	transition:
+		background-color 140ms ease-out,
+		scale 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ob-option-row:hover {
+	background: var(--primary-subtle);
+}
+
+.ob-option-row:where(
+	[data-checked]:not([data-checked="false"]),
+	[data-pressed]:not([data-pressed="false"])
+) {
+	background: var(--info-soft);
+}
+
+.ob-option-row:active {
+	background: var(--muted);
+}
+
+.ob-kbd {
+	display: inline-grid;
+	width: 24px;
+	height: 24px;
+	flex: 0 0 auto;
+	place-items: center;
+	border-radius: 6px;
+	background: var(--info-soft);
+	color: var(--info-ink);
+	font-weight: 600;
+	line-height: 1;
+	transition:
+		background-color 140ms ease-out,
+		color 140ms ease-out;
+}
+
+.ob-option-row:where(
+		[data-checked]:not([data-checked="false"]),
+		[data-pressed]:not([data-pressed="false"])
+	)
+	.ob-kbd {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.ob-dot {
+	height: 6px;
+	width: 6px;
+	flex: 0 0 auto;
+	border-radius: 999px;
+	background: var(--border-strong);
+	transition:
+		width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ob-dot[data-state="done"] {
+	background: var(--info-ink);
+	opacity: 0.55;
+}
+
+.ob-dot[data-state="current"] {
+	width: 18px;
+	background: var(--primary);
+}
+
+/* 최종 확인 요약 본문: 넓은 화면은 아바타 열에 정렬, 좁은 화면은 전폭 */
+.ob-review-body {
+	min-width: 0;
+	padding-inline-start: 44px;
+}
+
+/* ── 5. OpenBot Composer + Stacked Drawer (50px 필 / 확장 카드) ── */
+.ob-composer-dock {
+	position: sticky;
+	bottom: 0;
+	z-index: 20;
+	padding-top: 12px;
+	padding-bottom: max(12px, env(safe-area-inset-bottom));
+	background: linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--background) 0%, transparent),
+		var(--background) 22%
+	);
+}
+
+.ob-composer-stack {
+	position: relative;
+	z-index: 10;
+	margin: 0 var(--ob-stack-inset) -18px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-bottom: 0;
+	border-radius: 16px 16px 0 0;
+	background: var(--raised);
+	padding: 8px 12px 24px;
+}
+
+.ob-composer-stack[data-tone="error"] {
+	border-color: var(--destructive-line);
+	background: var(--destructive-soft);
+	color: var(--destructive-ink);
+}
+
+.ob-composer {
+	position: relative;
+	z-index: 11;
+	display: grid;
+	min-width: 0;
+	gap: 6px;
+	border: 1px solid var(--border-strong);
+	border-radius: 18px;
+	background: var(--card);
+	padding: 10px 12px;
+	transition:
+		border-color 140ms ease,
+		box-shadow 140ms ease;
+}
+
+.ob-composer[data-compact="true"] {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	min-height: 50px;
+	gap: 8px;
+	border-radius: 999px;
+	padding: 6px 8px 6px 10px;
+}
+
+.ob-composer:focus-within {
+	border-color: var(--primary);
+	box-shadow: 0 0 0 3px var(--ring-halo);
+}
+
+.ob-composer-icon-pill {
+	display: inline-grid;
+	width: 30px;
+	height: 30px;
+	flex: 0 0 auto;
+	place-items: center;
+	border-radius: 999px;
+	background: var(--muted);
+	color: var(--muted-foreground);
+}
+
+.ob-composer-hint {
+	display: inline;
+}
+
+.ob-send-btn {
+	display: inline-grid;
+	width: 32px;
+	height: 32px;
+	flex: 0 0 auto;
+	place-items: center;
+	border-radius: 999px;
+	background: var(--foreground);
+	color: var(--background);
+	transition: opacity 140ms ease;
+}
+
+.ob-send-btn:hover:not(:disabled) {
+	opacity: 0.88;
+	background: var(--foreground);
+	color: var(--background);
+}
+
+.ob-send-btn:disabled {
+	opacity: 0.32;
+	cursor: default;
+}
+
+/* 장문 자동 확장 (Modern Web Guidance: field-sizing 점진적 향상) */
+.ob-autogrow {
+	field-sizing: content;
+	width: 100%;
+	height: auto;
+	min-block-size: 2.75rem;
+	max-block-size: 8lh;
+}
+
+/* ── 6. 모션 활성화 (prefers-reduced-motion: no-preference 옵트인) ── */
+@media (prefers-reduced-motion: no-preference) {
+	.ob-avatar {
+		transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.ob-avatar:hover {
+		transform: scale(1.04);
+	}
+
+	.ob-avatar-eye {
+		transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.ob-avatar[data-mood="listening"] .ob-avatar-eye {
+		animation: ob-eye-blink 4.8s ease-in-out infinite;
+	}
+
+	.ob-avatar-status[data-mood="listening"] {
+		animation: ob-status-pulse 2.6s ease-out infinite;
+	}
+
+	.ob-turn-enter {
+		animation: ob-turn-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-bubble-agent,
+	.ob-bubble-statement {
+		animation: ob-bubble-agent-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-bubble-user {
+		animation: ob-bubble-user-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-prompt-card {
+		animation: ob-prompt-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-review-turn {
+		animation: ob-review-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-composer-dock {
+		animation: ob-dock-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-composer-stack {
+		animation: ob-stack-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-option-row:active {
+		scale: 0.99;
+	}
+
+	.ob-option-row:where(
+			[data-checked]:not([data-checked="false"]),
+			[data-pressed]:not([data-pressed="false"])
+		)
+		.ob-kbd {
+		animation: ob-kbd-pop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.ob-send-btn {
+		transition:
+			transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 140ms ease;
+	}
+
+	.ob-send-btn svg {
+		transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.ob-send-btn:hover:not(:disabled) svg {
+		transform: translateY(-1.5px);
+	}
+
+	.ob-send-btn:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+
+	.ob-bubble-agent[data-responding="true"] > .ob-typing-dots,
+	.ob-prompt-card[data-responding="true"] .ob-prompt-header > .ob-typing-dots {
+		position: absolute;
+		inset: 0;
+		display: inline-flex;
+		align-items: center;
+		pointer-events: none;
+		animation: ob-typing-overlay 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	}
+
+	.ob-bubble-agent[data-responding="true"] > .ob-typing-dots {
+		padding-inline: 15px;
+	}
+
+	.ob-prompt-card[data-responding="true"] .ob-prompt-header > .ob-typing-dots {
+		padding-inline: 10px;
+	}
+
+	.ob-typing-dot {
+		animation: ob-typing-bounce 720ms ease-in-out infinite;
+	}
+
+	.ob-typing-dot:nth-child(2) {
+		animation-delay: 140ms;
+	}
+
+	.ob-typing-dot:nth-child(3) {
+		animation-delay: 280ms;
+	}
+
+	.ob-bubble-agent[data-responding="true"] > .ob-bubble-content,
+	.ob-prompt-card[data-responding="true"] .ob-bubble-content {
+		animation: ob-bubble-reveal 660ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.ob-prompt-card[data-responding="true"] .ob-prompt-body {
+		animation: ob-prompt-body-reveal 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+}
+
+@keyframes ob-typing-overlay {
+	0% {
+		opacity: 0;
+		translate: 0 2px;
+	}
+	14%,
+	68% {
+		opacity: 1;
+		translate: 0 0;
+	}
+	100% {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+@keyframes ob-typing-bounce {
+	0%,
+	60%,
+	100% {
+		translate: 0 0;
+		opacity: 0.4;
+		background: var(--muted-foreground);
+	}
+	30% {
+		translate: 0 -4px;
+		opacity: 1;
+		background: var(--primary);
+	}
+}
+
+@keyframes ob-bubble-reveal {
+	0%,
+	62% {
+		opacity: 0;
+		translate: 0 3px;
+	}
+	100% {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes ob-prompt-body-reveal {
+	0%,
+	66% {
+		opacity: 0;
+		translate: 0 4px;
+	}
+	100% {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes ob-turn-in {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+	}
+}
+
+@keyframes ob-bubble-agent-in {
+	from {
+		opacity: 0;
+		translate: -4px 6px;
+		scale: 0.97;
+	}
+}
+
+@keyframes ob-bubble-user-in {
+	from {
+		opacity: 0;
+		translate: 6px 6px;
+		scale: 0.97;
+	}
+}
+
+@keyframes ob-prompt-in {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+		scale: 0.985;
+	}
+}
+
+@keyframes ob-review-in {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+}
+
+@keyframes ob-dock-in {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+}
+
+@keyframes ob-stack-in {
+	from {
+		opacity: 0;
+		translate: 0 8px;
+	}
+}
+
+@keyframes ob-kbd-pop {
+	0% {
+		scale: 0.86;
+	}
+	60% {
+		scale: 1.06;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+/* ── 7. 컨테이너 쿼리 반응형 (OpenBot 520px / 420px / 360px 브레이크포인트 대응) ── */
+@container ob-chat (min-width: 440px) {
+	.ob-header-subtitle {
+		display: inline;
+	}
+}
+
+@container ob-chat (max-width: 520px) {
+	.ob-chat-shell {
+		--ob-stack-inset: 4px;
+	}
+
+	.ob-welcome {
+		padding: 10px 8px 4px;
+	}
+
+	.ob-prompt-card {
+		width: 100%;
+		border-radius: 18px;
+		padding: 14px 8px 10px;
+	}
+
+	.ob-review-body {
+		padding-inline-start: 0;
+	}
+
+	.ob-bubble-agent,
+	.ob-bubble-statement {
+		max-width: 94%;
+		border-radius: 18px;
+		padding: 9px 13px;
+	}
+
+	.ob-bubble-user {
+		max-width: 88%;
+		border-radius: 18px;
+		padding: 8px 13px;
+	}
+}
+
+@container ob-chat (max-width: 420px) {
+	.ob-msg-agent {
+		grid-template-columns: 30px minmax(0, 1fr);
+		column-gap: 8px;
+	}
+
+	.ob-msg-agent-name {
+		padding-inline: 8px;
+	}
+
+	.ob-msg-agent-avatar > .ob-avatar {
+		width: 26px;
+		height: 26px;
+	}
+
+	.ob-msg-agent-avatar > .ob-avatar-ring {
+		width: 30px;
+		height: 30px;
+	}
+
+	.ob-msg-agent-avatar > .ob-avatar-ring .ob-avatar {
+		width: 22px;
+		height: 22px;
+	}
+
+	.ob-option-row {
+		gap: 8px;
+		padding: 8px;
+	}
+
+	.ob-composer-hint {
+		display: none;
+	}
+}
+
+@container ob-chat (max-width: 360px) {
+	.ob-composer[data-compact="true"] {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px;
+		padding: 5px 6px 5px 14px;
+	}
+
+	.ob-composer-icon-pill {
+		display: none;
+	}
+}
+
+@media (hover: none), (pointer: coarse) {
+	.ob-composer-hint {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ob-progress-arc,
+	.ob-dot,
+	.ob-option-row {
+		transition: none;
+	}
+}

@@ -92,6 +92,22 @@ const PaymentSchema = z.object({
  */
 const EntrySchema = z.object({ fieldId: z.string() });
 
+/**
+ * 공개 신청 화면 표시 방식.
+ * - form(기본): 페이지 단위 입력 폼
+ * - chat: 에이전트가 한 문항씩 대화하듯 묻는 채팅 UI
+ */
+export const FormPresentationModeSchema = z.enum(["form", "chat"]);
+export type FormPresentationMode = z.infer<typeof FormPresentationModeSchema>;
+
+const PresentationSchema = z.object({
+	mode: FormPresentationModeSchema.default("form"),
+	/** 에이전트 채팅 모드에서 표시할 진행자 이름 (비우면 서비스 이름 사용) */
+	assistantName: z.string().trim().min(1).max(40).optional(),
+	/** 에이전트 채팅 모드 첫 인사말 (비우면 폼 소개 문구 사용) */
+	welcomeMessage: z.string().trim().min(1).max(500).optional(),
+});
+
 const BaseDefinitionSchema = z.object({
 	schemaVersion: z.literal(DEFINITION_SCHEMA_VERSION),
 	title: z.string().trim().min(1, "폼 제목을 입력해주세요").max(100),
@@ -115,6 +131,8 @@ const BaseDefinitionSchema = z.object({
 	notifications: NotificationsSchema.optional(),
 	/** 완료 화면 안내 문구 */
 	completionMessage: z.string().max(1000).optional(),
+	/** 공개 신청 화면 표시 방식 (생략 시 기본 폼 방식) */
+	presentation: PresentationSchema.optional(),
 });
 
 function definitionSchema(rules: HeaderRules) {
@@ -150,8 +168,16 @@ export type FormDefinitionInput = z.input<typeof FormDefinitionSchema>;
 export type PageDef = z.infer<typeof PageSchema>;
 export type PaymentDef = z.infer<typeof PaymentSchema>;
 export type ExemptionDef = z.infer<typeof ExemptionSchema>;
+export type PresentationDef = z.infer<typeof PresentationSchema>;
 export const NotificationKindSchema = NotificationsSchema.keyof();
 export type NotificationKind = z.infer<typeof NotificationKindSchema>;
+
+/** 공개 신청 화면의 표시 방식. 생략된 기존 정의는 모두 기본 폼("form")으로 동작한다. */
+export function presentationModeOf(
+	definition: Pick<FormDefinition, "presentation">,
+): FormPresentationMode {
+	return definition.presentation?.mode ?? "form";
+}
 
 export type DefinitionParseResult =
 	| { ok: true; definition: FormDefinition }

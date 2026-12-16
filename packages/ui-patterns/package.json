@@ -2,10 +2,12 @@
 	"name": "@jwc/ui-patterns",
 	"version": "0.1.0",
 	"private": true,
-	"description": "@jwc/ui(@ui-sdk/react) 위에 만든 재사용 UI 패턴: 페이지 머리, 빈 상태, 상태 배지, 세그먼트 선택, 복사 버튼, 검색 입력, 가운데 안내, 폼 행/입력/섹션, 선택 컨트롤, 확인 대화상자, 라이브 영역, 안내 상자, 날짜/시각 선택기. 의미 색 토큰(brand/success/warning)은 ./styles.css.",
+	"description": "@jwc/ui(@ui-sdk/react) 위에 만든 재사용 UI 패턴(공통 컨트롤·폼 렌더러·OpenBot 에이전트 채팅 UI). 의미 색·채팅 스타일은 ./styles.css.",
 	"type": "module",
 	"exports": {
+		"./chat/*": "./src/chat/*.tsx",
 		"./components/*": "./src/components/*.tsx",
+		"./form/*": "./src/form/*.tsx",
 		"./styles.css": "./src/styles/patterns.css"
 	},
 	"scripts": {
@@ -13,9 +15,11 @@
 		"test": "vp test run --passWithNoTests"
 	},
 	"dependencies": {
+		"@jwc/form-core": "workspace:*",
 		"@jwc/ui": "workspace:*",
 		"lucide-react": "catalog:",
-		"react": "catalog:react19"
+		"react": "catalog:react19",
+		"react-dom": "catalog:react19"
 	},
 	"devDependencies": {
 		"@testing-library/dom": "^10.4.2",
@@ -25,7 +29,6 @@
 		"@types/react": "catalog:react19",
 		"@types/react-dom": "catalog:react19",
 		"jsdom": "catalog:",
-		"react-dom": "catalog:react19",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"
 	}

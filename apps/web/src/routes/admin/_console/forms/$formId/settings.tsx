@@ -1,13 +1,15 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
-import { getSheetSettingsFn } from "../../../../../features/forms/functions/admin";
+import { sheetSettingsQueryOptions } from "../../../../../features/forms/queries";
 import { SheetSettingsForm } from "../../../../../features/forms/ui/sheet-settings-form";
 
 /** 폼 설정: 응답을 저장할 스프레드시트와 탭 */
 export const Route = createFileRoute("/admin/_console/forms/$formId/settings")({
-	loader: async ({ params }) => {
-		const result = await getSheetSettingsFn({
-			data: { formId: params.formId },
+	loader: async ({ context, params }) => {
+		const result = await context.queryClient.query({
+			...sheetSettingsQueryOptions(params.formId),
+			staleTime: 0,
 		});
 		if (!result.ok) {
 			throw notFound();
@@ -18,5 +20,9 @@ export const Route = createFileRoute("/admin/_console/forms/$formId/settings")({
 });
 
 function SettingsPage() {
-	return <SheetSettingsForm settings={Route.useLoaderData()} />;
+	const { formId } = Route.useParams();
+	const fallback = Route.useLoaderData();
+	const { data: result } = useSuspenseQuery(sheetSettingsQueryOptions(formId));
+	const settings = result.ok ? result.data : fallback;
+	return <SheetSettingsForm settings={settings} />;
 }

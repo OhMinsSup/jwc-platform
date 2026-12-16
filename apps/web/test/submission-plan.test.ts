@@ -12,10 +12,10 @@ import {
 	planSubmissionWrite,
 } from "../src/features/submissions/domain/submission-plan";
 
-/** 2026-05-01 12:00 KST (마감 2026-06-14 23:59 KST 전) */
-const OPEN_AT = Date.UTC(2026, 4, 1, 3, 0, 0);
-/** 2026-06-15 00:30 KST (마감 후) */
-const AFTER_CLOSE = Date.UTC(2026, 5, 14, 15, 30, 0);
+/** 2026-12-01 12:00 KST (마감 2027-01-10 23:59 KST 전) */
+const OPEN_AT = Date.UTC(2026, 11, 1, 3, 0, 0);
+/** 2027-01-11 00:30 KST (마감 후) */
+const AFTER_CLOSE = Date.UTC(2027, 0, 10, 15, 30, 0);
 
 function definition(
 	overrides: Partial<FormDefinitionInput> = {},

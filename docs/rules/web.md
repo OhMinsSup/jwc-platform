@@ -25,7 +25,8 @@ read_when: 화면 라우트, UI 컴포넌트, 디자인 토큰, 폼 입력, 메�
 
 - 프리미티브는 `@ui-sdk/react`이며 **`@jwc/ui`가 유일한 어댑터 seam**입니다. 앱과 패턴 패키지에서 `@ui-sdk/*`를 직접 import하지 않습니다.
 - 디자인 토큰은 Montage v4.4.0 CSS-first(`packages/ui/src/styles/globals.css`·`typography.css`)가 단일 소스이며, 임의 글꼴 크기·자간·HEX 색상 유틸리티는 린트 `jwc/no-arbitrary-design-tokens`가 차단합니다.
-- 안내·오류 상자는 `Callout`, 상태 배지는 `StatusBadge`(의미 `tone`), 날짜·시각 입력은 `DatePicker`/`TimePicker`/`DateTimePicker`, 표시는 `DateTimeText`를 사용합니다.
+- `@jwc/ui-patterns`는 공통 UI 패턴뿐 아니라 제어형 폼 렌더러(`@jwc/ui-patterns/form/*`)와 OpenBot 에이전트 채팅 UI(`@jwc/ui-patterns/chat/*`)를 소유합니다. 앱(`apps/web`)은 TanStack Store·TanStack Query·Turnstile만 어댑터로 연결합니다.
+- 클라이언트 상태는 **TanStack Store(`@tanstack/react-store`)**, 서버 데이터 조회·캐시·뮤테이션은 **TanStack Query(`@tanstack/react-query` + `@tanstack/react-router-ssr-query`)**로 통합합니다 (ADR-0037).
 - `useEffect`는 외부 시스템 동기화와 구독·해제에만 사용하며 남기는 이유를 코드에 적습니다. 파생 값은 렌더에서, 사용자 동작은 이벤트 핸들러에서 처리합니다.
 - 검색·AI 노출은 기본 `noindex`이며 홈과 접수 중인 공개 폼만 `apps/web/src/platform/search.ts` 정책으로 노출합니다.
 
@@ -44,7 +45,9 @@ flowchart LR
 | 시맨틱 토큰·타이포 | `type-*` 스케일과 시맨틱 색 토큰만 사용 (`text-[15px]`·`bg-[#…]` 린트 차단)                      | `packages/ui/src/styles/{globals,typography}.css` |
 | 모바일 오버레이    | `Dialog`·`Select`·`DropdownMenu`·`DatePickerRoot`는 기본 `presentation="auto"`(모바일 바텀 시트) | `packages/ui/src/lib/presentation.ts`             |
 | 아이콘             | `lucide-react`만 사용, UI 텍스트에 이모지 금지                                                   | `packages/ui`, `apps/web`                         |
-| 날짜·시각          | 네이티브 `<input type="date">` 및 문자열 `.slice()` 금지 (`DatePicker`·`DateTimeText` 사용)      | `packages/ui-patterns/src/components/`            |
+| 안내·상태·입력     | `Callout`, `StatusBadge`, `DatePicker`/`TimePicker`/`DateTimePicker`, `DateTimeText` 사용        | `packages/ui-patterns/src/components/`            |
+| 폼·채팅 UI 모듈    | 제어형 `FormStepView`·`ChatView`(OpenBot 구조)·`chat.css`를 `@jwc/ui-patterns`가 소유            | `packages/ui-patterns/src/{form,chat}/`           |
+| 상태·서버 데이터   | 클라이언트 상태는 TanStack Store(`createStore`/`useSelector`), 서버 데이터·변경은 TanStack Query | `apps/web/src/{router.tsx,features/*/queries.ts}` |
 | 관리자 정적 폼     | TanStack Form(`@tanstack/react-form`)으로 필드 상태·오류 처리                                    | `apps/web/src/features/*/ui/`                     |
 | 라이브 카탈로그    | 비노출 경로 `/design-system`에서 토큰·오버레이·패턴 확인                                         | `apps/web/src/routes/design-system.tsx`           |
 

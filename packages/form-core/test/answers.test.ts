@@ -6,6 +6,13 @@ import {
 	validatePage,
 } from "../src/answers/validate";
 import { formLayout } from "../src/definition/layout";
+import {
+	formatPhone,
+	formatPhoneInput,
+	isValidPhone,
+	normalizePhone,
+	validatePhoneDraft,
+} from "../src/field-types/text";
 import { resolveVisibility, visibleFields } from "../src/logic/visibility";
 import { minutesOfDay } from "../src/time";
 import { retreat, validRetreatAnswers } from "./fixtures";
@@ -55,15 +62,15 @@ describe(validateAnswers, () => {
 	});
 
 	it("datetime 범위를 경계값으로 검사한다", () => {
-		expect(withArrival("2026-06-25T06:00").ok).toBe(true);
-		expect(withArrival("2026-06-28T22:00").ok).toBe(true);
-		expect(withArrival("2026-06-25T05:30").ok).toBe(false);
-		expect(withArrival("2026-06-28T22:30").ok).toBe(false);
+		expect(withArrival("2027-01-14T06:00").ok).toBe(true);
+		expect(withArrival("2027-01-17T22:00").ok).toBe(true);
+		expect(withArrival("2027-01-14T05:30").ok).toBe(false);
+		expect(withArrival("2027-01-17T22:30").ok).toBe(false);
 	});
 
 	it("datetime 분 단위와 실존 날짜를 검사한다", () => {
-		expect(withArrival("2026-06-26T14:15").ok).toBe(false);
-		expect(withArrival("2026-02-30T10:00").ok).toBe(false);
+		expect(withArrival("2027-01-15T14:15").ok).toBe(false);
+		expect(withArrival("2027-02-30T10:00").ok).toBe(false);
 	});
 
 	it("휴대전화가 아닌 번호를 거부한다", () => {
@@ -120,5 +127,39 @@ describe(validateAnswers, () => {
 	it("회귀: 숫자가 아닌 시각 문자열은 minutesOfDay가 null을 반환한다", () => {
 		expect(minutesOfDay("ab:cd")).toBeNull();
 		expect(minutesOfDay("09:30")).toBe(570);
+	});
+});
+
+describe("libphonenumber 기반 한국 휴대전화 포맷·검증", () => {
+	it("입력하는 중간에도 010-0000-0000 형태로 실시간 하이픈을 채우고 10자리 010에서 뒤로 튀지 않는다", () => {
+		expect(formatPhoneInput("010")).toBe("010");
+		expect(formatPhoneInput("0101")).toBe("010-1");
+		expect(formatPhoneInput("0101234")).toBe("010-1234");
+		expect(formatPhoneInput("0101234567")).toBe("010-1234-567");
+		expect(formatPhoneInput("01012345678")).toBe("010-1234-5678");
+	});
+
+	it("국제 형식·점 구분·초과 자릿수·백스페이스 꼬리 하이픈을 모두 안전하게 정리한다", () => {
+		expect(formatPhoneInput("+82 10-1234-5678")).toBe("010-1234-5678");
+		expect(formatPhoneInput("010.1234.5678")).toBe("010-1234-5678");
+		expect(formatPhoneInput("0101234567899")).toBe("010-1234-5678");
+		expect(formatPhoneInput("010-")).toBe("010");
+		expect(formatPhone("01012345678")).toBe("010-1234-5678");
+	});
+
+	it("정규화와 엄격한 한국 휴대전화 유효성 검사를 수행한다 (10자리 010·010-0xxx·유선·012 거절)", () => {
+		expect(normalizePhone("+82 10-1234-5678")).toBe("01012345678");
+		expect(isValidPhone("010-1234-5678")).toBe(true);
+		expect(isValidPhone("011-123-4567")).toBe(true);
+		expect(isValidPhone("010-123-4567")).toBe(false);
+		expect(isValidPhone("010-0000-0000")).toBe(false);
+	});
+
+	it("입력 중 잘못된 접두사(유선·010-0xxx·없는 통신사)는 즉시 오류를 반환한다", () => {
+		expect(validatePhoneDraft("010-1234")).toBeNull();
+		expect(validatePhoneDraft("02-1234")).not.toBeNull();
+		expect(validatePhoneDraft("010-0123")).not.toBeNull();
+		expect(validatePhoneDraft("012-3456")).not.toBeNull();
+		expect(validatePhoneDraft("999")).not.toBeNull();
 	});
 });

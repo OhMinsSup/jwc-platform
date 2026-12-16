@@ -1,0 +1,95 @@
+/*
+ * 폼 단계 전환 · 조건부 필드 등장 · 폼↔채팅 모드 전환 애니메이션.
+ * Modern Web Guidance(motion, animate-element-entry-exit, scoped-component-transitions) 기준:
+ * - compositor 전용 속성(opacity, translate, scale)만 사용한다.
+ * - @media (prefers-reduced-motion: no-preference) / (reduce)로 모션 축소 설정을 준수한다.
+ */
+
+.jwc-form-shell {
+	view-transition-scope: all;
+}
+
+.jwc-field-enter {
+	opacity: 1;
+	translate: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.jwc-mode-stage {
+		animation: jwc-mode-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.jwc-form-step[data-direction="forward"] {
+		animation: jwc-step-forward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.jwc-form-step[data-direction="backward"] {
+		animation: jwc-step-backward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	.jwc-field-enter {
+		transition:
+			opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+			translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.jwc-field-error {
+		animation: jwc-error-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+}
+
+/* @starting-style은 최상위(unscoped)로 선언해야 초기 진입 전환이 안정적으로 동작한다 */
+@starting-style {
+	.jwc-field-enter {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+
+@keyframes jwc-mode-in {
+	from {
+		opacity: 0;
+		translate: 0 8px;
+	}
+}
+
+@keyframes jwc-step-forward {
+	from {
+		opacity: 0;
+		translate: 14px 0;
+	}
+}
+
+@keyframes jwc-step-backward {
+	from {
+		opacity: 0;
+		translate: -14px 0;
+	}
+}
+
+@keyframes jwc-error-in {
+	from {
+		opacity: 0;
+		translate: 0 -4px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.jwc-field-enter {
+		translate: none;
+		transition: none;
+	}
+
+	@starting-style {
+		.jwc-field-enter {
+			opacity: 1;
+			translate: none;
+		}
+	}
+
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}

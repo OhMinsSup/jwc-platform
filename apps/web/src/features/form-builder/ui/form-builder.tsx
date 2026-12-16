@@ -4,19 +4,14 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { LiveRegion } from "@jwc/ui-patterns/components/live-region";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@jwc/ui/components/tabs";
-import { useCallback, useRef, useState } from "react";
+import { Tabs, TabsList, TabsTrigger } from "@jwc/ui/components/tabs";
+import { Activity, useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
-	EditorActionsProvider,
-	EditorIndexProvider,
-	EditorIssuesProvider,
+	EditorActionsContext,
+	EditorIndexContext,
+	EditorIssuesContext,
 } from "./editor-context";
 import { fieldDomId } from "./field-card-actions";
 import { pageDomId } from "./page-section";
@@ -107,22 +102,31 @@ function ViewSwitch({ issues }: { issues: IssueIndex }) {
 	);
 }
 
-/** 비활성 화면은 @ui-sdk Tabs가 언마운트한다 → 보이는 화면의 DOM만 유지 (펼침 상태는 cards에 남는다) */
+/**
+ * React 19.2 `<Activity>`: 비활성 탭의 펼침·입력·스크롤 상태를 보존하면서
+ * 숨겨진 트리의 이펙트를 정리하고 업데이트 우선순위를 자동으로 낮춘다.
+ */
 function EditorViews({
 	definition,
 	cards,
+	tab,
 }: {
-	definition: FormDefinition;
 	cards: OpenCards;
+	definition: FormDefinition;
+	tab: Tab;
 }) {
 	return (
 		<>
-			<TabsContent className="mt-6" value="questions">
-				<QuestionsTab cards={cards} definition={definition} />
-			</TabsContent>
-			<TabsContent className="mt-6" value="settings">
-				<SettingsTab definition={definition} />
-			</TabsContent>
+			<Activity mode={tab === "questions" ? "visible" : "hidden"}>
+				<div className="mt-6" role="tabpanel">
+					<QuestionsTab cards={cards} definition={definition} />
+				</div>
+			</Activity>
+			<Activity mode={tab === "settings" ? "visible" : "hidden"}>
+				<div className="mt-6" role="tabpanel">
+					<SettingsTab definition={definition} />
+				</div>
+			</Activity>
 		</>
 	);
 }
@@ -158,13 +162,13 @@ function EditorProviders({
 	children: ReactNode;
 }) {
 	return (
-		<EditorActionsProvider value={session.actions}>
-			<EditorIndexProvider value={session.index}>
-				<EditorIssuesProvider value={session.issues}>
+		<EditorActionsContext value={session.actions}>
+			<EditorIndexContext value={session.index}>
+				<EditorIssuesContext value={session.issues}>
 					{children}
-				</EditorIssuesProvider>
-			</EditorIndexProvider>
-		</EditorActionsProvider>
+				</EditorIssuesContext>
+			</EditorIndexContext>
+		</EditorActionsContext>
 	);
 }
 
@@ -244,7 +248,7 @@ export function FormBuilder({
 					saveState={saveStateOf(commands.busy, session.dirty)}
 					views={<ViewSwitch issues={issues} />}
 				/>
-				<EditorViews cards={cards} definition={session.definition} />
+				<EditorViews cards={cards} definition={session.definition} tab={tab} />
 			</Tabs>
 			<LeaveConfirm blocker={blocker} save={commands.save} />
 		</EditorProviders>

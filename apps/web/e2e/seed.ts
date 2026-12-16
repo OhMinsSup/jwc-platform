@@ -9,6 +9,8 @@ import type { FormDefinitionInput } from "@jwc/form-core/definition/definition";
 import { adminSeedSql } from "./auth-fixture";
 import { assertE2EDatabase } from "./database";
 import {
+	E2E_CHAT_DEFINITION,
+	E2E_CHAT_FORM,
 	E2E_DEFINITION,
 	E2E_FORM,
 	E2E_VIP_DEFINITION,
@@ -20,12 +22,13 @@ const PUBLISHED_BY = "e2e";
 /** SQL 문자열 리터럴 (작은따옴표 두 번) */
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-type SeedForm = typeof E2E_FORM | typeof E2E_VIP_FORM;
+type SeedForm = typeof E2E_FORM | typeof E2E_VIP_FORM | typeof E2E_CHAT_FORM;
 
 /** 시드하는 E2E 폼들: [고정 id·slug, 정의] */
 const SEEDED_FORMS: readonly [SeedForm, FormDefinitionInput][] = [
 	[E2E_FORM, E2E_DEFINITION],
 	[E2E_VIP_FORM, E2E_VIP_DEFINITION],
+	[E2E_CHAT_FORM, E2E_CHAT_DEFINITION],
 ];
 
 /** 폼 하나를 지우고(응답 키·발송 기록 포함) 발행 상태로 다시 넣는 SQL */

@@ -1,8 +1,10 @@
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarX } from "lucide-react";
 
-import { listOpenFormsFn } from "../features/forms/functions/public";
+import type { listOpenFormsFn } from "../features/forms/functions/public";
+import { openFormsQueryOptions } from "../features/forms/queries";
 import { pageMeta } from "../platform/metadata";
 import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";
@@ -15,7 +17,8 @@ const HOME_DESCRIPTION =
 const LIST_HEADING_ID = "open-forms-heading";
 
 export const Route = createFileRoute("/")({
-	loader: () => listOpenFormsFn(),
+	loader: ({ context }) =>
+		context.queryClient.query({ ...openFormsQueryOptions(), staleTime: 0 }),
 	head: ({ matches, loaderData }) => {
 		const origin = siteOriginFrom(matches);
 		const search = indexableHead(origin, HOME_PATH);
@@ -39,7 +42,7 @@ type OpenForm = Awaited<ReturnType<typeof listOpenFormsFn>>[number];
  * 개수는 실제 목록 길이에서만 나온다.
  */
 function HomePage() {
-	const forms = Route.useLoaderData();
+	const { data: forms } = useSuspenseQuery(openFormsQueryOptions());
 	return (
 		<PublicShell width="max-w-3xl">
 			<Intro />

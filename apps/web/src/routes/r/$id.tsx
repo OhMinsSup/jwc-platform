@@ -1,10 +1,12 @@
+import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { paymentStateOf } from "../../features/submissions/domain/submission-view";
 import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
-import { getSubmissionViewFn } from "../../features/submissions/functions";
+import { submissionViewQueryOptions } from "../../features/submissions/queries";
 import { track } from "../../platform/analytics/client";
 import { formatWon } from "../../platform/format";
 import { pageMeta } from "../../platform/metadata";
@@ -12,8 +14,11 @@ import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";
 
 export const Route = createFileRoute("/r/$id")({
-	loader: async ({ params }) => {
-		const result = await getSubmissionViewFn({ data: { id: params.id } });
+	loader: async ({ context, params }) => {
+		const result = await context.queryClient.query({
+			...submissionViewQueryOptions(params.id),
+			staleTime: 0,
+		});
 		if (!result.ok) {
 			throw notFound();
 		}
@@ -54,14 +59,16 @@ function AnswerList({
 	items: readonly { label: string; value: string }[];
 }) {
 	return (
-		<dl className="bg-card border-border divide-rule divide-y rounded-2xl border px-5">
+		<dl className="bg-card border-border divide-rule divide-y rounded-2xl border px-4 sm:px-5">
 			{items.map((item) => (
 				<div
-					className="type-body2 flex justify-between gap-4 py-3.5"
+					className="type-body2 flex flex-col gap-0.5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
 					key={item.label}
 				>
-					<dt className="text-muted-foreground">{item.label}</dt>
-					<dd className="text-right font-medium whitespace-pre-line">
+					<dt className="text-muted-foreground shrink-0 sm:max-w-[45%]">
+						{item.label}
+					</dt>
+					<dd className="min-w-0 font-medium [overflow-wrap:anywhere] whitespace-pre-line sm:text-right">
 						{item.value}
 					</dd>
 				</div>
@@ -71,7 +78,10 @@ function AnswerList({
 }
 
 function SubmissionPage() {
-	const view = Route.useLoaderData();
+	const { id } = Route.useParams();
+	const fallback = Route.useLoaderData();
+	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
+	const view = result.ok ? result.data : fallback;
 	const payment = paymentStateOf(view);
 	// 클라이언트에 화면이 표시된 시점의 분석 전송 (SSR·로더 미리 불러오기는 제외).
 	useEffect(() => {
@@ -79,9 +89,9 @@ function SubmissionPage() {
 	}, []);
 	return (
 		<PublicShell>
-			<div className="mb-6 flex items-start justify-between gap-4">
-				<div>
-					<p className="text-muted-foreground text-sm font-semibold">
+			<div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+				<div className="min-w-0">
+					<p className="text-muted-foreground truncate text-sm font-semibold">
 						{view.formTitle}
 					</p>
 					<h1 className="type-title2 mt-1 font-bold">신청 내역</h1>
@@ -89,7 +99,9 @@ function SubmissionPage() {
 						신청일시 <DateTimeText value={view.submittedAt} />
 					</p>
 				</div>
-				{payment && <StatusBadge {...PAYMENT_BADGE[payment]} />}
+				{payment && (
+					<StatusBadge className="shrink-0" {...PAYMENT_BADGE[payment]} />
+				)}
 			</div>
 
 			<AnswerList items={view.items} />
@@ -102,17 +114,21 @@ function SubmissionPage() {
 
 			{payment === "unpaid" && view.amount !== null && (
 				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
-					<p className="flex items-baseline justify-between">
+					<p className="flex flex-wrap items-baseline justify-between gap-2">
 						<span className="text-muted-foreground">납부 금액</span>
 						<strong className="text-lg font-bold tabular-nums">
 							{formatWon(view.amount)}
 						</strong>
 					</p>
 					{view.account && (
-						<p className="mt-2 font-semibold tabular-nums">{view.account}</p>
+						<p className="mt-2 font-semibold [overflow-wrap:anywhere] tabular-nums">
+							{view.account}
+						</p>
 					)}
 				</section>
 			)}
+
+			<VenueDirections className="mt-4" variant="card" />
 		</PublicShell>
 	);
 }

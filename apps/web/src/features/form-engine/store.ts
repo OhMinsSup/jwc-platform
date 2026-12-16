@@ -1,11 +1,17 @@
 import type { Answers, AnswerValue } from "@jwc/form-core/answers/value";
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createStore, useSelector } from "@tanstack/react-store";
+import { useEffect } from "react";
+import { createStorage } from "unstorage";
+import type { Storage } from "unstorage";
+import localStorageDriver from "unstorage/drivers/localstorage";
 
-/**
- * 작성 중인 답변. 폼(slug)별 Answers 하나만 둔다 — 스텝별 슬라이스/파생 상태를 저장하지 않는다.
- * 탭을 닫으면 사라지도록 sessionStorage를 쓴다 (개인정보를 오래 남기지 않기 위함).
- */
+const STORAGE_BASE = "jwc-form-drafts";
+const EMPTY: Answers = {};
+
+interface DraftState {
+	drafts: Record<string, Answers>;
+}
+
 /** 답 하나를 바꾼 새 Answers. undefined면 그 답을 지운다 (기존 키 순서 유지) */
 function withAnswer(
 	answers: Answers | undefined,
@@ -19,42 +25,118 @@ function withAnswer(
 	return { ...answers, [fieldId]: value };
 }
 
-interface DraftStore {
-	clear: (slug: string) => void;
-	drafts: Record<string, Answers>;
-	setAnswer: (
-		slug: string,
-		fieldId: string,
-		value: AnswerValue | undefined,
-	) => void;
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export const useDraftStore = create<DraftStore>()(
-	persist(
-		(set) => ({
-			drafts: {},
-			setAnswer: (slug, fieldId, value) =>
-				set((state) => ({
-					drafts: {
-						...state.drafts,
-						[slug]: withAnswer(state.drafts[slug], fieldId, value),
-					},
-				})),
-			clear: (slug) =>
-				set((state) => {
-					const { [slug]: _removed, ...rest } = state.drafts;
-					return { drafts: rest };
-				}),
-		}),
-		{
-			name: "jwc-form-drafts",
-			storage: createJSONStorage(() => sessionStorage),
-		},
-	),
-);
+let cachedStorage: Storage<Answers> | null = null;
+let storageUnavailable = false;
 
-const EMPTY: Answers = {};
+function getDraftStorage(): Storage<Answers> | null {
+	if (storageUnavailable || typeof window === "undefined") {
+		return null;
+	}
+	if (cachedStorage) {
+		return cachedStorage;
+	}
+	try {
+		cachedStorage = createStorage<Answers>({
+			driver: localStorageDriver({ base: STORAGE_BASE, window }),
+		});
+		return cachedStorage;
+	} catch {
+		// 프라이빗 모드·저장소 제한 환경에서는 메모리 상태만 유지한다
+		storageUnavailable = true;
+		return null;
+	}
+}
+
+const hydratedSlugs = new Set<string>();
+const dirtySlugs = new Set<string>();
+
+/**
+ * 작성 중인 답변 TanStack Store. 폼(slug)별 Answers 하나만 둔다.
+ * SSR과 첫 클라이언트 렌더가 일치하도록 빈 상태로 시작하고,
+ * 마운트 후 unstorage(localStorageDriver)에서 해당 폼 초안을 복원한다.
+ */
+export const draftStore = createStore<DraftState>({ drafts: {} });
+
+async function writeSlug(slug: string, answers: Answers): Promise<void> {
+	const storage = getDraftStorage();
+	if (!storage) {
+		return;
+	}
+	try {
+		await (Object.keys(answers).length === 0
+			? storage.removeItem(slug)
+			: storage.setItem(slug, answers));
+	} catch {
+		// 용량 초과·제한 환경에서는 메모리 상태만 유지한다
+	}
+}
+
+async function removeSlug(slug: string): Promise<void> {
+	const storage = getDraftStorage();
+	if (!storage) {
+		return;
+	}
+	try {
+		await storage.removeItem(slug);
+	} catch {
+		// 저장소 제한 환경에서는 메모리 초기화만 유지한다
+	}
+}
+
+async function hydrateSlug(slug: string): Promise<void> {
+	if (hydratedSlugs.has(slug) || dirtySlugs.has(slug)) {
+		return;
+	}
+	const storage = getDraftStorage();
+	if (!storage) {
+		return;
+	}
+	hydratedSlugs.add(slug);
+	try {
+		const stored: unknown = await storage.getItem(slug);
+		if (dirtySlugs.has(slug) || !isRecord(stored)) {
+			return;
+		}
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- localStorage 초안은 form-core 검증기를 다시 거친다
+		const answers = stored as Answers;
+		draftStore.setState((state) => ({
+			drafts: { ...state.drafts, [slug]: answers },
+		}));
+	} catch {
+		// 손상된 로컬 데이터는 빈 초안으로 복구한다
+	}
+}
+
+export function setDraftAnswer(
+	slug: string,
+	fieldId: string,
+	value: AnswerValue | undefined,
+): void {
+	dirtySlugs.add(slug);
+	let next: Answers = EMPTY;
+	draftStore.setState((state) => {
+		next = withAnswer(state.drafts[slug], fieldId, value);
+		return { drafts: { ...state.drafts, [slug]: next } };
+	});
+	void writeSlug(slug, next);
+}
+
+export function clearDraft(slug: string): void {
+	dirtySlugs.add(slug);
+	draftStore.setState((state) => {
+		const { [slug]: _removed, ...rest } = state.drafts;
+		return { drafts: rest };
+	});
+	void removeSlug(slug);
+}
 
 export function useDraft(slug: string): Answers {
-	return useDraftStore((state) => state.drafts[slug] ?? EMPTY);
+	useEffect(() => {
+		void hydrateSlug(slug);
+	}, [slug]);
+	return useSelector(draftStore, (state) => state.drafts[slug] ?? EMPTY);
 }

@@ -31,7 +31,7 @@ function OptionInputs({
 	const update = (patch: { label?: string; description?: string }) =>
 		dispatch({ type: "option/update", fieldId, index, patch });
 	return (
-		<div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+		<div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
 			<Input
 				aria-label={`선택지 ${n} 이름`}
 				onChange={(e) => update({ label: e.target.value })}
@@ -75,7 +75,7 @@ const OptionRow = memo(function OptionRowView(props: OptionRowProps) {
 		announce(`${name}을(를) 삭제했습니다`);
 	};
 	return (
-		<li className="grid grid-cols-[1fr_auto] items-start gap-2">
+		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
 			<OptionInputs {...props} />
 			<div className="flex">
 				<IconButton
@@ -185,7 +185,7 @@ function OptionsHeader({
 }) {
 	const detailsId = useId();
 	return (
-		<div className="flex items-center justify-between gap-2">
+		<div className="flex flex-wrap items-center justify-between gap-2">
 			<span aria-hidden className="text-sm font-medium">
 				선택지 <span className="text-muted-foreground">({count})</span>
 			</span>
