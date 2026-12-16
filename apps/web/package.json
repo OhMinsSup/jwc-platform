@@ -27,6 +27,7 @@
 	"dependencies": {
 		"@jwc/analytics": "workspace:*",
 		"@jwc/common": "workspace:*",
+		"@jwc/form-builder": "workspace:*",
 		"@jwc/form-core": "workspace:*",
 		"@jwc/google": "workspace:*",
 		"@jwc/observability": "workspace:*",

@@ -1,3 +1,5 @@
+import type { FieldChoice } from "@jwc/form-builder/derive";
+import { DEFAULT_TEMPLATES } from "@jwc/form-builder/reducer-settings";
 import type {
 	ExemptionDef,
 	FormDefinition,
@@ -7,8 +9,6 @@ import { FormRow } from "@jwc/ui-patterns/components/form-controls";
 import { Input } from "@jwc/ui/components/input";
 import { useMemo } from "react";
 
-import type { FieldChoice } from "../../model/derive";
-import { DEFAULT_TEMPLATES } from "../../model/reducer-settings";
 import { useEditorActions, useEditorIndex } from "../editor-context";
 import { AnchorSelect, TemplateEditor, ToggleCard } from "./shared";
 

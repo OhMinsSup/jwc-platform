@@ -1,3 +1,7 @@
+import { buildIndex } from "@jwc/form-builder/derive";
+import type { EditorIndex } from "@jwc/form-builder/derive";
+import { validateDefinition } from "@jwc/form-builder/issues";
+import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { useBlocker } from "@tanstack/react-router";
@@ -12,10 +16,6 @@ import {
 import type { RefObject } from "react";
 import { useStore } from "zustand";
 
-import { buildIndex } from "../model/derive";
-import type { EditorIndex } from "../model/derive";
-import { validateDefinition } from "../model/issues";
-import type { IssueIndex } from "../model/issues";
 import type { EditorActions } from "./editor-context";
 import { createEditorStore } from "./editor-store";
 import type { SaveState } from "./toolbar";

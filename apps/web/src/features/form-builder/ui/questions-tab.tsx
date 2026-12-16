@@ -1,3 +1,4 @@
+import { nextFieldId, nextPageId } from "@jwc/form-builder/ids";
 import { DEFINITION_LIMITS } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldType } from "@jwc/form-core/definition/fields";
@@ -7,7 +8,6 @@ import { Button } from "@jwc/ui/components/button";
 import { Plus } from "lucide-react";
 import { useCallback } from "react";
 
-import { nextFieldId, nextPageId } from "../model/ids";
 import {
 	useEditorActions,
 	useEditorIndex,

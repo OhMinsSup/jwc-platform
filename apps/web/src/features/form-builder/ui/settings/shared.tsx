@@ -1,3 +1,5 @@
+import type { FieldChoice } from "@jwc/form-builder/derive";
+import type { SettingsSection } from "@jwc/form-builder/issues";
 import { DEFINITION_LIMITS } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
@@ -12,9 +14,6 @@ import { Button } from "@jwc/ui/components/button";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-
-import type { FieldChoice } from "../../model/derive";
-import type { SettingsSection } from "../../model/issues";
 
 /** "첫 오류로 이동"이 스크롤할 설정 카드의 DOM id */
 export const settingsDomId = (section: SettingsSection) =>

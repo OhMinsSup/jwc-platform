@@ -1,3 +1,4 @@
+import { toEditable } from "@jwc/form-builder/load";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { Callout } from "@jwc/ui-patterns/components/callout";
@@ -5,7 +6,6 @@ import { Button } from "@jwc/ui/components/button";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
-import { toEditable } from "../../../../../features/form-builder/model/load";
 import { FormBuilder } from "../../../../../features/form-builder/ui/form-builder";
 import type { CommandOutcome } from "../../../../../features/form-builder/ui/use-editor-session";
 import {

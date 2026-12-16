@@ -1,3 +1,4 @@
+import { buildIndex } from "@jwc/form-builder/derive";
 // @vitest-environment jsdom
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
@@ -12,7 +13,6 @@ import {
 	vi,
 } from "vite-plus/test";
 
-import { buildIndex } from "../src/features/form-builder/model/derive";
 import {
 	EditorActionsProvider,
 	EditorIndexProvider,

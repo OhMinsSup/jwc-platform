@@ -1,3 +1,4 @@
+import { pageConditionSources } from "@jwc/form-builder/derive";
 import { DEFINITION_LIMITS } from "@jwc/form-core/definition/definition";
 import type { PageDef } from "@jwc/form-core/definition/definition";
 import type { FieldType } from "@jwc/form-core/definition/fields";
@@ -11,7 +12,6 @@ import { Textarea } from "@jwc/ui/components/textarea";
 import { ArrowDown, ArrowUp, Split, Trash2 } from "lucide-react";
 import { useId, useMemo } from "react";
 
-import { pageConditionSources } from "../model/derive";
 import { AddFieldMenu } from "./add-field-menu";
 import { ConditionEditor } from "./condition-editor";
 import {

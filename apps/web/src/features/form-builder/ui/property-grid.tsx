@@ -1,3 +1,6 @@
+import type { FieldPatch } from "@jwc/form-builder/actions";
+import { PROPERTY_SPECS } from "@jwc/form-builder/property-specs";
+import type { PropertySpec } from "@jwc/form-builder/property-specs";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { DatePicker } from "@jwc/ui-patterns/components/date-picker";
 import { DateTimePicker } from "@jwc/ui-patterns/components/date-time-picker";
@@ -10,10 +13,6 @@ import { ChoiceSelect } from "@jwc/ui-patterns/components/pickers";
 import { Input } from "@jwc/ui/components/input";
 import { Switch } from "@jwc/ui/components/switch";
 import type { ComponentType } from "react";
-
-import type { FieldPatch } from "../model/actions";
-import { PROPERTY_SPECS } from "../model/property-specs";
-import type { PropertySpec } from "../model/property-specs";
 
 type Value = string | number | boolean | undefined;
 

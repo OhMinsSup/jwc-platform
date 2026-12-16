@@ -286,6 +286,7 @@ export default defineConfig({
 			"apps/web/vitest.config.ts",
 			"packages/analytics",
 			"packages/common",
+			"packages/form-builder",
 			"packages/form-core",
 			"packages/google",
 			"packages/observability",

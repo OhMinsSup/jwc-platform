@@ -10,13 +10,9 @@ import {
 	toDraft,
 	valueChoicesOf,
 	withOp,
-} from "../src/features/form-builder/model/conditions";
-import { updateOptionRefs } from "../src/features/form-builder/model/option-references";
-import {
-	referencesTo,
-	removeField,
-	renameField,
-} from "../src/features/form-builder/model/references";
+} from "../src/conditions";
+import { updateOptionRefs } from "../src/option-references";
+import { referencesTo, removeField, renameField } from "../src/references";
 
 function retreat(): FormDefinition {
 	const parsed = parseFormDefinition(retreat2026Definition);

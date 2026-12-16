@@ -1,3 +1,5 @@
+import type { FieldPatch } from "@jwc/form-builder/actions";
+import { FIELD_CATALOG } from "@jwc/form-builder/field-catalog";
 import { FIELD_ID_PATTERN } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { fieldSheetColumns } from "@jwc/form-core/field-types/values";
@@ -10,8 +12,6 @@ import { Input } from "@jwc/ui/components/input";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 
-import type { FieldPatch } from "../model/actions";
-import { FIELD_CATALOG } from "../model/field-catalog";
 import { useEditorActions } from "./editor-context";
 
 /** 질문 ID: 템플릿 변수/답변 키. 확정 시점에만 바꾸고, 형식·중복을 먼저 확인한다 */

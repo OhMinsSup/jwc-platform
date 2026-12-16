@@ -1,3 +1,5 @@
+import { buildIndex } from "@jwc/form-builder/derive";
+import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { LiveRegion } from "@jwc/ui-patterns/components/live-region";
@@ -11,8 +13,6 @@ import {
 import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { buildIndex } from "../model/derive";
-import type { IssueIndex } from "../model/issues";
 import {
 	EditorActionsProvider,
 	EditorIndexProvider,

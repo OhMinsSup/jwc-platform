@@ -1,9 +1,9 @@
+import { anchorChoices } from "@jwc/form-builder/derive";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { Section } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
 import { useMemo } from "react";
 
-import { anchorChoices } from "../../model/derive";
 import {
 	useEditorActions,
 	useEditorIndex,

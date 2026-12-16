@@ -1,9 +1,8 @@
+import type { EditorDispatch } from "@jwc/form-builder/actions";
+import type { EditorIndex } from "@jwc/form-builder/derive";
+import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { createContext, useContext } from "react";
-
-import type { EditorDispatch } from "../model/actions";
-import type { EditorIndex } from "../model/derive";
-import type { IssueIndex } from "../model/issues";
 
 /**
  * 컨텍스트를 변경 빈도별로 나눈다.

@@ -6,12 +6,12 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { EditorAction } from "../src/features/form-builder/model/actions";
-import { moveTarget } from "../src/features/form-builder/model/derive";
-import { nextFieldId } from "../src/features/form-builder/model/ids";
-import { validateDefinition } from "../src/features/form-builder/model/issues";
-import { toEditable } from "../src/features/form-builder/model/load";
-import { editorReducer } from "../src/features/form-builder/model/reducer";
+import type { EditorAction } from "../src/actions";
+import { moveTarget } from "../src/derive";
+import { nextFieldId } from "../src/ids";
+import { validateDefinition } from "../src/issues";
+import { toEditable } from "../src/load";
+import { editorReducer } from "../src/reducer";
 
 function retreat(): FormDefinition {
 	const parsed = parseFormDefinition(retreat2026Definition);

@@ -1,3 +1,10 @@
+import type { FieldPatch } from "@jwc/form-builder/actions";
+import { fieldConditionSources } from "@jwc/form-builder/derive";
+import {
+	FIELD_CATALOG,
+	FIELD_GROUPS,
+	FIELD_TYPE_ORDER,
+} from "@jwc/form-builder/field-catalog";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { FormRow } from "@jwc/ui-patterns/components/form-controls";
 import {
@@ -8,13 +15,6 @@ import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { useCallback, useMemo } from "react";
 
-import type { FieldPatch } from "../model/actions";
-import { fieldConditionSources } from "../model/derive";
-import {
-	FIELD_CATALOG,
-	FIELD_GROUPS,
-	FIELD_TYPE_ORDER,
-} from "../model/field-catalog";
 import { AdvancedSettings } from "./advanced-settings";
 import { ConditionEditor } from "./condition-editor";
 import { useEditorActions, useEditorIndex } from "./editor-context";

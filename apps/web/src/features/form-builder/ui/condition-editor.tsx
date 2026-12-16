@@ -1,11 +1,4 @@
 import { keysOf } from "@jwc/common/object";
-import type { Condition } from "@jwc/form-core/definition/condition";
-import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { ChoiceSelect, IconButton } from "@jwc/ui-patterns/components/pickers";
-import { Button } from "@jwc/ui/components/button";
-import { Plus, Split, X } from "lucide-react";
-import { useId } from "react";
-
 import {
 	fromDraft,
 	isRuleOp,
@@ -14,12 +7,19 @@ import {
 	ruleFor,
 	toDraft,
 	withOp,
-} from "../model/conditions";
+} from "@jwc/form-builder/conditions";
 import type {
 	ConditionDraft,
 	ConditionRule,
 	RuleJoin,
-} from "../model/conditions";
+} from "@jwc/form-builder/conditions";
+import type { Condition } from "@jwc/form-core/definition/condition";
+import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { ChoiceSelect, IconButton } from "@jwc/ui-patterns/components/pickers";
+import { Button } from "@jwc/ui/components/button";
+import { Plus, Split, X } from "lucide-react";
+import { useId } from "react";
+
 import { RuleValueInput } from "./rule-value-input";
 
 interface ConditionEditorProps {

@@ -1,0 +1,24 @@
+{
+	"name": "@jwc/form-builder",
+	"version": "0.1.0",
+	"private": true,
+	"description": "폼 정의 편집 모델(순수 함수): 편집 동작 → 정의 변환, 질문 id 이름 바꾸기·삭제의 참조 전파, 편집기 오류 목록, 질문 타입별 편집 표. UI와 I/O 없음.",
+	"type": "module",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"test": "vp test run",
+		"typecheck:tsc": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@jwc/common": "workspace:*",
+		"@jwc/form-core": "workspace:*"
+	},
+	"devDependencies": {
+		"@jwc/tsconfig": "workspace:*",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vite-plus": "catalog:"
+	}
+}
