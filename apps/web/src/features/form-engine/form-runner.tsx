@@ -4,12 +4,16 @@ import type {
 	FormDefinition,
 	PageDef,
 } from "@jwc/form-core/definition/definition";
+import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { formLayout, pageIndexOf } from "@jwc/form-core/definition/layout";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 import {
 	nextStep,
 	previousPageId,
-	visibleFieldsOfPage,
+	resolveVisibility,
+	visibleFields,
 } from "@jwc/form-core/logic/visibility";
-import type { PageStep } from "@jwc/form-core/logic/visibility";
+import type { PageStep, Visibility } from "@jwc/form-core/logic/visibility";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -30,11 +34,6 @@ interface FormRunnerProps {
 	preview?: boolean;
 	slug: string;
 	step: PageStep;
-}
-
-/** 단계가 가리키는 페이지. 정의에 없는 페이지면 첫 페이지 */
-function pageOf(definition: FormDefinition, pageId: string) {
-	return definition.pages.find((p) => p.id === pageId) ?? definition.pages[0];
 }
 
 function withoutFieldError(
@@ -72,6 +71,23 @@ export function FormRunner(props: FormRunnerProps) {
 	);
 }
 
+/** 단계가 가리키는 페이지와 그 페이지에서 보이는 질문, 다음 단계. 정의에 없는 페이지면 첫 페이지 */
+function pageViewOf(
+	layout: FormLayout,
+	visibility: Visibility,
+	pageId: string,
+) {
+	const pageIndex = Math.max(pageIndexOf(layout, pageId), 0);
+	const page = layout.pages[pageIndex];
+	return page
+		? {
+				page,
+				fields: visibleFields(layout, visibility, pageIndex),
+				next: nextStep(layout, visibility, page.id),
+			}
+		: null;
+}
+
 /** 현재 단계(입력 페이지 또는 확인) 하나 */
 function RunnerStep({
 	slug,
@@ -87,8 +103,10 @@ function RunnerStep({
 		onStepChange(failedStep);
 	});
 
+	const layout = formLayout(definition);
+	const visibility = resolveVisibility(layout, answers);
+	const previous = previousPageId(layout, visibility, step);
 	const goBack = () => {
-		const previous = previousPageId(definition, answers, step);
 		if (previous) {
 			onStepChange({ kind: "page", pageId: previous });
 		}
@@ -107,24 +125,20 @@ function RunnerStep({
 		);
 	}
 
-	const page = pageOf(definition, step.pageId);
-	if (!page) {
-		return null;
-	}
-
-	return (
+	const view = pageViewOf(layout, visibility, step.pageId);
+	return view ? (
 		<PageForm
 			answers={answers}
 			definition={definition}
 			errors={errors}
-			onBack={previousPageId(definition, answers, step) ? goBack : undefined}
+			onBack={previous ? goBack : undefined}
 			onClearError={clearError}
 			onErrors={setErrors}
 			onStepChange={onStepChange}
-			page={page}
 			slug={slug}
+			{...view}
 		/>
-	);
+	) : null;
 }
 
 interface ReviewStepProps {
@@ -187,6 +201,10 @@ interface PageFormProps {
 	answers: Answers;
 	definition: FormDefinition;
 	errors: Record<string, string>;
+	/** 이 페이지에서 표시되는 질문 */
+	fields: readonly FieldDef[];
+	/** 검증을 통과하면 갈 단계 */
+	next: PageStep;
 	/** 이전 페이지가 없으면 undefined (버튼 숨김) */
 	onBack: (() => void) | undefined;
 	onClearError: (fieldId: string) => void;
@@ -216,6 +234,8 @@ function PageForm({
 	answers,
 	definition,
 	errors,
+	fields,
+	next,
 	onBack,
 	onClearError,
 	onErrors,
@@ -223,13 +243,12 @@ function PageForm({
 	page,
 	slug,
 }: PageFormProps) {
-	const fields = visibleFieldsOfPage(definition, page, answers);
 	const inputs = withoutEntryField(definition, fields);
 	const goNext = () => {
 		const result = validatePage(definition, answers, page.id);
 		onErrors(result.ok ? {} : result.errors);
 		if (result.ok) {
-			onStepChange(nextStep(definition, answers, page.id));
+			onStepChange(next);
 		} else {
 			focusFirstInvalid(fields, result.errors);
 		}

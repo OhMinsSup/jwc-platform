@@ -55,8 +55,8 @@ function scrollToId(id: string): void {
 
 /** 표시 순서상 첫 오류 위치 (질문 → 페이지 → 설정 구역) */
 function firstIssueTarget(definition: FormDefinition, issues: IssueIndex) {
-	const { ordered, unplaced } = buildIndex(definition);
-	const field = [...ordered, ...unplaced].find((f) => issues.byField.has(f.id));
+	const { fields, unplaced } = buildIndex(definition);
+	const field = [...fields, ...unplaced].find((f) => issues.byField.has(f.id));
 	if (field) {
 		return {
 			tab: "questions" as const,

@@ -5,7 +5,8 @@ import {
 	validateAnswers,
 	validatePage,
 } from "../src/answers/validate";
-import { resolveVisibility } from "../src/logic/visibility";
+import { formLayout } from "../src/definition/layout";
+import { resolveVisibility, visibleFields } from "../src/logic/visibility";
 import { minutesOfDay } from "../src/time";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
@@ -104,12 +105,16 @@ describe(validateAnswers, () => {
 	});
 
 	it("숨김이 연쇄된다: 차량 불가 → 상세 숨김", () => {
-		const state = resolveVisibility(definition, {
+		const layout = formLayout(definition);
+		const state = resolveVisibility(layout, {
 			...validRetreatAnswers,
 			can_ride: false,
 			ride_details: "x",
 		});
-		expect(state.fieldIds).not.toContain("ride_details");
+		expect(visibleFields(layout, state).map((field) => field.id)).not.toContain(
+			"ride_details",
+		);
+		expect(state.answers).not.toHaveProperty("ride_details");
 	});
 
 	it("회귀: 숫자가 아닌 시각 문자열은 minutesOfDay가 null을 반환한다", () => {

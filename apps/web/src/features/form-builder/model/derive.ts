@@ -5,40 +5,33 @@ import {
 import type { AnchorRole } from "@jwc/form-core/definition/anchors";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldDef, FieldType } from "@jwc/form-core/definition/fields";
+import { formLayout } from "@jwc/form-core/definition/layout";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 
 import { isConditionSource } from "./conditions";
 
 /**
- * 정의에서 한 번에 계산하는 조회용 인덱스.
+ * 정의에서 한 번에 계산하는 조회용 인덱스: 표시 순서 레이아웃 + id로 찾기.
  * 컴포넌트마다 find/filter를 반복하지 않고, 상태가 바뀔 때 한 번만 만든다 (O(n)).
  */
-export interface EditorIndex {
+export interface EditorIndex extends FormLayout {
 	byId: ReadonlyMap<string, FieldDef>;
-	/** 표시 순서 (페이지 순 → 페이지 안 순서) */
-	ordered: readonly FieldDef[];
-	orderOf: ReadonlyMap<string, number>;
-	pageIndexOf: ReadonlyMap<string, number>;
-	/** 어느 페이지에도 없는 질문 */
-	unplaced: readonly FieldDef[];
 }
 
 export function buildIndex(definition: FormDefinition): EditorIndex {
-	const byId = new Map(definition.fields.map((field) => [field.id, field]));
-	const ordered: FieldDef[] = [];
-	const orderOf = new Map<string, number>();
-	const pageIndexOf = new Map<string, number>();
-	for (const [pageIndex, page] of definition.pages.entries()) {
-		for (const id of page.fieldIds) {
-			const field = byId.get(id);
-			if (field && !orderOf.has(id)) {
-				orderOf.set(id, ordered.length);
-				pageIndexOf.set(id, pageIndex);
-				ordered.push(field);
-			}
-		}
-	}
-	const unplaced = definition.fields.filter((field) => !orderOf.has(field.id));
-	return { byId, ordered, orderOf, pageIndexOf, unplaced };
+	return {
+		...formLayout(definition),
+		byId: new Map(definition.fields.map((field) => [field.id, field])),
+	};
+}
+
+/** 질문이 놓인 페이지 순서. 놓이지 않았으면 undefined */
+function pageIndexOfField(
+	index: EditorIndex,
+	fieldId: string,
+): number | undefined {
+	const slot = index.slotOf.get(fieldId);
+	return slot === undefined ? undefined : index.pageOfSlot[slot];
 }
 
 /** 질문 조건에 쓸 수 있는 후보: 자기보다 앞에 표시되는 답변형 질문 */
@@ -46,8 +39,8 @@ export function fieldConditionSources(
 	index: EditorIndex,
 	fieldId: string,
 ): FieldDef[] {
-	const self = index.orderOf.get(fieldId) ?? index.ordered.length;
-	return index.ordered.slice(0, self).filter(isConditionSource);
+	const self = index.slotOf.get(fieldId) ?? index.fields.length;
+	return index.fields.slice(0, self).filter(isConditionSource);
 }
 
 /** 페이지 조건 후보: 이전 페이지들의 답변형 질문 */
@@ -55,11 +48,8 @@ export function pageConditionSources(
 	index: EditorIndex,
 	pageIndex: number,
 ): FieldDef[] {
-	return index.ordered.filter(
-		(field) =>
-			(index.pageIndexOf.get(field.id) ?? pageIndex) < pageIndex &&
-			isConditionSource(field),
-	);
+	const end = index.pageStart[pageIndex] ?? index.fields.length;
+	return index.fields.slice(0, end).filter(isConditionSource);
 }
 
 export interface MoveTarget {
@@ -113,10 +103,10 @@ export function anchorChoices(
 	role: AnchorRole,
 ): FieldChoice[] {
 	const allowedTypes: readonly FieldType[] = ANCHOR_ALLOWED_TYPES[role];
-	return index.ordered
+	return index.fields
 		.filter((field) => allowedTypes.includes(field.type))
 		.map((field) => {
-			const page = definition.pages[index.pageIndexOf.get(field.id) ?? -1];
+			const page = definition.pages[pageIndexOfField(index, field.id) ?? -1];
 			const disabledReason = anchorIneligibilityReason(
 				field,
 				Boolean(page?.showIf),

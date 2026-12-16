@@ -116,7 +116,7 @@ export function ExemptionCard({ definition }: { definition: FormDefinition }) {
 	const setExemption = useSetExemption();
 	const choices = useMemo(
 		() =>
-			index.ordered
+			index.fields
 				.filter((field) => field.type === "boolean")
 				.map((field) => ({ field })),
 		[index],

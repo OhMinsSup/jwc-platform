@@ -5,9 +5,12 @@ import type {
 } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
-import { resolveVisibility } from "@jwc/form-core/logic/visibility";
-import type { VisibilityState } from "@jwc/form-core/logic/visibility";
+import {
+	resolveVisibility,
+	visibleFields,
+} from "@jwc/form-core/logic/visibility";
 import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
@@ -21,21 +24,15 @@ interface ReviewViewProps {
 }
 
 interface ReviewSectionProps {
-	fields: ReadonlyMap<string, FieldDef>;
+	answers: Answers;
+	/** 이 페이지에서 표시되는 질문 */
+	fields: readonly FieldDef[];
 	onEdit: (pageId: string) => void;
 	page: PageDef;
-	visibility: VisibilityState;
-	visibleFields: ReadonlySet<string>;
 }
 
 /** 페이지 하나의 답변 요약 + 그 페이지로 돌아가는 수정 버튼 */
-function ReviewSection({
-	page,
-	fields,
-	visibility,
-	visibleFields,
-	onEdit,
-}: ReviewSectionProps) {
+function ReviewSection({ page, fields, answers, onEdit }: ReviewSectionProps) {
 	return (
 		<section className="bg-card overflow-hidden rounded-xl border">
 			<header className="border-rule flex items-center justify-between border-b px-5 py-3">
@@ -51,17 +48,10 @@ function ReviewSection({
 				</Button>
 			</header>
 			<dl className="divide-rule divide-y">
-				{page.fieldIds
-					.map((id) => fields.get(id))
-					.filter(
-						(field) =>
-							field && !isDisplayOnly(field) && visibleFields.has(field.id),
-					)
+				{fields
+					.filter((field) => !isDisplayOnly(field))
 					.map((field) => {
-						if (!field) {
-							return null;
-						}
-						const value = visibility.answers[field.id];
+						const value = answers[field.id];
 						return (
 							<div
 								className="flex justify-between gap-4 px-5 py-2.5 text-sm"
@@ -102,25 +92,23 @@ function AmountSummary({
 
 /** 제출 전 확인 화면. 표시값은 시트/문자와 같은 formatFieldValue로 만든다 (표현 일관성). */
 export function ReviewView({ definition, answers, onEdit }: ReviewViewProps) {
-	const visibility = resolveVisibility(definition, answers);
-	const visibleFields = new Set(visibility.fieldIds);
-	const fields = new Map(definition.fields.map((field) => [field.id, field]));
+	const layout = formLayout(definition);
+	const visibility = resolveVisibility(layout, answers);
 	const amount = computeAmount(definition, visibility.answers);
 
 	return (
 		<div className="space-y-4">
-			{definition.pages
-				.filter((page) => visibility.pageIds.includes(page.id))
-				.map((page) => (
+			{layout.pages.map((page, pageIndex) =>
+				visibility.pageVisible[pageIndex] === 1 ? (
 					<ReviewSection
-						fields={fields}
+						answers={visibility.answers}
+						fields={visibleFields(layout, visibility, pageIndex)}
 						key={page.id}
 						onEdit={onEdit}
 						page={page}
-						visibility={visibility}
-						visibleFields={visibleFields}
 					/>
-				))}
+				) : null,
+			)}
 			<AmountSummary
 				amount={amount}
 				exemption={exemptionOf(definition, visibility.answers)}

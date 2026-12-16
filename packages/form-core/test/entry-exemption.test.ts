@@ -3,7 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { validateAnswers } from "../src/answers/validate";
 import { parseFormDefinition } from "../src/definition/definition";
 import type { FormDefinition } from "../src/definition/definition";
-import { nextStep } from "../src/logic/visibility";
+import { formLayout } from "../src/definition/layout";
+import { nextStep, resolveVisibility } from "../src/logic/visibility";
 import {
 	computeAmount,
 	exemptionOf,
@@ -161,7 +162,9 @@ describe("VIP 분기", () => {
 		const { is_vip: _vip, ...rest } = validRetreatAnswers;
 		const result = validateAnswers(definition, rest);
 		expect(result.ok ? {} : result.errors).toHaveProperty("is_vip");
-		expect(nextStep(definition, VIP_ANSWERS, "personal")).toStrictEqual({
+		const layout = formLayout(definition);
+		const visibility = resolveVisibility(layout, VIP_ANSWERS);
+		expect(nextStep(layout, visibility, "personal")).toStrictEqual({
 			kind: "page",
 			pageId: "attendance",
 		});

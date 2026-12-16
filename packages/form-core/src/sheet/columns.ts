@@ -1,6 +1,7 @@
 import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import { isDisplayOnly } from "../definition/fields";
+import { formLayout } from "../definition/layout";
 import {
 	SYSTEM_COLUMN_TABLE,
 	systemColumnOf,
@@ -50,14 +51,7 @@ function systemColumnsAt(
 
 /** 표시되는 질문들 (페이지 순서 → 페이지 안 순서) */
 function displayedFields(definition: FormDefinition): FieldDef[] {
-	const byId = new Map(definition.fields.map((field) => [field.id, field]));
-	return definition.pages
-		.flatMap((page) => page.fieldIds)
-		.map((id) => byId.get(id))
-		.filter(
-			(field): field is FieldDef =>
-				field !== undefined && !isDisplayOnly(field),
-		);
+	return formLayout(definition).fields.filter((field) => !isDisplayOnly(field));
 }
 
 /** 이미 쓰인 헤더를 쓰는 열은 버린다 (먼저 나온 열이 이긴다) */

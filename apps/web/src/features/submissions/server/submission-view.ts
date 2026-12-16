@@ -1,8 +1,12 @@
 import type { Answers } from "@jwc/form-core/answers/value";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
-import { resolveVisibility } from "@jwc/form-core/logic/visibility";
+import {
+	resolveVisibility,
+	visibleFields,
+} from "@jwc/form-core/logic/visibility";
 import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 import { createZoneClock } from "@jwc/form-core/time";
 
@@ -39,15 +43,12 @@ function visibleItems(
 	definition: FormDefinition,
 	answers: Answers,
 ): SubmissionView["items"] {
-	const visible = new Set(resolveVisibility(definition, answers).fieldIds);
+	const layout = formLayout(definition);
+	const visibility = resolveVisibility(layout, answers);
 	const items: SubmissionView["items"] = [];
-	for (const field of definition.fields) {
+	for (const field of visibleFields(layout, visibility)) {
 		const answer = answers[field.id];
-		if (
-			isDisplayOnly(field) ||
-			!visible.has(field.id) ||
-			answer === undefined
-		) {
+		if (isDisplayOnly(field) || answer === undefined) {
 			continue;
 		}
 		const value = formatFieldValue(field, answer);
