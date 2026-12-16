@@ -1,3 +1,4 @@
+import { causeChain, databaseErrorCode } from "@jwc/db/errors";
 import { RateLimitExceededError } from "@jwc/security/rate-limit";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import type { StoreFailure } from "@jwc/submission-store";
@@ -6,7 +7,6 @@ import { z } from "zod";
 import { SmsSendError } from "../solapi";
 import { ERROR_CATALOG } from "./catalog";
 import type { ErrorCode, ErrorSpec } from "./catalog";
-import { causeChain } from "./cause-chain";
 import { DomainError } from "./domain-error";
 
 /**
@@ -58,16 +58,6 @@ const SAFE_ERROR_NAMES = new Set([
 	"SyntaxError",
 	"ZodError",
 ]);
-const SAFE_DATABASE_REASONS = [
-	{ text: "no such column", code: "database_schema_mismatch" },
-	{ text: "no such table", code: "database_schema_mismatch" },
-	{ text: "UNIQUE constraint failed", code: "database_unique_violation" },
-	{
-		text: "FOREIGN KEY constraint failed",
-		code: "database_foreign_key_violation",
-	},
-	{ text: "database is locked", code: "database_busy" },
-] as const;
 
 /** 외부 오류 문장에 SQL 파라미터·개인정보·토큰이 섞일 수 있으므로 원문은 전송하지 않는다. */
 function describe(error: unknown): string {
@@ -84,10 +74,8 @@ function describe(error: unknown): string {
 		return "NonError";
 	}
 	const name = SAFE_ERROR_NAMES.has(error.name) ? error.name : "Error";
-	const reason = SAFE_DATABASE_REASONS.find((candidate) =>
-		error.message.includes(candidate.text),
-	);
-	return reason ? `${name}:${reason.code}` : name;
+	const reason = databaseErrorCode(error);
+	return reason ? `${name}:${reason}` : name;
 }
 
 /** 원인 사슬의 안전한 분류만 남긴다. 원문·SQL·파라미터는 일반 로그와 오류 추적에 보내지 않는다. */

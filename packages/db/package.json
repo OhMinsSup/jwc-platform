@@ -1,0 +1,34 @@
+{
+	"name": "@jwc/db",
+	"version": "0.1.0",
+	"private": true,
+	"description": "D1(SQLite) Drizzle 스키마와 도메인별 쿼리 모듈(forms, submissions, admin-invites, audit, rate-limit), SQLite 오류 판별, node:sqlite 테스트 어댑터.",
+	"type": "module",
+	"exports": {
+		"./admin-invites": "./src/admin-invites.ts",
+		"./audit": "./src/audit.ts",
+		"./client": "./src/client.ts",
+		"./errors": "./src/errors.ts",
+		"./forms": "./src/forms.ts",
+		"./rate-limit": "./src/rate-limit.ts",
+		"./schema/auth": "./src/schema/auth.ts",
+		"./schema/forms": "./src/schema/forms.ts",
+		"./schema/security": "./src/schema/security.ts",
+		"./schema/submissions": "./src/schema/submissions.ts",
+		"./submissions": "./src/submissions.ts",
+		"./testing": "./src/testing.ts"
+	},
+	"scripts": {
+		"test": "vp test run",
+		"typecheck:tsc": "tsc --noEmit"
+	},
+	"dependencies": {
+		"drizzle-orm": "^0.45.4"
+	},
+	"devDependencies": {
+		"@jwc/tsconfig": "workspace:*",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vite-plus": "catalog:"
+	}
+}

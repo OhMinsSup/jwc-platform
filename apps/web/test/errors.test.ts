@@ -1,3 +1,4 @@
+import { isUniqueViolation } from "@jwc/db/errors";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
@@ -103,5 +104,33 @@ describe(classifyError, () => {
 		expect(domainError("not_found").status).toBe(404);
 		expect(domainError("form_closed").status).toBe(409);
 		expect(new DomainError("x", { code: "rate_limited" }).status).toBe(429);
+	});
+
+	it("순환하는 cause에서도 안전하게 끝난다 (오류 자신 + 원인 3개까지)", () => {
+		const a = new Error("a");
+		const b = new Error("b", { cause: a });
+		Object.assign(a, { cause: b });
+		expect(classifyError(a).internalMessage.split(" ← cause: ")).toHaveLength(
+			4,
+		);
+	});
+});
+
+describe(isUniqueViolation, () => {
+	it("drizzle이 감싼 D1 유니크 위반을 알아본다", () => {
+		const driver = new Error(
+			"D1_ERROR: UNIQUE constraint failed: forms.spreadsheet_id, forms.sheet_name: SQLITE_CONSTRAINT",
+		);
+		expect(
+			isUniqueViolation(new Error("Failed query: update …", { cause: driver })),
+		).toBe(true);
+	});
+
+	it("다른 DB 오류나 문자열은 유니크 위반이 아니다", () => {
+		const driver = new Error("D1_ERROR: no such column: spreadsheet_id");
+		expect(
+			isUniqueViolation(new Error("Failed query: update …", { cause: driver })),
+		).toBe(false);
+		expect(isUniqueViolation("UNIQUE constraint failed")).toBe(false);
 	});
 });

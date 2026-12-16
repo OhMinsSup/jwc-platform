@@ -1,0 +1,166 @@
+import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+
+import type { Database } from "./client";
+import { messageLog, submissionKeys } from "./schema/submissions";
+
+/**
+ * 응답 키와 SMS 발송 기록(D1). 답변/납입 원본은 응답 저장소이며, 여기에는 유니크·멱등·동시성 제어만 둔다.
+ */
+
+type SubmissionKeyRow = typeof submissionKeys.$inferSelect;
+type MessageLogInsert = typeof messageLog.$inferInsert;
+
+interface ClaimedSubmissionKey {
+	createdAt: number;
+	id: string;
+	revision: number;
+	storedAt: number | null;
+}
+
+interface WriteLockGrant {
+	leaseUntil: number;
+	storedAt: number | null;
+}
+
+/** 저장소에 저장된 적 있는 키인지 (없거나 저장 전 실패한 키는 응답이 존재하지 않는다) */
+export function isStoredKey(
+	key: SubmissionKeyRow | undefined,
+): key is SubmissionKeyRow & { storedAt: number } {
+	return key !== undefined && key.storedAt !== null;
+}
+
+async function claimKey(
+	db: Database,
+	input: { formId: string; id: string; identityHash: string; now: number },
+): Promise<ClaimedSubmissionKey> {
+	const [row] = await db
+		.insert(submissionKeys)
+		.values({
+			id: input.id,
+			formId: input.formId,
+			identityHash: input.identityHash,
+			createdAt: input.now,
+		})
+		.onConflictDoUpdate({
+			target: [submissionKeys.formId, submissionKeys.identityHash],
+			set: { revision: sql`${submissionKeys.revision} + 1` },
+		})
+		.returning({
+			id: submissionKeys.id,
+			revision: submissionKeys.revision,
+			createdAt: submissionKeys.createdAt,
+			storedAt: submissionKeys.storedAt,
+		});
+	if (!row) {
+		throw new Error("submission_keys claim이 행을 반환하지 않았습니다");
+	}
+	return row;
+}
+
+async function acquireWriteLock(
+	db: Database,
+	id: string,
+	now: number,
+	ttlMs: number,
+): Promise<WriteLockGrant | null> {
+	const leaseUntil = now + ttlMs;
+	const [row] = await db
+		.update(submissionKeys)
+		.set({ writeLockUntil: leaseUntil })
+		.where(
+			and(
+				eq(submissionKeys.id, id),
+				or(
+					isNull(submissionKeys.writeLockUntil),
+					lt(submissionKeys.writeLockUntil, now),
+				),
+			),
+		)
+		.returning({ storedAt: submissionKeys.storedAt });
+	return row ? { leaseUntil, storedAt: row.storedAt } : null;
+}
+
+async function markStored(
+	db: Database,
+	id: string,
+	now: number,
+	leaseUntil: number,
+): Promise<void> {
+	await db
+		.update(submissionKeys)
+		.set({
+			storedAt: sql`coalesce(${submissionKeys.storedAt}, ${now})`,
+			writeLockUntil: sql`case when ${submissionKeys.writeLockUntil} = ${leaseUntil} then null else ${submissionKeys.writeLockUntil} end`,
+		})
+		.where(eq(submissionKeys.id, id));
+}
+
+async function releaseWriteLock(
+	db: Database,
+	id: string,
+	leaseUntil: number,
+): Promise<void> {
+	await db
+		.update(submissionKeys)
+		.set({ writeLockUntil: null })
+		.where(
+			and(
+				eq(submissionKeys.id, id),
+				eq(submissionKeys.writeLockUntil, leaseUntil),
+			),
+		);
+}
+
+async function claimDelivery(
+	db: Database,
+	row: MessageLogInsert,
+): Promise<boolean> {
+	const rows = await db
+		.insert(messageLog)
+		.values(row)
+		.onConflictDoNothing({ target: messageLog.idempotencyKey })
+		.returning({ id: messageLog.id });
+	return rows.length === 1;
+}
+
+export function createSubmissionsRepository(db: Database) {
+	return {
+		claimKey: (input: {
+			formId: string;
+			id: string;
+			identityHash: string;
+			now: number;
+		}) => claimKey(db, input),
+		findKey: (id: string): Promise<SubmissionKeyRow | undefined> =>
+			db.select().from(submissionKeys).where(eq(submissionKeys.id, id)).get(),
+		listStoredKeys: (formId: string): Promise<SubmissionKeyRow[]> =>
+			db
+				.select()
+				.from(submissionKeys)
+				.where(
+					and(
+						eq(submissionKeys.formId, formId),
+						isNotNull(submissionKeys.storedAt),
+					),
+				),
+		acquireWriteLock: (id: string, now: number, ttlMs: number) =>
+			acquireWriteLock(db, id, now, ttlMs),
+		markStored: (id: string, now: number, leaseUntil: number) =>
+			markStored(db, id, now, leaseUntil),
+		releaseWriteLock: (id: string, leaseUntil: number) =>
+			releaseWriteLock(db, id, leaseUntil),
+		claimDelivery: (row: MessageLogInsert) => claimDelivery(db, row),
+		completeDelivery: async (
+			id: string,
+			providerMessageId: string | null,
+		): Promise<void> => {
+			await db
+				.update(messageLog)
+				.set({ providerMessageId })
+				.where(eq(messageLog.id, id));
+		},
+		releaseDeliveryClaim: async (id: string): Promise<void> => {
+			await db.delete(messageLog).where(eq(messageLog.id, id));
+		},
+	};
+}

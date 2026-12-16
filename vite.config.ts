@@ -100,6 +100,7 @@ const IO_MODULES = [
 	"react",
 	"react-dom",
 	"@tanstack/*",
+	"@jwc/db/*",
 	"@jwc/google/*",
 	// 예외: 스프레드시트 ID·주소·탭 이름 규칙은 I/O 없는 순수 함수다. 앱 domain이 Google 형식을 직접 갖지 않고
 	// 이 모듈을 쓰게 해 Google 지식을 패키지 한 곳에 둔다 (ADR-0025)
@@ -186,6 +187,12 @@ const LAYER_RULES: OxlintOverride[] = [
 
 const OVERRIDES: OxlintOverride[] = [
 	{
+		// Void(void/db, void db generate/migrate, deploy drift 검사)는 apps/web/db/schema.ts를
+		// 고정 경로로 읽는다. 실제 테이블은 @jwc/db에 두고 이 파일만 Void 진입 브릿지로 허용한다 (ADR-0034).
+		files: ["apps/web/db/schema.ts"],
+		rules: { "jwc/no-reexport": "off" },
+	},
+	{
 		// TanStack Router는 `throw redirect()` / `throw notFound()`로 흐름을 제어한다 (Error가 아닌 값을 던지는 것이 API)
 		files: ["apps/web/src/routes/**"],
 		plugins: ["typescript"],
@@ -211,7 +218,7 @@ const OVERRIDES: OxlintOverride[] = [
 	{
 		// E2E는 Vitest가 아니라 Playwright다. vitest 규칙의 자동 수정은 `expect`/`test`를
 		// vitest에서 import하도록 바꿔 테스트를 깨뜨린다 (safe 수정이 의미를 바꾸는 사례).
-		files: ["apps/web/e2e/**"],
+		files: ["apps/web/e2e/**", "packages/performance/e2e/**"],
 		plugins: ["vitest"],
 		rules: {
 			"max-lines-per-function": "off",
@@ -286,10 +293,12 @@ export default defineConfig({
 			"apps/web/vitest.config.ts",
 			"packages/analytics",
 			"packages/common",
+			"packages/db",
 			"packages/form-builder",
 			"packages/form-core",
 			"packages/google",
 			"packages/observability",
+			"packages/performance/vitest.config.ts",
 			"packages/security",
 			"packages/submission-store",
 			"packages/ui",

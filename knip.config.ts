@@ -30,6 +30,10 @@ const config: KnipConfig = {
 			],
 			project: ["**/*.{ts,tsx,css}"],
 		},
+		"packages/performance": {
+			// database.ts가 apps/web 작업 디렉터리에서 apps/web에 설치된 void CLI를 호출한다
+			ignoreBinaries: ["void"],
+		},
 	},
 };
 

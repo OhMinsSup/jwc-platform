@@ -25,6 +25,8 @@ catalog:
   syncpack: ^15.5.0
   zod: ^4.6.7
   lucide-react: ^1.93.0
+  "@playwright/test": ^1.66.0
+  dotenv-cli: 11.1.0
   # 컴포넌트 테스트 환경. vitest의 선택 peer라 루트에도 두어야 모든 패키지가 같은 vitest 사본을 쓴다
   # (한 패키지에만 있으면 vitest가 두 벌로 갈려 루트 테스트 실행이 깨진다)
   jsdom: ^31.3.0

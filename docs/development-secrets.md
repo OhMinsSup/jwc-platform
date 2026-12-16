@@ -19,13 +19,13 @@ pnpm dev
 
 ## 명령별 설정
 
-| 명령                                | 읽는 파일                          | 용도                              |
-| ----------------------------------- | ---------------------------------- | --------------------------------- |
-| `pnpm dev`                          | `config/env/development/.env`      | 로컬 개발                         |
-| `pnpm -C apps/web with-env <명령>`  | `config/env/development/.env`      | 개발 설정을 사용하는 DB·설정 작업 |
-| `pnpm -C apps/web test:e2e`         | `config/env/test/defaults.env`     | 공개 더미 값으로 E2E 검증         |
-| `pnpm -C apps/web test:performance` | `config/env/performance/.dev.vars` | 공개 더미 값으로 성능 검증        |
-| `pnpm env:sync`                     | `config/env/production/.env`       | 운영 Worker Secrets 동기화        |
+| 명령                               | 읽는 파일                          | 용도                              |
+| ---------------------------------- | ---------------------------------- | --------------------------------- |
+| `pnpm dev`                         | `config/env/development/.env`      | 로컬 개발                         |
+| `pnpm -C apps/web with-env <명령>` | `config/env/development/.env`      | 개발 설정을 사용하는 DB·설정 작업 |
+| `pnpm -C apps/web test:e2e`        | `config/env/test/defaults.env`     | 공개 더미 값으로 E2E 검증         |
+| `pnpm test:performance`            | `config/env/performance/.dev.vars` | 공개 더미 값으로 성능 검증        |
+| `pnpm env:sync`                    | `config/env/production/.env`       | 운영 Worker Secrets 동기화        |
 
 주입 스크립트는 `dotenv --no-expand -o -e <파일> --`를 사용한다. `-o`는 파일의 값으로 상속된 환경변수를 덮는다. `--no-expand`는 값 안의 `$`를 그대로 전달한다. 여러 줄 값은 dotenv 파일의 큰따옴표와 `\n` 표현으로 작성할 수 있다.
 
@@ -38,7 +38,7 @@ AI·CI는 실제 `.env`를 제공하지 않는 환경에서 다음 명령을 사
 ```bash
 pnpm verify
 pnpm -C apps/web test:e2e
-pnpm -C apps/web test:performance
+pnpm test:performance
 ```
 
 단위 테스트는 독립된 fixture를 사용한다. E2E와 성능 검사는 각각 전용 더미 파일을 읽으며, 실제 Google Sheets·SMS·PostHog·Turnstile에 연결하지 않는다. SMS 인증은 테스트 데이터로 검증한다.

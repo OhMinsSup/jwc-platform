@@ -1,9 +1,9 @@
-import { account, session, user, verification } from "@schema";
+import { account, session, user, verification } from "@jwc/db/schema/auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { db } from "void/db";
 
+import { authDatabase } from "../../../platform/server/db";
 import {
 	authRuntimeConfig,
 	authSmsSender,
@@ -40,7 +40,7 @@ function createAuth() {
 	});
 	return betterAuth({
 		...options,
-		database: drizzleAdapter(db, {
+		database: drizzleAdapter(authDatabase(), {
 			provider: "sqlite",
 			schema: { user, session, account, verification },
 			transaction: false,

@@ -1,9 +1,9 @@
-import { parseStoredFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import { bindSubmissionStore } from "@jwc/submission-store/bound";
 import type { BoundSubmissionStore } from "@jwc/submission-store/bound";
 
+import { formsRepo } from "../../../platform/server/db";
 import {
 	DomainError,
 	domainError,
@@ -21,12 +21,7 @@ import {
 	sheetNameCandidates,
 } from "../domain/sheet-location";
 import type { ResponseSheet, SheetLocation } from "../domain/sheet-location";
-import {
-	findFormById,
-	findVersion,
-	listFormsBySheetName,
-	updateSheetLocation,
-} from "./forms-repository";
+import { loadPublishedDefinition, requireForm } from "./definitions";
 
 /**
  * 폼의 응답 시트 경계(위치 해석·저장소 바인딩·중복 검사·위치 변경).
@@ -53,10 +48,10 @@ export function responseStore(
 	});
 }
 
-/** 저장소 준비 실패 중 운영자가 조치할 수 있는 것(권한/구조)은 그 문장을 그대로 보여 준다 */
-export async function prepareStore(store: BoundSubmissionStore): Promise<void> {
+/** 관리자 화면의 저장소 호출: 운영자가 조치할 수 있는 권한/구조 오류는 그 문장을 그대로 보여 준다 */
+export async function runAdminStoreOp<T>(run: () => Promise<T>): Promise<T> {
 	try {
-		await store.prepare();
+		return await run();
 	} catch (error) {
 		if (
 			error instanceof SubmissionStoreError &&
@@ -71,12 +66,17 @@ export async function prepareStore(store: BoundSubmissionStore): Promise<void> {
 	}
 }
 
+/** 저장소 준비 실패 중 운영자가 조치할 수 있는 것(권한/구조)은 그 문장을 그대로 보여 준다 */
+export function prepareStore(store: BoundSubmissionStore): Promise<void> {
+	return runAdminStoreOp(() => store.prepare());
+}
+
 /** 다른 폼이 같은 탭(대소문자 무시)을 쓰는지 */
 async function isSheetTaken(
 	sheet: ResponseSheet,
 	formId: string | null,
 ): Promise<boolean> {
-	const sameName = await listFormsBySheetName(sheet.sheetName);
+	const sameName = await formsRepo.listFormsBySheetName(sheet.sheetName);
 	return sameName.some(
 		(other) =>
 			other.id !== formId && isSameSheet(responseSheetOf(other), sheet),
@@ -118,24 +118,20 @@ export async function changeSheetLocation(
 	}
 	const location = normalizeLocation(parsed.location, defaultSpreadsheetId());
 	const sheet = responseSheetOf(location);
-	const form = await findFormById(formId);
-	if (!form) {
-		throw domainError("not_found", "폼을 찾을 수 없습니다");
-	}
+	const form = await requireForm(formId);
 	if (await isSheetTaken(sheet, form.id)) {
 		throw domainError("conflict", SHEET_TAKEN_MESSAGE);
 	}
 	// 발행된 폼은 저장하기 전에 새 위치를 준비해 본다: 권한이 없으면 여기서 알려 주고 설정은 그대로 둔다
 	if (form.publishedVersionId) {
-		const version = await findVersion(form.publishedVersionId);
-		const parsedDefinition = parseStoredFormDefinition(version?.definition);
-		if (!parsedDefinition.ok) {
-			throw domainError("not_found", "발행된 폼 버전을 찾을 수 없습니다");
-		}
-		await prepareStore(responseStore(sheet, parsedDefinition.definition));
+		const definition = await loadPublishedDefinition(
+			form.id,
+			form.publishedVersionId,
+		);
+		await prepareStore(responseStore(sheet, definition));
 	}
 	// 검사와 저장 사이에 다른 관리자가 같은 탭을 저장했으면 DB 유니크 인덱스가 막는다
-	const outcome = await updateSheetLocation(form.id, location, now);
+	const outcome = await formsRepo.updateSheetLocation(form.id, location, now);
 	if (outcome === "taken") {
 		throw domainError("conflict", SHEET_TAKEN_MESSAGE);
 	}

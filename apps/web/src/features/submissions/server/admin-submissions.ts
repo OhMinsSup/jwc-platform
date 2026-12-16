@@ -7,14 +7,17 @@ import { createZoneClock } from "@jwc/form-core/time";
 import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import type { StoredSubmission } from "@jwc/submission-store";
 
+import { submissionsRepo } from "../../../platform/server/db";
 import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
+import {
+	responseStore,
+	runAdminStoreOp,
+} from "../../forms/server/response-sheet";
 import {
 	buildSubmissionTable,
 	previewFields,
 } from "../domain/submission-table";
 import type { SubmissionTableRow } from "../domain/submission-table";
-import { listStoredKeys } from "./submission-keys-repository";
 
 const PREVIEW_COLUMN_LIMIT = 6;
 
@@ -49,8 +52,8 @@ export async function listSubmissionTable(formId: string) {
 	const { definition, sheet } = await publishedFormById(formId);
 	const previews = previewFields(definition, PREVIEW_COLUMN_LIMIT);
 	const [records, keys] = await Promise.all([
-		responseStore(sheet, definition).list(),
-		listStoredKeys(formId),
+		runAdminStoreOp(() => responseStore(sheet, definition).list()),
+		submissionsRepo.listStoredKeys(formId),
 	]);
 	const createdAt = new Map(keys.map((key) => [key.id, key.createdAt]));
 	const fields = new Map(definition.fields.map((field) => [field.id, field]));

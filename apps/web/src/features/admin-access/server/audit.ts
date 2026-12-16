@@ -1,11 +1,27 @@
+import { randomId } from "@jwc/common/encoding";
+import type { AuditListRow } from "@jwc/db/audit";
+import { currentRequestId } from "@jwc/observability/scope";
+
+import { auditRepo } from "../../../platform/server/db";
 import { classifyError } from "../../../platform/server/errors/classify";
-import { log } from "../../../platform/server/log";
-import { listAudit, recordAudit } from "./audit-log-repository";
-import type { AuditEntry, AuditListRow } from "./audit-log-repository";
+import { captureException, log } from "../../../platform/server/log";
+import type { AuditAction } from "../domain/admin-access";
 
 /**
- * 관리자 작업 감사 기록. 서버 함수가 작업 성공 뒤에 부른다 (서비스는 자기 일만 한다).
+ * 관리자 작업 감사 기록(D1). 서버 함수가 작업 성공 뒤에 부른다 (서비스는 자기 일만 한다).
+ * detail에는 id/버전/상태/불리언 같은 원시값만 넣는다 (개인정보 금지).
  */
+
+type AuditDetail = Record<string, string | number | boolean | null>;
+
+interface AuditEntry {
+	action: AuditAction;
+	actorId: string;
+	detail?: AuditDetail;
+	now: number;
+	targetId: string;
+	targetType: "form" | "submission" | "invite" | "user";
+}
 
 const RECENT_AUDIT = 50;
 
@@ -15,7 +31,16 @@ const RECENT_AUDIT = 50;
  */
 async function recordAdminAction(entry: AuditEntry): Promise<void> {
 	try {
-		await recordAudit(entry);
+		await auditRepo.insert({
+			id: randomId(),
+			actorId: entry.actorId,
+			action: entry.action,
+			targetType: entry.targetType,
+			targetId: entry.targetId,
+			detail: entry.detail ?? null,
+			requestId: currentRequestId() ?? null,
+			at: entry.now,
+		});
 	} catch (error) {
 		const failure = classifyError(error);
 		log.error("audit.record_failed", {
@@ -23,15 +48,16 @@ async function recordAdminAction(entry: AuditEntry): Promise<void> {
 			code: failure.code,
 			error: failure.internalMessage,
 		});
+		captureException(failure, "audit.record");
 	}
 }
 
 export function recentAdminActions(): Promise<AuditListRow[]> {
-	return listAudit(RECENT_AUDIT);
+	return auditRepo.listRecent(RECENT_AUDIT);
 }
 
 /** 감사 기록 한 줄의 내용 (작업 결과로부터 만든다). 행위자/시각은 audited가 채운다 */
-export type AuditOf<T> = (result: T) => Omit<AuditEntry, "actorId" | "now">;
+type AuditOf<T> = (result: T) => Omit<AuditEntry, "actorId" | "now">;
 
 /**
  * 작업을 실행하고, 성공하면 그 결과로 감사 기록을 남긴다.

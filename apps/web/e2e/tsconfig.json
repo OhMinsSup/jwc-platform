@@ -9,10 +9,5 @@
 		"allowImportingTsExtensions": true,
 		"types": ["node"]
 	},
-	"include": [
-		"./**/*.ts",
-		"./**/*.mjs",
-		"../playwright.config.ts",
-		"../playwright.performance.config.ts"
-	]
+	"include": ["./**/*.ts", "./**/*.mjs", "../playwright.config.ts"]
 }

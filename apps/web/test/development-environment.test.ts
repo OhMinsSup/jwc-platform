@@ -44,10 +44,9 @@ describe("environment selection", () => {
 		}
 	});
 
-	it.each([
-		{ script: "with-env:test", siteUrl: "http://localhost:5179" },
-		{ script: "with-env:performance", siteUrl: "http://localhost:5181" },
-	])("$script selects its own offline environment", ({ script, siteUrl }) => {
+	it("with-env:test selects its own offline environment", () => {
+		const script = "with-env:test";
+		const siteUrl = "http://localhost:5179";
 		const result = spawnSync(
 			"pnpm",
 			[

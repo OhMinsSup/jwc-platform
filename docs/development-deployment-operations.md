@@ -8,14 +8,14 @@
 
 ## 1. 작업 환경 선택
 
-| 환경       | 실행·검증 명령                      | 설정 공급원                                       | 외부 서비스·데이터                      | 담당                            |
-| ---------- | ----------------------------------- | ------------------------------------------------- | --------------------------------------- | ------------------------------- |
-| 개발       | `pnpm dev`                          | `config/env/development/.env`를 dotenv-cli로 주입 | 별도 개발용 Sheets·Solapi 계정으로 검증 | 실제 키 접근 권한이 있는 개발자 |
-| 자동 검증  | `pnpm verify`, 웹 빌드, E2E         | 더미 설정·테스트 픽스처                           | 가짜 클라이언트, 메모리 응답, 로컬 D1   | 개발자·GitHub Actions           |
-| E2E 테스트 | `pnpm -C apps/web test:e2e`         | `config/env/test/defaults.env`                    | E2E 전용 D1과 메모리 응답               | 개발자·CI                       |
-| 성능 검사  | `pnpm -C apps/web test:performance` | `config/env/performance/.dev.vars`                | 성능 전용 D1과 더미 데이터              | 개발자(로컬 전용)               |
-| 운영       | `pnpm deploy:production`            | `config/env/production/.env` → Worker Secrets     | 운영 D1·Sheets·SMS                      | 배포 권한이 있는 운영자         |
-| 스테이징   | 전용 명령·배포 대상 미구성          | 별도 키·계정·리소스 필요                          | 운영과 분리한 검증 데이터 필요          | 구성 후 담당자 지정             |
+| 환경       | 실행·검증 명령              | 설정 공급원                                       | 외부 서비스·데이터                      | 담당                            |
+| ---------- | --------------------------- | ------------------------------------------------- | --------------------------------------- | ------------------------------- |
+| 개발       | `pnpm dev`                  | `config/env/development/.env`를 dotenv-cli로 주입 | 별도 개발용 Sheets·Solapi 계정으로 검증 | 실제 키 접근 권한이 있는 개발자 |
+| 자동 검증  | `pnpm verify`, 웹 빌드, E2E | 더미 설정·테스트 픽스처                           | 가짜 클라이언트, 메모리 응답, 로컬 D1   | 개발자·GitHub Actions           |
+| E2E 테스트 | `pnpm -C apps/web test:e2e` | `config/env/test/defaults.env`                    | E2E 전용 D1과 메모리 응답               | 개발자·CI                       |
+| 성능 검사  | `pnpm test:performance`     | `config/env/performance/.dev.vars`                | 성능 전용 D1과 더미 데이터              | 개발자(로컬 전용)               |
+| 운영       | `pnpm deploy:production`    | `config/env/production/.env` → Worker Secrets     | 운영 D1·Sheets·SMS                      | 배포 권한이 있는 운영자         |
+| 스테이징   | 전용 명령·배포 대상 미구성  | 별도 키·계정·리소스 필요                          | 운영과 분리한 검증 데이터 필요          | 구성 후 담당자 지정             |
 
 개발에서 `SUBMISSION_STORE=memory`이면 응답은 서버 재시작으로 사라진다. 폼 정의와 인증에 쓰는 로컬 D1은 메모리 응답 저장소와 별개다. `SMS_MODE=log`에서는 실제 SMS 인증이 성공하지 않는다. 관리자 화면 흐름은 가짜 인증 데이터를 사용하는 E2E로 검증한다.
 
@@ -127,7 +127,7 @@ pnpm -C apps/web exec void db execute --remote 'SELECT id, slug, status FROM for
 
 D1 스키마를 바꿀 때는 다음 순서를 따른다.
 
-1. `apps/web/db/schema.ts`를 변경한다.
+1. `packages/db/src/schema/`의 도메인 스키마를 변경한다(새 테이블을 추가하면 `apps/web/db/schema.ts` 진입 브릿지에도 named export를 추가한다).
 2. `pnpm -C apps/web with-env void db generate`로 SQL을 생성한다.
 3. `apps/web/db/migrations/`의 SQL을 읽고 삭제·복사·인덱스·기존 데이터 호환성을 검토한다.
 4. 로컬 `db migrate` 후 검증·빌드·E2E를 수행한다.

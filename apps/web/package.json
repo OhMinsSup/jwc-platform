@@ -17,16 +17,15 @@
 		"test": "vp test run",
 		"test:e2e": "pnpm with-env:test playwright test",
 		"test:e2e:install": "playwright install --with-deps --only-shell chromium",
-		"test:performance": "pnpm with-env:performance playwright test --config playwright.performance.config.ts",
 		"typecheck:tsc": "void prepare && tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p scripts",
 		"with-env": "dotenv --no-expand -o -e ../../config/env/development/.env --",
 		"with-env:test": "dotenv --no-expand -o -e ../../config/env/test/defaults.env --",
-		"with-env:performance": "dotenv --no-expand -o -e ../../config/env/performance/.dev.vars --",
 		"db:seed-admin": "pnpm with-env tsx scripts/seed-dev-admin.ts"
 	},
 	"dependencies": {
 		"@jwc/analytics": "workspace:*",
 		"@jwc/common": "workspace:*",
+		"@jwc/db": "workspace:*",
 		"@jwc/form-builder": "workspace:*",
 		"@jwc/form-core": "workspace:*",
 		"@jwc/google": "workspace:*",
@@ -39,7 +38,6 @@
 		"@tanstack/react-router": "^1.171.0",
 		"@tanstack/react-start": "^1.170.1",
 		"better-auth": "^1.7.30",
-		"drizzle-orm": "^0.45.4",
 		"lucide-react": "catalog:",
 		"react": "catalog:react19",
 		"react-dom": "catalog:react19",
@@ -47,18 +45,18 @@
 		"zustand": "^5.1.0"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.66.0",
+		"@jwc/playwright-config": "workspace:*",
+		"@playwright/test": "catalog:",
 		"@tailwindcss/vite": "catalog:frontend",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:react19",
 		"@types/react-dom": "catalog:react19",
 		"@vitejs/plugin-react": "^6.3.1",
-		"dotenv-cli": "11.1.0",
+		"dotenv-cli": "catalog:",
 		"tsx": "^4.23.16",
 		"typescript": "catalog:",
 		"vite": "^8.3.5",
 		"vite-plus": "catalog:",
-		"void": "^1.17.1",
-		"web-vitals": "6.2.3"
+		"void": "^1.17.1"
 	}
 }
