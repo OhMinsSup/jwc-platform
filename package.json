@@ -38,6 +38,7 @@
 		"security:snyk:auth": "pnpm dlx snyk@1.1308.4 auth"
 	},
 	"devDependencies": {
+		"@tanstack/intent": "0.5.7",
 		"@types/node": "catalog:",
 		"jsdom": "catalog:",
 		"knip": "catalog:",
@@ -54,5 +55,10 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@10.34.9"
+	"packageManager": "pnpm@10.34.9",
+	"intent": {
+		"skills": [
+			"@tanstack/*"
+		]
+	}
 }

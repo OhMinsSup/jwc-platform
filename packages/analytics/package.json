@@ -13,7 +13,7 @@
 		"typecheck:tsc": "tsc --noEmit"
 	},
 	"dependencies": {
-		"posthog-js": "1.457.0"
+		"posthog-js": "1.463.0"
 	},
 	"devDependencies": {
 		"@jwc/tsconfig": "workspace:*",
