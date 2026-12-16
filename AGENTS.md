@@ -133,6 +133,7 @@
 - 폼 구성 데이터(정의/버전)는 D1. 응답(답변/납입 여부)은 `SubmissionStore` 포트 뒤의 저장소(기본 Google Sheets)가 원본이고, D1에는 응답 키(유니크/멱등/락)와 발송 기록만 둔다 (`docs/adr/0006`).
 - 응답 시트 표 디자인·열 구성과 폼별 스프레드시트/탭 설정(관리자 폼 "설정" 탭)은 `docs/adr/0025`.
 - 폼 동작은 `packages/form-core`의 순수 함수가 정의(JSON)에서 파생한다. 라벨/옵션/금액을 코드 상수로 두지 않는다.
+- 진입 질문(신청 화면 첫 팝업, `entry`)과 회비 면제(`payment.exemption`, 예: 친구 초대 VIP 무료)는 `docs/adr/0031`.
 - 부수효과(D1, Sheets, SMS, 큐)는 `apps/web/src/server/` 아래에만 둔다. env는 `src/server/runtime.ts`에서만 읽는다.
 - UI는 `packages/ui`(`@ui-sdk/react` 어댑터 + `presentation="auto"` 반응형 바텀 시트). 결정 기록은 `docs/adr/0029` (`docs/adr/0004` UI 항목 대체).
 - 툴체인은 Vite+(포맷/린트/번들 tsrs 타입/테스트/태스크 실행) + syncpack + knip. 결정 기록은 `docs/adr/0005`.

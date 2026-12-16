@@ -175,6 +175,8 @@ interface ToggleCardProps {
 	children?: ReactNode;
 	hint: string;
 	onChange: (on: boolean) => void;
+	/** 스위치 옆 글자 (기본: 알림 카드의 "보내기") */
+	switchLabel?: string;
 	title: string;
 }
 
@@ -184,6 +186,7 @@ export function ToggleCard({
 	hint,
 	checked,
 	onChange,
+	switchLabel = "보내기",
 	children,
 }: ToggleCardProps) {
 	return (
@@ -194,7 +197,11 @@ export function ToggleCard({
 					<p className="text-muted-foreground text-xs">{hint}</p>
 				</div>
 				{checked !== undefined && (
-					<LabeledSwitch checked={checked} label="보내기" onChange={onChange} />
+					<LabeledSwitch
+						checked={checked}
+						label={switchLabel}
+						onChange={onChange}
+					/>
 				)}
 			</div>
 			{checked && children}

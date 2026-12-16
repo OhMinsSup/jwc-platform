@@ -8,6 +8,7 @@ export interface IntegrityIssue {
 /** integrity 검사가 필요로 하는 최소 형태 (zod 출력 이전 단계에서도 동작하도록) */
 export interface DefinitionShape {
 	contact?: { phoneFieldId: string };
+	entry?: { fieldId: string };
 	fields: FieldDef[];
 	identity: { fieldId: string };
 	notifications?: { onCreate?: string; onUpdate?: string };
@@ -16,6 +17,10 @@ export interface DefinitionShape {
 		amount:
 			| { kind: "fixed"; value: number }
 			| { kind: "byOption"; fieldId: string; amounts: Record<string, number> };
+		exemption?: {
+			fieldId: string;
+			notifications?: { onCreate?: string; onUpdate?: string };
+		};
 	};
 }
 

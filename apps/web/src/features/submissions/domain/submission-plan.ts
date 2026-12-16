@@ -100,7 +100,7 @@ function notificationFor(
 	answers: Answers,
 	intent: NotificationIntent,
 ): NotificationIntent | null {
-	const hasTemplate = Boolean(templateFor(definition, intent.kind));
+	const hasTemplate = Boolean(templateFor(definition, intent.kind, answers));
 	return hasTemplate && contactPhone(definition, answers) ? intent : null;
 }
 
@@ -111,7 +111,7 @@ export function composeSms(
 	intent: NotificationIntent,
 	link: string,
 ): { to: string; text: string } | null {
-	const template = templateFor(definition, intent.kind);
+	const template = templateFor(definition, intent.kind, answers);
 	const to = contactPhone(definition, answers);
 	if (!(template && to)) {
 		return null;

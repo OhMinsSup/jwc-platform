@@ -31,6 +31,7 @@ function definition(
 }
 
 const RAW = {
+	is_vip: false,
 	name: "홍길동",
 	phone: "010-1234-5678",
 	gender: "male",

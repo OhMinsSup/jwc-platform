@@ -11,6 +11,7 @@ export function retreat(): FormDefinition {
 }
 
 export const validRetreatAnswers = {
+	is_vip: false,
 	name: "홍길동",
 	phone: "010-1234-5678",
 	gender: "male",

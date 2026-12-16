@@ -7,7 +7,10 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 
-import { summarizePayment } from "../../../../../features/submissions/domain/payment";
+import {
+	owesPayment,
+	summarizePayment,
+} from "../../../../../features/submissions/domain/payment";
 import {
 	listSubmissionsFn,
 	markPaidFn,
@@ -44,7 +47,10 @@ export const Route = createFileRoute(
 /** 납입 필터 → 행 조건. 필터가 늘면 이 표에 한 줄 추가 */
 const PAID_FILTERS = {
 	all: { label: "전체", test: () => true },
-	unpaid: { label: "미납", test: (row: SubmissionRow) => !row.paid },
+	unpaid: {
+		label: "미납",
+		test: (row: SubmissionRow) => !row.paid && owesPayment(row),
+	},
 	paid: { label: "납입", test: (row: SubmissionRow) => row.paid },
 } as const;
 type PaidFilter = keyof typeof PAID_FILTERS;

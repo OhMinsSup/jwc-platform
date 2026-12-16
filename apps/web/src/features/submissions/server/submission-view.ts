@@ -3,7 +3,7 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { resolveVisibility } from "@jwc/form-core/logic/visibility";
-import { computeAmount } from "@jwc/form-core/messaging";
+import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 import { formatInTimeZone } from "@jwc/form-core/time";
 
 import { domainError } from "../../../platform/server/errors/domain-error";
@@ -24,6 +24,8 @@ function maskPhone(formatted: string): string {
 export interface SubmissionView {
 	account: string | null;
 	amount: number | null;
+	/** 회비 면제 응답이면 면제 이름 (예: "VIP") */
+	exemption: string | null;
 	formTitle: string;
 	items: { label: string; value: string }[];
 	paid: boolean;
@@ -73,6 +75,7 @@ export async function loadSubmissionView(id: string): Promise<SubmissionView> {
 		submittedAt: formatInTimeZone(key.createdAt, definition.timezone),
 		paid: record.paid,
 		amount: computeAmount(definition, record.answers),
+		exemption: exemptionOf(definition, record.answers),
 		account: definition.payment?.account ?? null,
 		items: visibleItems(definition, record.answers),
 	};

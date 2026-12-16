@@ -6,7 +6,18 @@ import { formatFieldValue } from "./field-types/values";
 const TEMPLATE_TOKEN = /\{\{\s*(?<key>[a-z][a-z0-9_]*)\s*\}\}/gu;
 const KO_NUMBER_FORMAT = new Intl.NumberFormat("ko-KR");
 
-/** 결제 금액. 결제 설정이 없거나 금액을 정할 수 없으면 null */
+/** 면제 응답이면 면제 이름(예: "VIP"), 아니면 null. 면제 질문에 "예"로 답한 경우만 면제다 */
+export function exemptionOf(
+	definition: FormDefinition,
+	answers: Answers,
+): string | null {
+	const exemption = definition.payment?.exemption;
+	return exemption && answers[exemption.fieldId] === true
+		? exemption.label
+		: null;
+}
+
+/** 결제 금액. 결제 설정이 없거나 금액을 정할 수 없으면 null, 면제 응답이면 0 */
 export function computeAmount(
 	definition: FormDefinition,
 	answers: Answers,
@@ -14,6 +25,9 @@ export function computeAmount(
 	const amount = definition.payment?.amount;
 	if (!amount) {
 		return null;
+	}
+	if (exemptionOf(definition, answers) !== null) {
+		return 0;
 	}
 	if (amount.kind === "fixed") {
 		return amount.value;
@@ -63,9 +77,15 @@ export function renderTemplate(
 	);
 }
 
+/** 보낼 알림 문구. 면제 응답이고 면제 전용 문구가 있으면 그 문구, 아니면 기본 문구 */
 export function templateFor(
 	definition: FormDefinition,
 	kind: NotificationKind,
+	answers: Answers,
 ): string | undefined {
-	return definition.notifications?.[kind];
+	const exempt = exemptionOf(definition, answers) !== null;
+	const exemptTemplate = definition.payment?.exemption?.notifications?.[kind];
+	return exempt && exemptTemplate !== undefined
+		? exemptTemplate
+		: definition.notifications?.[kind];
 }

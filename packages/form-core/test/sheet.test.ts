@@ -34,11 +34,12 @@ describe("시트 코덱", () => {
 
 	it("헤더는 ID·신청일시, 표시 순서의 질문, 납입여부 순", () => {
 		const headers = headerRow(definition);
-		expect(headers.slice(0, 4)).toStrictEqual([
+		expect(headers.slice(0, 5)).toStrictEqual([
 			"ID",
 			"신청일시",
+			"VIP",
+			"초대자",
 			"이름",
-			"연락처",
 		]);
 		expect(headers.at(-1)).toBe("납입여부");
 	});
@@ -54,12 +55,13 @@ describe("시트 코덱", () => {
 	it("레코드 → 행: 라벨, 신청일시 텍스트, 날짜는 일련번호", () => {
 		const headers = headerRow(definition);
 		const row = toSheetRow(definition, headers, record);
-		expect(row.slice(0, 5)).toStrictEqual([
+		expect(row.slice(0, 6)).toStrictEqual([
 			"sub_1",
 			"2026년 05월 01일 (금) 12:00",
+			"아니요",
+			"",
 			"홍길동",
 			"010-1234-5678",
-			"남성",
 		]);
 		expect(row[headers.indexOf("참석일자")]).toBe(ARRIVAL_DATE_SERIAL);
 		expect(row[headers.indexOf("참석시간")]).toBeCloseTo(

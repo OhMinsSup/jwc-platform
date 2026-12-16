@@ -4,7 +4,8 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 /**
  * 정의 안에서 필드 id/옵션 값을 가리키는 "참조 지점"을 한 곳에 모은다.
  * 이름 변경/삭제는 모두 여기의 순수 변환을 거치므로, 참조가 끊긴 정의가 만들어지지 않는다.
- * 참조 지점: 필드/페이지 showIf, pages[].fieldIds, identity, contact, payment.amount(byOption), 알림 템플릿 {{id}}.
+ * 참조 지점: 필드/페이지 showIf, pages[].fieldIds, identity, contact, entry, payment.amount(byOption),
+ * payment.exemption(질문·전용 알림 문구), 알림 템플릿 {{id}}.
  */
 
 export type LeafCondition = Exclude<Condition, { op: "all" | "any" | "not" }>;
@@ -92,15 +93,40 @@ function renameInTemplates(
 	);
 }
 
+type Payment = NonNullable<FormDefinition["payment"]>;
+
+function renameExemption(
+	exemption: Payment["exemption"],
+	from: string,
+	to: string,
+): Payment["exemption"] {
+	if (!exemption) {
+		return exemption;
+	}
+	return {
+		...exemption,
+		fieldId: exemption.fieldId === from ? to : exemption.fieldId,
+		notifications: renameInTemplates(exemption.notifications, from, to),
+	};
+}
+
 function renamePayment(
 	payment: FormDefinition["payment"],
 	from: string,
 	to: string,
 ): FormDefinition["payment"] {
-	if (payment?.amount.kind !== "byOption" || payment.amount.fieldId !== from) {
+	if (!payment) {
 		return payment;
 	}
-	return { ...payment, amount: { ...payment.amount, fieldId: to } };
+	const { amount } = payment;
+	return {
+		...payment,
+		amount:
+			amount.kind === "byOption" && amount.fieldId === from
+				? { ...amount, fieldId: to }
+				: amount,
+		exemption: renameExemption(payment.exemption, from, to),
+	};
 }
 
 /** 필드 id 변경을 모든 참조 지점에 전파한다 */
@@ -127,6 +153,7 @@ export function renameField(
 		contact: definition.contact && {
 			phoneFieldId: swap(definition.contact.phoneFieldId),
 		},
+		entry: definition.entry && { fieldId: swap(definition.entry.fieldId) },
 		payment: renamePayment(definition.payment, from, to),
 		notifications: renameInTemplates(definition.notifications, from, to),
 	};
@@ -136,13 +163,21 @@ function detachPayment(
 	payment: FormDefinition["payment"],
 	fieldId: string,
 ): FormDefinition["payment"] {
-	if (
-		payment?.amount.kind !== "byOption" ||
-		payment.amount.fieldId !== fieldId
-	) {
+	if (!payment) {
 		return payment;
 	}
-	return { ...payment, amount: { kind: "byOption", fieldId: "", amounts: {} } };
+	const { amount, exemption } = payment;
+	return {
+		...payment,
+		amount:
+			amount.kind === "byOption" && amount.fieldId === fieldId
+				? { kind: "byOption", fieldId: "", amounts: {} }
+				: amount,
+		exemption:
+			exemption?.fieldId === fieldId
+				? { ...exemption, fieldId: "" }
+				: exemption,
+	};
 }
 
 /**
@@ -170,6 +205,10 @@ export function removeField(
 				? { fieldId: "" }
 				: definition.identity,
 		contact: isContact ? { phoneFieldId: "" } : definition.contact,
+		entry:
+			definition.entry?.fieldId === fieldId
+				? { fieldId: "" }
+				: definition.entry,
 		payment: detachPayment(definition.payment, fieldId),
 	};
 }
@@ -202,22 +241,39 @@ function conditionRefs(definition: FormDefinition, fieldId: string): string[] {
 	return refs;
 }
 
-/** 설정(식별/SMS/결제/알림 문구)에서 이 필드를 쓰는 곳 */
+/** 설정의 기준 질문 자리: [표시 이름, 그 자리가 가리키는 필드 id] (없으면 undefined) */
+function anchorSlots(
+	definition: FormDefinition,
+): readonly [string, string | undefined][] {
+	const { amount, exemption } = definition.payment ?? {};
+	return [
+		["응답자 식별 질문", definition.identity.fieldId],
+		["SMS 수신 번호", definition.contact?.phoneFieldId],
+		["진입 질문(팝업)", definition.entry?.fieldId],
+		[
+			"선택지별 결제 금액",
+			amount?.kind === "byOption" ? amount.fieldId : undefined,
+		],
+		["회비 면제 기준 질문", exemption?.fieldId],
+	];
+}
+
+/** 알림 문구 전부 (기본 + 회비 면제 전용) */
+function allTemplates(definition: FormDefinition): (string | undefined)[] {
+	return [
+		...Object.values(definition.notifications ?? {}),
+		...Object.values(definition.payment?.exemption?.notifications ?? {}),
+	];
+}
+
+/** 설정(식별/SMS/진입 질문/결제/면제/알림 문구)에서 이 필드를 쓰는 곳 */
 function settingsRefs(definition: FormDefinition, fieldId: string): string[] {
-	const refs: string[] = [];
-	if (definition.identity.fieldId === fieldId) {
-		refs.push("응답자 식별 질문");
-	}
-	if (definition.contact?.phoneFieldId === fieldId) {
-		refs.push("SMS 수신 번호");
-	}
-	const amount = definition.payment?.amount;
-	if (amount?.kind === "byOption" && amount.fieldId === fieldId) {
-		refs.push("선택지별 결제 금액");
-	}
+	const refs = anchorSlots(definition)
+		.filter(([, id]) => id === fieldId)
+		.map(([label]) => label);
 	const token = templateToken(fieldId);
 	if (
-		Object.values(definition.notifications ?? {}).some(
+		allTemplates(definition).some(
 			(text) => text !== undefined && token.test(text),
 		)
 	) {

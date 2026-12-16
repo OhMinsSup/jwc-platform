@@ -89,7 +89,11 @@ describe(validateAnswers, () => {
 	});
 
 	it("페이지 단위 검증은 해당 페이지 필드만 본다", () => {
-		const result = validatePage(definition, { name: "홍길동" }, "personal");
+		const result = validatePage(
+			definition,
+			{ is_vip: false, name: "홍길동" },
+			"personal",
+		);
 		expect(result.ok).toBe(false);
 		expect(Object.keys(result.ok ? {} : result.errors)).toStrictEqual([
 			"phone",

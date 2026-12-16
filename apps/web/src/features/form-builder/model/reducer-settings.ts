@@ -33,13 +33,25 @@ function setTemplate(
 	return Object.keys(next).length > 0 ? next : undefined;
 }
 
-/** SMS를 끄면 수신 번호와 알림 문구를 함께 해제한다. */
+/** 회비 면제의 전용 알림 문구를 뺀 회비 설정 (SMS를 끌 때 함께 지운다) */
+function withoutExemptionTemplates(
+	payment: State["payment"],
+): State["payment"] {
+	if (!payment?.exemption?.notifications) {
+		return payment;
+	}
+	const { notifications: _removed, ...exemption } = payment.exemption;
+	return { ...payment, exemption };
+}
+
+/** SMS를 끄면 수신 번호와 알림 문구(면제 전용 문구 포함)를 함께 해제한다. */
 const setSms: Handler<"sms/set"> = (state, { phoneFieldId }) => {
 	if (phoneFieldId === null) {
 		return {
 			...state,
 			contact: undefined,
 			notifications: undefined,
+			payment: withoutExemptionTemplates(state.payment),
 		};
 	}
 	return {
@@ -73,5 +85,24 @@ export const SETTINGS_HANDLERS: SettingsHandlers = {
 		state.payment
 			? { ...state, payment: { ...state.payment, ...patch } }
 			: state,
+	"entry/set": (state, { fieldId }) => ({
+		...state,
+		entry: fieldId === null ? undefined : { fieldId },
+	}),
+	"exemption/set": (state, { exemption }) =>
+		state.payment
+			? { ...state, payment: { ...state.payment, exemption } }
+			: state,
+	"exemption/notification": (state, { kind, template }) => {
+		const exemption = state.payment?.exemption;
+		if (!(state.payment && exemption)) {
+			return state;
+		}
+		const notifications = setTemplate(exemption.notifications, kind, template);
+		return {
+			...state,
+			payment: { ...state.payment, exemption: { ...exemption, notifications } },
+		};
+	},
 	reset: (_state, { definition }) => definition,
 };

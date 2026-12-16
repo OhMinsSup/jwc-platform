@@ -5,6 +5,7 @@ import { Input } from "@jwc/ui/components/input";
 
 import { useEditorActions, useEditorIssues } from "../editor-context";
 import { AmountEditor } from "./amount-editor";
+import { ExemptionCard } from "./exemption-card";
 import { settingsDomId } from "./shared";
 
 function PaymentBody({
@@ -34,6 +35,7 @@ function PaymentBody({
 				)}
 			</FormRow>
 			<AmountEditor amount={payment.amount} definition={definition} />
+			<ExemptionCard definition={definition} />
 		</>
 	);
 }

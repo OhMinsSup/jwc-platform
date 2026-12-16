@@ -28,6 +28,7 @@ function write(
 	overrides: Record<string, unknown> = {},
 ): SubmissionWrite {
 	const validation = validateAnswers(contractDefinition(), {
+		is_vip: false,
 		name: "홍길동",
 		phone: "010-1234-5678",
 		gender: "male",

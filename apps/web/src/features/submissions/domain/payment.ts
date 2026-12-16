@@ -1,7 +1,7 @@
 import type { Answers } from "@jwc/form-core/answers/value";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
-import { computeAmount } from "@jwc/form-core/messaging";
+import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 
 /**
  * 회비 도메인(순수 함수): 응답 1건의 회비 파생(paymentDueOf)과 표 행들의 납입 현황 집계(summarizePayment).
@@ -13,13 +13,20 @@ export interface PaymentDue {
 	group: string | null;
 }
 
-/** 정의의 payment.amount에서 파생한다 (회비 설정이 없으면 둘 다 null) */
+/**
+ * 정의의 payment.amount에서 파생한다 (회비 설정이 없으면 둘 다 null).
+ * 면제 응답은 0원이고 그룹은 면제 이름(예: "VIP")이라 옵션 그룹과 섞이지 않는다.
+ */
 export function paymentDueOf(
 	definition: FormDefinition,
 	answers: Answers,
 ): PaymentDue {
 	const rule = definition.payment?.amount;
 	const amount = computeAmount(definition, answers);
+	const exemption = exemptionOf(definition, answers);
+	if (exemption !== null) {
+		return { amount, group: exemption };
+	}
 	if (rule?.kind !== "byOption") {
 		return { amount, group: null };
 	}
@@ -29,6 +36,11 @@ export function paymentDueOf(
 		amount,
 		group: field && value !== undefined ? formatFieldValue(field, value) : null,
 	};
+}
+
+/** 낼 돈이 있는 응답인지. 0원(면제 등)은 납입을 기다리지 않는다. 금액을 모르면 낼 돈이 있다고 본다 */
+export function owesPayment(due: Pick<PaymentDue, "amount">): boolean {
+	return due.amount !== 0;
 }
 
 export interface PaymentRow extends PaymentDue {
@@ -52,6 +64,7 @@ export interface PaymentSummary {
 	total: number;
 	/** 금액을 알 수 없는 응답 수 (옵션 미선택 등) */
 	unknownAmount: number;
+	/** 낼 돈이 있는데(owesPayment) 아직 납입하지 않은 응답 수. 0원 응답은 세지 않는다 */
 	unpaidCount: number;
 }
 
@@ -84,10 +97,12 @@ export function summarizePayment(rows: readonly PaymentRow[]): PaymentSummary {
 	let expected = 0;
 	let collected = 0;
 	let paidCount = 0;
+	let unpaidCount = 0;
 	let unknownAmount = 0;
 	for (const row of rows) {
 		addToGroup(groups, row);
 		paidCount += row.paid ? 1 : 0;
+		unpaidCount += !row.paid && owesPayment(row) ? 1 : 0;
 		if (row.amount === null) {
 			unknownAmount += 1;
 			continue;
@@ -98,7 +113,7 @@ export function summarizePayment(rows: readonly PaymentRow[]): PaymentSummary {
 	return {
 		total: rows.length,
 		paidCount,
-		unpaidCount: rows.length - paidCount,
+		unpaidCount,
 		expected,
 		collected,
 		outstanding: expected - collected,

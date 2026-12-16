@@ -1,8 +1,11 @@
-import { ANCHOR_ALLOWED_TYPES, anchorIneligibilityReason } from "./anchors";
-import type { AnchorRole } from "./anchors";
 import { collectConditionFieldIds } from "./condition";
 import type { Condition } from "./condition";
-import type { FieldDef } from "./fields";
+import {
+	checkEntry,
+	checkExemption,
+	checkIdentityAndContact,
+	checkPayment,
+} from "./integrity-anchors";
 import { checkFieldRules, checkNotifications } from "./integrity-rules";
 import type {
 	DefinitionShape,
@@ -151,98 +154,14 @@ function checkConditionReferences(
 	];
 }
 
-function findField(
-	definition: DefinitionShape,
-	id: string,
-): FieldDef | undefined {
-	return definition.fields.find((field) => field.id === id);
-}
-
-function requireUnconditionalField(
-	definition: DefinitionShape,
-	fieldId: string,
-	path: string[],
-	role: AnchorRole,
-): IntegrityIssue[] {
-	const allowedTypes: readonly FieldDef["type"][] = ANCHOR_ALLOWED_TYPES[role];
-	const field = findField(definition, fieldId);
-	if (!field) {
-		return [{ path, message: `존재하지 않는 필드: ${fieldId}` }];
-	}
-	if (!allowedTypes.includes(field.type)) {
-		return [
-			{
-				path,
-				message: `허용되지 않는 필드 타입(${field.type}). 허용: ${allowedTypes.join(", ")}`,
-			},
-		];
-	}
-	const page = definition.pages.find((p) => p.fieldIds.includes(fieldId));
-	if (anchorIneligibilityReason(field, Boolean(page?.showIf))) {
-		return [
-			{
-				path,
-				message: `${fieldId} 필드는 필수이고 조건 없이 항상 표시되어야 합니다`,
-			},
-		];
-	}
-	return [];
-}
-
-function checkIdentityAndContact(
-	definition: DefinitionShape,
-): IntegrityIssue[] {
-	const issues = requireUnconditionalField(
-		definition,
-		definition.identity.fieldId,
-		["identity", "fieldId"],
-		"identity",
-	);
-	if (definition.contact) {
-		issues.push(
-			...requireUnconditionalField(
-				definition,
-				definition.contact.phoneFieldId,
-				["contact", "phoneFieldId"],
-				"contact",
-			),
-		);
-	}
-	return issues;
-}
-
-function checkPayment(definition: DefinitionShape): IntegrityIssue[] {
-	const amount = definition.payment?.amount;
-	if (amount?.kind !== "byOption") {
-		return [];
-	}
-	const issues = requireUnconditionalField(
-		definition,
-		amount.fieldId,
-		["payment", "amount", "fieldId"],
-		"payment",
-	);
-	const field = findField(definition, amount.fieldId);
-	if (field?.type !== "single_choice") {
-		return issues;
-	}
-	for (const option of field.options) {
-		if (amount.amounts[option.value] === undefined) {
-			issues.push({
-				path: ["payment", "amount", "amounts"],
-				message: `옵션 금액 누락: ${option.value}`,
-			});
-		}
-	}
-	return issues;
-}
-
 const CHECKS: Check[] = [
 	checkUniqueIds,
 	checkPagePlacement,
 	checkConditionReferences,
 	checkIdentityAndContact,
 	checkPayment,
+	checkExemption,
+	checkEntry,
 	checkNotifications,
 	checkFieldRules,
 ];

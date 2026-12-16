@@ -2,7 +2,12 @@ import { parseFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 
 /** 설정 탭의 구역. 오류를 해당 카드 옆에 표시하기 위한 분류 키 */
-export type SettingsSection = "basic" | "identity" | "sms" | "payment";
+export type SettingsSection =
+	| "basic"
+	| "identity"
+	| "entry"
+	| "sms"
+	| "payment";
 
 export interface IssueIndex {
 	byField: ReadonlyMap<string, readonly string[]>;
@@ -41,12 +46,14 @@ const PROPERTY_LABELS: Record<string, string> = {
 	closesAt: "마감 일시",
 	timezone: "시간대",
 	completionMessage: "완료 안내 문구",
+	exemption: "회비 면제",
 	fieldId: "기준 질문",
 	phoneFieldId: "수신 번호 질문",
 };
 
 const SECTION_OF_ROOT: Record<string, SettingsSection> = {
 	identity: "identity",
+	entry: "entry",
 	contact: "sms",
 	notifications: "sms",
 	payment: "payment",

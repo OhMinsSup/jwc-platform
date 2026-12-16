@@ -8,7 +8,7 @@ import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { resolveVisibility } from "@jwc/form-core/logic/visibility";
 import type { VisibilityState } from "@jwc/form-core/logic/visibility";
-import { computeAmount } from "@jwc/form-core/messaging";
+import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
 
@@ -77,6 +77,29 @@ function ReviewSection({
 	);
 }
 
+/** 납부 금액 한 줄. 회비 설정이 없으면 없음, 면제면 "면제 (VIP)" */
+function AmountSummary({
+	amount,
+	exemption,
+}: {
+	amount: number | null;
+	exemption: string | null;
+}) {
+	if (amount === null) {
+		return null;
+	}
+	return (
+		<p className="bg-raised flex items-baseline justify-between rounded-xl px-5 py-4 text-sm">
+			납부 금액{" "}
+			<strong className="text-lg font-bold tabular-nums">
+				{exemption === null
+					? `${amount.toLocaleString("ko-KR")}원`
+					: `면제 (${exemption})`}
+			</strong>
+		</p>
+	);
+}
+
 /** 제출 전 확인 화면. 표시값은 시트/문자와 같은 formatFieldValue로 만든다 (표현 일관성). */
 export function ReviewView({ definition, answers, onEdit }: ReviewViewProps) {
 	const visibility = resolveVisibility(definition, answers);
@@ -98,14 +121,10 @@ export function ReviewView({ definition, answers, onEdit }: ReviewViewProps) {
 						visibleFields={visibleFields}
 					/>
 				))}
-			{amount !== null && (
-				<p className="bg-raised flex items-baseline justify-between rounded-xl px-5 py-4 text-sm">
-					납부 금액{" "}
-					<strong className="text-lg font-bold tabular-nums">
-						{amount.toLocaleString("ko-KR")}원
-					</strong>
-				</p>
-			)}
+			<AmountSummary
+				amount={amount}
+				exemption={exemptionOf(definition, visibility.answers)}
+			/>
 		</div>
 	);
 }

@@ -12,12 +12,14 @@ import {
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { EntryAnswer, EntryDialog, withoutEntryField } from "./entry-question";
 import { DraftField } from "./field-view";
 import { useHumanCheck } from "./human-check";
 import { ReviewView } from "./review-view";
+import { NavButtons, NextButton, StepHeader } from "./step-parts";
 import { useDraft } from "./store";
 import { useSubmit } from "./use-submit";
 
@@ -57,8 +59,21 @@ function useFieldErrors() {
 	return { errors, setErrors, clearError };
 }
 
-/** 정의(데이터) 하나로 어떤 폼이든 렌더링한다. 상태는 answers 하나뿐, 나머지는 모두 파생. */
-export function FormRunner({
+/**
+ * 정의(데이터) 하나로 어떤 폼이든 렌더링한다. 상태는 answers 하나뿐, 나머지는 모두 파생.
+ * 진입 질문(팝업)은 단계와 상관없이 답이 없으면 화면 위에 뜬다.
+ */
+export function FormRunner(props: FormRunnerProps) {
+	return (
+		<>
+			<EntryDialog definition={props.definition} slug={props.slug} />
+			<RunnerStep {...props} />
+		</>
+	);
+}
+
+/** 현재 단계(입력 페이지 또는 확인) 하나 */
+function RunnerStep({
 	slug,
 	definition,
 	step,
@@ -209,6 +224,7 @@ function PageForm({
 	slug,
 }: PageFormProps) {
 	const fields = visibleFieldsOfPage(definition, page, answers);
+	const inputs = withoutEntryField(definition, fields);
 	const goNext = () => {
 		const result = validatePage(definition, answers, page.id);
 		onErrors(result.ok ? {} : result.errors);
@@ -227,7 +243,10 @@ function PageForm({
 			}}
 		>
 			<StepHeader description={page.description} title={page.title} />
-			{fields.map((field) => (
+			{inputs.length < fields.length && (
+				<EntryAnswer answers={answers} definition={definition} slug={slug} />
+			)}
+			{inputs.map((field) => (
 				<DraftField
 					error={errors[field.id]}
 					field={field}
@@ -240,63 +259,5 @@ function PageForm({
 				<NextButton />
 			</NavButtons>
 		</form>
-	);
-}
-
-/** 입력 페이지의 주 버튼 (폼 제출 = 검증 후 다음 단계) */
-function NextButton() {
-	return (
-		<Button className="h-12 flex-1" size="lg" type="submit">
-			다음
-			<ArrowRight className="ml-2 h-4 w-4" />
-		</Button>
-	);
-}
-
-/**
- * 단계 제목. 화면의 h1은 공개 화면에서는 폼 제목, 미리보기에서는 관리자 화면 제목이라 단계 제목은 늘 h2다.
- */
-function StepHeader({
-	title,
-	description,
-}: {
-	title: string;
-	description?: string;
-}) {
-	return (
-		<header className="space-y-2">
-			<h2 className="type-title2 sm:type-title1 font-bold">{title}</h2>
-			{description && (
-				<p className="text-muted-foreground type-body1-reading">
-					{description}
-				</p>
-			)}
-		</header>
-	);
-}
-
-function NavButtons({
-	onBack,
-	children,
-}: {
-	onBack?: () => void;
-	children: React.ReactNode;
-}) {
-	return (
-		<div className="flex gap-3 pt-2">
-			{onBack && (
-				<Button
-					className="h-12 px-5"
-					onClick={onBack}
-					size="lg"
-					type="button"
-					variant="outline"
-				>
-					<ArrowLeft className="mr-2 h-4 w-4" />
-					이전
-				</Button>
-			)}
-			{children}
-		</div>
 	);
 }

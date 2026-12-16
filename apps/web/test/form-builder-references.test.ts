@@ -62,6 +62,40 @@ describe(renameField, () => {
 	});
 });
 
+describe("진입 질문·회비 면제 참조", () => {
+	it("이름을 바꾸면 진입 질문, 면제 기준, 면제 문구의 변수까지 바뀐다", () => {
+		const next = renameField(retreat(), "is_vip", "vip");
+		expect(next.entry).toStrictEqual({ fieldId: "vip" });
+		expect(next.payment?.exemption?.fieldId).toBe("vip");
+		const renamedInviter = renameField(retreat(), "inviter", "friend");
+		expect(
+			renamedInviter.payment?.exemption?.notifications?.onCreate,
+		).toContain("{{friend}}");
+		expect(parseFormDefinition(next).ok).toBe(true);
+	});
+
+	it("삭제하면 기준을 비워 다시 선택해야 함을 검증 오류로 드러낸다", () => {
+		const next = removeField(retreat(), "is_vip");
+		expect(next.entry).toStrictEqual({ fieldId: "" });
+		expect(next.payment?.exemption?.fieldId).toBe("");
+		expect(field(next, "inviter")?.showIf).toBeUndefined();
+		expect(parseFormDefinition(next).ok).toBe(false);
+	});
+
+	it("삭제 확인 창에 진입 질문과 면제 기준을 알린다", () => {
+		expect(referencesTo(retreat(), "is_vip")).toStrictEqual(
+			expect.arrayContaining([
+				'질문 "초대해 준 친구"의 표시 조건',
+				"진입 질문(팝업)",
+				"회비 면제 기준 질문",
+			]),
+		);
+		expect(referencesTo(retreat(), "inviter")).toStrictEqual([
+			"알림 문구의 변수",
+		]);
+	});
+});
+
 describe(removeField, () => {
 	it("drops conditions that referenced it and clears payment anchor", () => {
 		const next = removeField(retreat(), "stay_type");

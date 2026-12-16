@@ -28,6 +28,7 @@ function definition(): FormDefinition {
 
 function record(id: string, overrides: Record<string, unknown> = {}) {
 	const validation = validateAnswers(definition(), {
+		is_vip: false,
 		name: "홍길동",
 		phone: "010-1234-5678",
 		gender: "male",

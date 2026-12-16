@@ -23,7 +23,7 @@ describe("메시지", () => {
 			link: "https://x/r/s1",
 		});
 		const text = renderTemplate(
-			templateFor(definition, "onCreate") ?? "",
+			templateFor(definition, "onCreate", validRetreatAnswers) ?? "",
 			variables,
 		);
 		expect(text).toContain("홍길동님, 수련회 신청완료");

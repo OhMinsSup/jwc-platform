@@ -73,17 +73,19 @@ describe("fields", () => {
 			fieldId: "name",
 			newId: "name_copy",
 		});
-		expect(next.pages[0]?.fieldIds.slice(0, 2)).toStrictEqual([
-			"name",
-			"name_copy",
-		]);
+		const ids = next.pages[0]?.fieldIds ?? [];
+		const at = ids.indexOf("name");
+		expect(ids.slice(at, at + 2)).toStrictEqual(["name", "name_copy"]);
 		expect(parseFormDefinition(next).ok).toBe(true);
 	});
 
 	it("moves across a page boundary via moveTarget", () => {
 		const state = retreat();
 		const target = moveTarget(state, "stay_type", -1);
-		expect(target).toStrictEqual({ pageId: "personal", index: 5 });
+		expect(target).toStrictEqual({
+			pageId: "personal",
+			index: state.pages[0]?.fieldIds.length,
+		});
 		const next = run(state, {
 			type: "field/move",
 			fieldId: "stay_type",
@@ -91,7 +93,7 @@ describe("fields", () => {
 		});
 		expect(next.pages[0]?.fieldIds.at(-1)).toBe("stay_type");
 		expect(next.pages[1]?.fieldIds).not.toContain("stay_type");
-		expect(moveTarget(state, "name", -1)).toBeNull();
+		expect(moveTarget(state, "is_vip", -1)).toBeNull();
 	});
 
 	it("adds options with unique values and respects the limit", () => {
@@ -155,12 +157,55 @@ describe("pages", () => {
 });
 
 describe("coupled settings", () => {
-	it("turning SMS off clears notifications and preserves payment settings", () => {
+	it("turning SMS off clears notifications (exemption texts too) and preserves payment settings", () => {
 		const next = run(retreat(), { type: "sms/set", phoneFieldId: null });
-		expect(next.contact).toBeUndefined();
-		expect(next.notifications).toBeUndefined();
-		expect(next.payment).toStrictEqual(retreat().payment);
+		const before = retreat().payment;
+		expect({
+			contact: next.contact,
+			notifications: next.notifications,
+		}).toStrictEqual({ contact: undefined, notifications: undefined });
+		expect(next.payment?.amount).toStrictEqual(before?.amount);
+		expect(next.payment?.account).toBe(before?.account);
+		expect(next.payment?.exemption).toStrictEqual({
+			fieldId: "is_vip",
+			label: "VIP",
+		});
 		expect(parseFormDefinition(next).ok).toBe(true);
+	});
+
+	it("entry/set turns the entry popup on and off", () => {
+		const off = run(retreat(), { type: "entry/set", fieldId: null });
+		expect(off.entry).toBeUndefined();
+		const on = run(off, { type: "entry/set", fieldId: "is_vip" });
+		expect(on.entry).toStrictEqual({ fieldId: "is_vip" });
+		expect(parseFormDefinition(on).ok).toBe(true);
+	});
+
+	it("exemption texts fall back to the default text when removed", () => {
+		const next = run(
+			retreat(),
+			{ type: "exemption/notification", kind: "onCreate", template: null },
+			{ type: "exemption/notification", kind: "onUpdate", template: null },
+		);
+		expect(next.payment?.exemption?.notifications).toBeUndefined();
+		const edited = run(next, {
+			type: "exemption/notification",
+			kind: "onCreate",
+			template: "VIP {{link}}",
+		});
+		expect(edited.payment?.exemption?.notifications).toStrictEqual({
+			onCreate: "VIP {{link}}",
+		});
+		expect(parseFormDefinition(edited).ok).toBe(true);
+	});
+
+	it("exemption actions are ignored while payment is off", () => {
+		const off = run(retreat(), { type: "payment/set", enabled: false });
+		const next = run(off, {
+			type: "exemption/set",
+			exemption: { fieldId: "is_vip", label: "VIP" },
+		});
+		expect(next).toBe(off);
 	});
 
 	it("disabling payment preserves signup and update notifications", () => {

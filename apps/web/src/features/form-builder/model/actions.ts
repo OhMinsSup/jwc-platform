@@ -1,5 +1,6 @@
 import type { Condition } from "@jwc/form-core/definition/condition";
 import type {
+	ExemptionDef,
 	FormDefinition,
 	NotificationKind,
 	PageDef,
@@ -70,8 +71,18 @@ export type SettingsAction =
 			kind: NotificationKind;
 			template: string | null;
 	  }
+	/** fieldId = null 이면 진입 질문(팝업)을 끈다 */
+	| { type: "entry/set"; fieldId: string | null }
 	| { type: "payment/set"; enabled: boolean }
 	| { type: "payment/update"; patch: PaymentPatch }
+	/** exemption = undefined 이면 회비 면제를 끈다 (회비 설정이 없으면 무시) */
+	| { type: "exemption/set"; exemption: ExemptionDef | undefined }
+	/** 면제 응답 전용 알림 문구. template = null 이면 그 문구를 지운다 (기본 문구로 돌아감) */
+	| {
+			type: "exemption/notification";
+			kind: NotificationKind;
+			template: string | null;
+	  }
 	| { type: "reset"; definition: FormDefinition };
 
 export type EditorAction = FieldAction | PageAction | SettingsAction;

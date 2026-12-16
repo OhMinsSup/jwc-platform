@@ -1,5 +1,8 @@
+import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { cn } from "@jwc/ui/lib/utils";
 import { Check, Loader2, TriangleAlert } from "lucide-react";
+
+import { owesPayment } from "../domain/payment";
 
 /** 응답 표/카드가 함께 쓰는 행 모델과 작은 조각 (납입 버튼, 이름, 시트 값 확인 표시) */
 
@@ -28,8 +31,20 @@ interface PaidToggleProps {
 	row: SubmissionRow;
 }
 
-/** 납입 상태 = 누르면 바뀌는 상태 버튼 (aria-pressed). 색 + 아이콘 + 글자로 구분 */
+/**
+ * 납입 상태 = 누르면 바뀌는 상태 버튼 (aria-pressed). 색 + 아이콘 + 글자로 구분.
+ * 낼 돈이 없는 응답(0원, 회비 면제)은 토글 대신 "면제" 배지를 보인다.
+ */
 export function PaidToggle({ row, name, pending, onToggle }: PaidToggleProps) {
+	if (!owesPayment(row)) {
+		return (
+			<StatusBadge
+				hint={`${name}: 낼 회비가 없는 응답`}
+				label="면제"
+				tone="brand"
+			/>
+		);
+	}
 	return (
 		<button
 			aria-label={`${name} 납입 여부`}

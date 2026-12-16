@@ -6,7 +6,9 @@
 
 - **Form (폼)**: 신청을 받기 위한 단위. 초안(`draftDefinition`), 발행 버전(`publishedVersionId`), 접수 상태(`FormStatus`: `draft` | `open` | `closed`), 응답 시트 위치(`spreadsheetId`, `sheetName`)를 가진다.
 - **FormDefinition (폼 정의)**: JSON 데이터. 페이지, 질문(`FieldDef`), 표시 조건(`showIf`), 기준 질문(식별·연락처·회비), 알림 문구, 마감 일시(`closesAt`)·시간대(`timezone`)를 선언한다. 발행 후 버전 스냅샷(`form_versions`)은 불변이다.
-- **Anchor Field (기준 질문)**: 식별(`identity`), 연락처(`contact`), 옵션별 회비(`payment`)가 참조하는 질문. 항상 표시되는 필수 질문이어야 하며 허용 필드 타입은 `@jwc/form-core/definition/anchors`가 단일 소스다.
+- **Anchor Field (기준 질문)**: 식별(`identity`), 연락처(`contact`), 옵션별 회비(`payment`), 진입 질문(`entry`)이 참조하는 질문. 항상 표시되는 필수 질문이어야 하며 허용 필드 타입은 `@jwc/form-core/definition/anchors`가 단일 소스다.
+- **Entry Question (진입 질문)**: 신청 화면에 들어오면 첫 페이지보다 먼저 팝업으로 묻는 예/아니오 질문(`entry.fieldId`). 첫 페이지의 첫 질문이어야 하며, 답에 따른 분기는 표시 조건(`showIf`)으로 표현한다 (ADR-0031).
+- **Payment Exemption (회비 면제)**: 예/아니오 질문에 "예"로 답한 응답은 0원이고 면제 이름(`payment.exemption.label`, 예: "VIP")으로 묶인다. 0원 응답은 미납으로 세지 않는다 (ADR-0031).
 - **Form Acceptance (접수 가능 여부)**: `status === "open"`이면서 마감 시각(`closesAt`) 이하인지 여부. `@jwc/form-core/definition/acceptance`의 `isAcceptingResponses`가 단일 소스다.
 - **Submission (응답)**: 신청자가 제출한 답변(`Answers`)과 납입 여부(`paid`). 원본은 `SubmissionStore`(기본 Google Sheets)이며 D1(`submission_keys`)에는 유니크 식별 해시, revision, 쓰기 임대 락(`writeLockUntil`)만 둔다.
 - **Response Sheet (응답 시트)**: 폼별 응답이 저장되는 `(spreadsheetId, sheetName)` 위치. `spreadsheetId === null`이면 기본 스프레드시트를 뜻한다. 위치 해석·중복 검사·준비·변경은 `features/forms/server/response-sheet.ts`가 맡는다.

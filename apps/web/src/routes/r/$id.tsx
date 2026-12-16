@@ -25,7 +25,7 @@ export const Route = createFileRoute("/r/$id")({
 	component: SubmissionPage,
 });
 
-/** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary (색 + 점 + 글자) */
+/** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary, 낼 돈이 없으면(면제) brand (색 + 점 + 글자) */
 const PAYMENT_BADGE = {
 	paid: {
 		label: "입금 확인",
@@ -35,7 +35,27 @@ const PAYMENT_BADGE = {
 		label: "입금 대기",
 		tone: "cautionary",
 	},
+	free: {
+		label: "회비 면제",
+		tone: "brand",
+	},
 } as const;
+
+type PaymentState = keyof typeof PAYMENT_BADGE;
+
+/** 회비 설정이 없으면 null. 0원(면제)은 입금을 기다리지 않는다 */
+function paymentStateOf(view: {
+	amount: number | null;
+	paid: boolean;
+}): PaymentState | null {
+	if (view.amount === null) {
+		return null;
+	}
+	if (view.amount === 0) {
+		return "free";
+	}
+	return view.paid ? "paid" : "unpaid";
+}
 
 /** 답변 목록 (저장소에 저장된 뒤에만 이 화면에 온다) */
 function AnswerList({
@@ -62,6 +82,7 @@ function AnswerList({
 
 function SubmissionPage() {
 	const view = Route.useLoaderData();
+	const payment = paymentStateOf(view);
 	// 클라이언트에 화면이 표시된 시점의 분석 전송 (SSR·로더 미리 불러오기는 제외).
 	useEffect(() => {
 		track("submission_viewed");
@@ -78,14 +99,18 @@ function SubmissionPage() {
 						신청일시 <DateTimeText value={view.submittedAt} />
 					</p>
 				</div>
-				{view.amount !== null && (
-					<StatusBadge {...PAYMENT_BADGE[view.paid ? "paid" : "unpaid"]} />
-				)}
+				{payment && <StatusBadge {...PAYMENT_BADGE[payment]} />}
 			</div>
 
 			<AnswerList items={view.items} />
 
-			{view.amount !== null && !view.paid && (
+			{view.exemption && (
+				<p className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
+					회비 면제 대상({view.exemption})이에요. 따로 입금하지 않으셔도 됩니다.
+				</p>
+			)}
+
+			{payment === "unpaid" && view.amount !== null && (
 				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
 					<p className="flex items-baseline justify-between">
 						<span className="text-muted-foreground">납부 금액</span>
