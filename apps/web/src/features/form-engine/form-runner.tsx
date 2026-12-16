@@ -34,6 +34,8 @@ interface FormRunnerProps {
 	preview?: boolean;
 	slug: string;
 	step: PageStep;
+	/** Turnstile 봇 방지 사이트 키 (없거나 미리보기면 위젯 생략) */
+	turnstileSiteKey?: string | null;
 }
 
 function withoutFieldError(
@@ -95,6 +97,7 @@ function RunnerStep({
 	step,
 	onStepChange,
 	preview = false,
+	turnstileSiteKey = null,
 }: FormRunnerProps) {
 	const answers = useDraft(slug);
 	const { errors, setErrors, clearError } = useFieldErrors();
@@ -121,6 +124,7 @@ function RunnerStep({
 				onEdit={(pageId) => onStepChange({ kind: "page", pageId })}
 				preview={preview}
 				submit={submit}
+				turnstileSiteKey={preview ? null : turnstileSiteKey}
 			/>
 		);
 	}
@@ -148,6 +152,7 @@ interface ReviewStepProps {
 	onEdit: (pageId: string) => void;
 	preview: boolean;
 	submit: ReturnType<typeof useSubmit>;
+	turnstileSiteKey: string | null;
 }
 
 /** 확인 단계: 답변 요약 + 제출 */
@@ -158,8 +163,9 @@ function ReviewStep({
 	onEdit,
 	preview,
 	submit,
+	turnstileSiteKey,
 }: ReviewStepProps) {
-	const human = useHumanCheck(!preview);
+	const human = useHumanCheck(turnstileSiteKey);
 	const onSubmit = async () => {
 		await submit.run(answers, human.token);
 		// 토큰은 1회용: 실패해서 이 화면에 남으면 새 토큰을 받는다

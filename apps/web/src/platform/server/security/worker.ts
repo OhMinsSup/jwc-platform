@@ -1,9 +1,5 @@
-import {
-	buildCsp,
-	privacyHeaders,
-	securityHeaders,
-	withHeaders,
-} from "@jwc/security/headers";
+import { buildCsp, createHeaderPolicy } from "@jwc/security/headers";
+import type { HeaderPolicy } from "@jwc/security/headers";
 import { clientIpOf, RateLimitExceededError } from "@jwc/security/rate-limit";
 import {
 	limitRequestBody,
@@ -28,9 +24,8 @@ const PAYLOAD_TOO_LARGE = 413;
  */
 
 interface SiteSecurity {
+	headers: HeaderPolicy;
 	policy: ReturnType<typeof requestPolicy>;
-	privateHeaders: Readonly<Record<string, string>>;
-	publicHeaders: Readonly<Record<string, string>>;
 }
 
 let site: SiteSecurity | null = null;
@@ -43,12 +38,10 @@ function buildSiteSecurity(): SiteSecurity {
 			turnstile: turnstileConfig() !== null,
 		}),
 	);
-	const publicHeaders = Object.freeze(securityHeaders(csp));
-	const privateHeaders = Object.freeze({
-		...publicHeaders,
-		...privacyHeaders("/admin", [/^\/admin/u]),
-	});
-	return { policy: requestPolicy(siteOrigin()), publicHeaders, privateHeaders };
+	return {
+		policy: requestPolicy(siteOrigin()),
+		headers: createHeaderPolicy(csp, PRIVATE_PATHS),
+	};
 }
 
 function jsonError(status: number, message: string): Response {
@@ -80,15 +73,6 @@ async function applyVerdict(
 	return null;
 }
 
-function responseHeaders(
-	security: SiteSecurity,
-	pathname: string,
-): Readonly<Record<string, string>> {
-	return PRIVATE_PATHS.some((pattern) => pattern.test(pathname))
-		? security.privateHeaders
-		: security.publicHeaders;
-}
-
 async function dispatch(
 	inner: WorkerFetch,
 	request: Request,
@@ -113,8 +97,7 @@ async function dispatch(
 export function secureFetch(inner: WorkerFetch): WorkerFetch {
 	return async (request, env, ctx) => {
 		site ??= buildSiteSecurity();
-		const security = site;
-		const { policy } = security;
+		const { headers, policy } = site;
 		const { guarded, pathname, verdict } = inspectRequest(request, policy);
 		const rejected = await applyVerdict(request, verdict);
 		const response =
@@ -126,6 +109,6 @@ export function secureFetch(inner: WorkerFetch): WorkerFetch {
 				ctx,
 				guarded ? policy.maxBodyBytes : null,
 			));
-		return withHeaders(response, responseHeaders(security, pathname));
+		return headers.apply(response, pathname);
 	};
 }

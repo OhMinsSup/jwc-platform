@@ -2,8 +2,11 @@ import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { paymentStateOf } from "../../features/submissions/domain/submission-view";
+import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
 import { getSubmissionViewFn } from "../../features/submissions/functions";
 import { track } from "../../platform/analytics/client";
+import { formatWon } from "../../platform/format";
 import { pageMeta } from "../../platform/metadata";
 import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";
@@ -26,7 +29,10 @@ export const Route = createFileRoute("/r/$id")({
 });
 
 /** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary, 낼 돈이 없으면(면제) brand (색 + 점 + 글자) */
-const PAYMENT_BADGE = {
+const PAYMENT_BADGE: Record<
+	SubmissionPaymentState,
+	{ label: string; tone: "positive" | "cautionary" | "brand" }
+> = {
 	paid: {
 		label: "입금 확인",
 		tone: "positive",
@@ -39,23 +45,7 @@ const PAYMENT_BADGE = {
 		label: "회비 면제",
 		tone: "brand",
 	},
-} as const;
-
-type PaymentState = keyof typeof PAYMENT_BADGE;
-
-/** 회비 설정이 없으면 null. 0원(면제)은 입금을 기다리지 않는다 */
-function paymentStateOf(view: {
-	amount: number | null;
-	paid: boolean;
-}): PaymentState | null {
-	if (view.amount === null) {
-		return null;
-	}
-	if (view.amount === 0) {
-		return "free";
-	}
-	return view.paid ? "paid" : "unpaid";
-}
+};
 
 /** 답변 목록 (저장소에 저장된 뒤에만 이 화면에 온다) */
 function AnswerList({
@@ -115,7 +105,7 @@ function SubmissionPage() {
 					<p className="flex items-baseline justify-between">
 						<span className="text-muted-foreground">납부 금액</span>
 						<strong className="text-lg font-bold tabular-nums">
-							{view.amount.toLocaleString("ko-KR")}원
+							{formatWon(view.amount)}
 						</strong>
 					</p>
 					{view.account && (

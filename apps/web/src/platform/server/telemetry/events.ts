@@ -32,6 +32,7 @@ export const SERVER_EVENTS = {
 		fields: ["kind", "mode"],
 		analytics: true,
 	},
+	"sms.receipt_record_failed": { fields: ["kind", "error"] },
 	"sms.processed": { fields: ["kind", "result", "traceId"] },
 	"sms.failed": {
 		fields: ["kind", "code", "attempts", "error", "traceId"],

@@ -1,4 +1,3 @@
-import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -51,8 +50,6 @@ function loadTurnstile(): Promise<TurnstileApi> {
 	});
 	return scriptLoading;
 }
-
-const rootApi = getRouteApi("__root__");
 
 function TurnstileWidget({
 	siteKey,
@@ -107,12 +104,10 @@ export interface HumanCheck {
 	widget: React.ReactNode;
 }
 
-/** 확인 단계에서 쓰는 봇 방지 상태. 미리보기(관리자)에서는 끈다 */
-export function useHumanCheck(enabled: boolean): HumanCheck {
-	const { turnstileSiteKey } = rootApi.useLoaderData();
+/** 확인 단계에서 쓰는 봇 방지 상태. 사이트 키가 없으면(미리보기·로컬) 비활성 */
+export function useHumanCheck(siteKey: string | null): HumanCheck {
 	const [token, setToken] = useState<string | null>(null);
 	const [generation, setGeneration] = useState(0);
-	const siteKey = enabled ? turnstileSiteKey : null;
 	if (!siteKey) {
 		return {
 			ready: true,

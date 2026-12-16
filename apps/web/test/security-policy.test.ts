@@ -1,5 +1,5 @@
 import { recordingFetch, rejectionOf } from "@jwc/common/testing";
-import { buildCsp, privacyHeaders } from "@jwc/security/headers";
+import { buildCsp, createHeaderPolicy } from "@jwc/security/headers";
 import { inspectRequest } from "@jwc/security/request-policy";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -15,6 +15,8 @@ const SITE = "https://forms.example.org";
 const POLICY = requestPolicy(SITE);
 
 describe("개인정보 응답 보호", () => {
+	const headers = createHeaderPolicy("default-src 'self'", PRIVATE_PATHS);
+
 	it.each([
 		"/r/private-token",
 		"/admin/forms",
@@ -22,7 +24,7 @@ describe("개인정보 응답 보호", () => {
 		"/_serverFn/private-function",
 		"/api/auth/get-session",
 	])("개인정보 경로 %s는 캐시와 리퍼러 전송을 막는다", (pathname) => {
-		expect(privacyHeaders(pathname, PRIVATE_PATHS)).toMatchObject({
+		expect(headers.headersFor(pathname)).toMatchObject({
 			"cache-control": "no-store",
 			"referrer-policy": "no-referrer",
 			"x-robots-tag": "noindex, nofollow",
@@ -30,7 +32,9 @@ describe("개인정보 응답 보호", () => {
 	});
 
 	it("공개 폼 HTML의 캐시 정책을 강제하지 않는다", () => {
-		expect(privacyHeaders("/f/retreat", PRIVATE_PATHS)).toStrictEqual({});
+		expect(headers.headersFor("/f/retreat")).not.toHaveProperty(
+			"cache-control",
+		);
 	});
 });
 

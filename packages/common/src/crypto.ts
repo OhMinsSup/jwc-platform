@@ -94,19 +94,15 @@ export async function hmacHex(
 	);
 }
 
-/** 외부 공유 비밀(웹훅 등)로 HMAC-SHA256 서명 */
-export async function hmacWithSecret(
-	secret: string,
-	message: string,
-): Promise<string> {
-	const key = await crypto.subtle.importKey(
+/** 외부 공유 비밀(웹훅·SMS 인증 등)을 HMAC-SHA256 CryptoKey로 가져온다 */
+export function importHmacKey(secret: string): Promise<CryptoKey> {
+	return crypto.subtle.importKey(
 		"raw",
 		utf8(secret),
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
 		["sign"],
 	);
-	return await hmacHex(key, message);
 }
 
 export function encryptJson(key: CryptoKey, value: unknown): Promise<string> {

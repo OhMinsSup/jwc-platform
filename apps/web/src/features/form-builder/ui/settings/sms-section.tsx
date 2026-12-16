@@ -1,5 +1,5 @@
+import { DEFAULT_TEMPLATES } from "@jwc/form-builder/defaults";
 import { anchorChoices } from "@jwc/form-builder/derive";
-import { DEFAULT_TEMPLATES } from "@jwc/form-builder/reducer-settings";
 import type {
 	FormDefinition,
 	NotificationKind,

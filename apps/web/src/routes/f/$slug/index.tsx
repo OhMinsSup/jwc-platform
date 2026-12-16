@@ -1,6 +1,11 @@
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { CenteredMessage } from "@jwc/ui-patterns/components/centered-message";
-import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	getRouteApi,
+	notFound,
+	useNavigate,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 
@@ -58,8 +63,11 @@ export const Route = createFileRoute("/f/$slug/")({
 	component: FormPage,
 });
 
+const rootApi = getRouteApi("__root__");
+
 function FormPage() {
 	const { slug, accepting, definition } = Route.useLoaderData();
+	const { turnstileSiteKey } = rootApi.useLoaderData();
 	const { step } = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const current = stepFromSearch(definition, step);
@@ -102,6 +110,7 @@ function FormPage() {
 				onStepChange={onStepChange}
 				slug={slug}
 				step={current}
+				turnstileSiteKey={turnstileSiteKey}
 			/>
 		</PublicShell>
 	);

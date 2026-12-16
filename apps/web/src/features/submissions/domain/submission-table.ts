@@ -2,6 +2,7 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { formLayout } from "@jwc/form-core/definition/layout";
+import { owesPayment } from "@jwc/form-core/payment";
 
 /**
  * 관리자 응답 목록(열 배열). 행 r의 값은 각 열의 r번째 칸이다.
@@ -88,7 +89,7 @@ function internGroup(
 }
 
 /** 행 하나의 미리보기 값들 (검색용) */
-export function rowCells(table: SubmissionTable, row: number): string[] {
+function rowCells(table: SubmissionTable, row: number): string[] {
 	return table.cells.map((values) => values[row] ?? "");
 }
 
@@ -130,4 +131,59 @@ export function previewFields(
 		}
 	}
 	return fields.slice(0, limit);
+}
+
+/** 납입 필터 → 행 조건(납입·금액 열만 본다). 필터가 늘면 이 표에 한 줄 추가 */
+export const PAID_FILTERS = {
+	all: { label: "전체", test: () => true },
+	unpaid: {
+		label: "미납",
+		test: (table: SubmissionTable, row: number) =>
+			table.paid[row] !== true && owesPayment(table.amount[row] ?? null),
+	},
+	paid: {
+		label: "납입",
+		test: (table: SubmissionTable, row: number) =>
+			table.paid[row] === true && owesPayment(table.amount[row] ?? null),
+	},
+	exempt: {
+		label: "면제",
+		test: (table: SubmissionTable, row: number) =>
+			!owesPayment(table.amount[row] ?? null),
+	},
+} as const;
+export type PaidFilter = keyof typeof PAID_FILTERS;
+
+function rowMatchesQuery(
+	table: SubmissionTable,
+	row: number,
+	needle: string,
+): boolean {
+	if (needle === "") {
+		return true;
+	}
+	const group = groupLabelOf(table, row);
+	if (group?.toLowerCase().includes(needle)) {
+		return true;
+	}
+	return rowCells(table, row).some((text) =>
+		text.toLowerCase().includes(needle),
+	);
+}
+
+/** 납입 필터 + 검색어에 맞는 행 번호 (셀 텍스트와 그룹 이름 모두 검색) */
+export function filterSubmissionRows(
+	table: SubmissionTable,
+	filter: PaidFilter,
+	query: string,
+): number[] {
+	const predicate = PAID_FILTERS[filter].test;
+	const needle = query.trim().toLowerCase();
+	const rows: number[] = [];
+	for (let row = 0; row < table.ids.length; row += 1) {
+		if (predicate(table, row) && rowMatchesQuery(table, row, needle)) {
+			rows.push(row);
+		}
+	}
+	return rows;
 }

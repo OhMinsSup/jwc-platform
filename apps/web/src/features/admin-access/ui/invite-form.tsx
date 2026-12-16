@@ -1,3 +1,4 @@
+import { Callout } from "@jwc/ui-patterns/components/callout";
 import { CopyButton } from "@jwc/ui-patterns/components/copy-button";
 import { Button } from "@jwc/ui/components/button";
 import { Input } from "@jwc/ui/components/input";
@@ -8,10 +9,8 @@ import { KeyRound, Loader2, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { DateTimeText } from "../../../platform/ui/date-time-text";
+import { MAX_EMAIL_LENGTH } from "../domain/admin-input";
 import { createInviteFn } from "../functions";
-
-/** RFC 5321 주소 길이 상한 (서버 검증과 같은 값) */
-const MAX_EMAIL_LENGTH = 254;
 
 interface IssuedInvite {
 	code: string;
@@ -27,15 +26,19 @@ function useCreateInvite() {
 	const form = useForm({
 		defaultValues: { email: "" },
 		onSubmit: async ({ value, formApi }) => {
-			const result = await createInviteFn({ data: { email: value.email } });
-			if (!result.ok) {
-				setError(result.message);
-				return;
-			}
 			setError(null);
-			setIssued(result.data);
-			formApi.reset();
-			await router.invalidate();
+			try {
+				const result = await createInviteFn({ data: { email: value.email } });
+				if (!result.ok) {
+					setError(result.message);
+					return;
+				}
+				setIssued(result.data);
+				formApi.reset();
+				await router.invalidate();
+			} catch {
+				setError("초대 코드를 만들지 못했습니다. 잠시 후 다시 시도해주세요.");
+			}
 		},
 	});
 	return { form, issued, error };
@@ -129,9 +132,9 @@ export function InviteForm() {
 					</p>
 				</div>
 				{error && (
-					<p className="text-destructive text-sm" role="alert">
+					<Callout role="alert" tone="danger">
 						{error}
-					</p>
+					</Callout>
 				)}
 			</form>
 			<div aria-live="polite">{issued && <IssuedCode invite={issued} />}</div>

@@ -1,3 +1,4 @@
+import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import {
 	Dialog,
@@ -93,15 +94,20 @@ function useCreateForm() {
 	const form = useForm({
 		defaultValues: EMPTY_FORM,
 		onSubmit: async ({ value }) => {
-			const result = await createFormFn({ data: value });
-			if (!result.ok) {
-				setError(result.message);
-				return;
+			setError(null);
+			try {
+				const result = await createFormFn({ data: value });
+				if (!result.ok) {
+					setError(result.message);
+					return;
+				}
+				await navigate({
+					to: "/admin/forms/$formId",
+					params: { formId: result.data },
+				});
+			} catch {
+				setError("폼을 만들지 못했습니다. 잠시 후 다시 시도해주세요.");
 			}
-			await navigate({
-				to: "/admin/forms/$formId",
-				params: { formId: result.data },
-			});
 		},
 	});
 	return { form, error, clearError: () => setError(null) };
@@ -212,9 +218,9 @@ export function CreateFormDialog() {
 						)}
 					</form.Field>
 					{error && (
-						<p className="text-destructive text-sm" role="alert">
+						<Callout role="alert" tone="danger">
 							{error}
-						</p>
+						</Callout>
 					)}
 					<DialogFooter>
 						<SubmitButton form={form} />

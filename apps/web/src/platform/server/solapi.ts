@@ -1,5 +1,5 @@
-import { hmacWithSecret } from "@jwc/common/crypto";
-import { bytesToHex, utf8 } from "@jwc/common/encoding";
+import { hmacHex, importHmacKey } from "@jwc/common/crypto";
+import { bytesToHex } from "@jwc/common/encoding";
 import { z } from "zod";
 
 /**
@@ -44,15 +44,6 @@ function formatAuthHeader(
 	return `HMAC-SHA256 apiKey=${apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 }
 
-export async function solapiAuthHeader(
-	config: SolapiConfig,
-	date: string,
-	salt: string,
-): Promise<string> {
-	const signature = await hmacWithSecret(config.apiSecret, date + salt);
-	return formatAuthHeader(config.apiKey, date, salt, signature);
-}
-
 export function createSolapiSender(
 	config: SolapiConfig,
 	fetchImpl: typeof fetch = fetch,
@@ -60,16 +51,8 @@ export function createSolapiSender(
 ): SmsSender {
 	let hmacKeyPromise: Promise<CryptoKey> | null = null;
 	const sign = async (payload: string): Promise<string> => {
-		hmacKeyPromise ??= crypto.subtle.importKey(
-			"raw",
-			utf8(config.apiSecret),
-			{ name: "HMAC", hash: "SHA-256" },
-			false,
-			["sign"],
-		);
-		const key = await hmacKeyPromise;
-		const signature = await crypto.subtle.sign("HMAC", key, utf8(payload));
-		return bytesToHex(new Uint8Array(signature));
+		hmacKeyPromise ??= importHmacKey(config.apiSecret);
+		return await hmacHex(await hmacKeyPromise, payload);
 	};
 	return {
 		async send(to, text) {

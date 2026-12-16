@@ -1,7 +1,7 @@
 import { recordingFetch } from "@jwc/common/testing";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildCsp, privacyHeaders, withHeaders } from "../src/headers";
+import { buildCsp, createHeaderPolicy } from "../src/headers";
 import { createRateLimiter, RateLimitExceededError } from "../src/rate-limit";
 import type { BucketStore } from "../src/rate-limit";
 import { inspectRequest } from "../src/request-policy";
@@ -109,22 +109,30 @@ describe(buildCsp, () => {
 	});
 });
 
-describe(privacyHeaders, () => {
-	it("비공개 경로만 no-store/noindex", () => {
-		expect(privacyHeaders("/r/1", [/^\/r\//u])).toMatchObject({
-			"cache-control": "no-store",
-		});
-		expect(privacyHeaders("/f/1", [/^\/r\//u])).toStrictEqual({});
-	});
-});
+describe(createHeaderPolicy, () => {
+	const headers = createHeaderPolicy("default-src 'self'", [/^\/r\//u]);
 
-describe(withHeaders, () => {
-	it("상태와 본문을 유지하고 헤더를 덧붙인다", async () => {
-		const response = withHeaders(new Response("body", { status: 201 }), {
-			"x-test": "1",
+	it("비공개 경로만 no-store/noindex/no-referrer를 덧붙인다", () => {
+		expect(headers.headersFor("/r/1")).toMatchObject({
+			"content-security-policy": "default-src 'self'",
+			"cache-control": "no-store",
+			"x-robots-tag": "noindex, nofollow",
+			"referrer-policy": "no-referrer",
 		});
+		expect(headers.headersFor("/f/1")).toMatchObject({
+			"content-security-policy": "default-src 'self'",
+			"referrer-policy": "strict-origin-when-cross-origin",
+		});
+		expect(headers.headersFor("/f/1")).not.toHaveProperty("cache-control");
+	});
+
+	it("apply는 상태와 본문을 유지하고 경로별 보안 헤더를 붙인다", async () => {
+		const response = headers.apply(
+			new Response("body", { status: 201 }),
+			"/r/1",
+		);
 		expect(response.status).toBe(201);
-		expect(response.headers.get("x-test")).toBe("1");
+		expect(response.headers.get("cache-control")).toBe("no-store");
 		await expect(response.text()).resolves.toBe("body");
 	});
 });
