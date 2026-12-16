@@ -1,26 +1,25 @@
 import { MAX_SHEET_TITLE_LENGTH } from "@jwc/google/spreadsheet-ref";
-import { Callout } from "@jwc/ui-patterns/components/callout";
-import { CopyButton } from "@jwc/ui-patterns/components/copy-button";
 import { Button } from "@jwc/ui/components/button";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
+import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
 import { updateSheetLocationFn } from "../functions/admin";
 import type { getSheetSettingsFn } from "../functions/admin";
+import {
+	MovedResponsesNote,
+	SaveFeedback,
+	ServiceAccountNote,
+} from "./sheet-settings-notes";
+import type { Feedback } from "./sheet-settings-notes";
 
 export type SheetSettings = Extract<
 	Awaited<ReturnType<typeof getSheetSettingsFn>>,
 	{ ok: true }
 >["data"];
-
-type Feedback =
-	| { kind: "idle" }
-	| { kind: "saved" }
-	| { kind: "failed"; message: string; fieldErrors: Record<string, string> };
 
 const IDLE: Feedback = { kind: "idle" };
 
@@ -70,39 +69,31 @@ async function saveSheetLocation(
 }
 
 /**
- * 입력값 + 저장. 저장하면 서버가 정리한 값(URL → ID, 앞뒤 공백 제거)으로 입력칸을 바꾸고,
+ * 입력값 + 저장. 저장하면 서버가 정리한 값(URL → ID, 앞뒤 공백 제거)으로 입력칸을 다시 채우고,
  * 같은 폼의 다른 화면(머리의 "응답 시트" 링크 등)을 다시 읽는다.
  */
 function useSheetLocationForm(settings: SheetSettings) {
 	const router = useRouter();
-	const [spreadsheet, setSpreadsheet] = useState(settings.spreadsheetId);
-	const [sheetName, setSheetName] = useState(settings.sheetName);
-	const [pending, setPending] = useState(false);
 	const [feedback, setFeedback] = useState<Feedback>(IDLE);
-	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		setPending(true);
+	const form = useForm({
+		defaultValues: {
+			spreadsheet: settings.spreadsheetId,
+			sheetName: settings.sheetName,
+		},
 		// saveSheetLocation은 예외를 던지지 않는다 (전송 오류도 결과로 바꾼다) → 처리 중 표시가 항상 풀린다
-		const outcome = await saveSheetLocation(settings.id, {
-			spreadsheet,
-			sheetName,
-		});
-		setPending(false);
-		setFeedback(outcome.feedback);
-		if (outcome.saved) {
-			setSpreadsheet(outcome.saved.spreadsheetId ?? "");
-			setSheetName(outcome.saved.sheetName);
-			await router.invalidate();
-		}
-	};
-	return {
-		values: { spreadsheet, sheetName },
-		handleSpreadsheetChange: setSpreadsheet,
-		handleSheetNameChange: setSheetName,
-		pending,
-		feedback,
-		handleSubmit,
-	};
+		onSubmit: async ({ value, formApi }) => {
+			const outcome = await saveSheetLocation(settings.id, value);
+			setFeedback(outcome.feedback);
+			if (outcome.saved) {
+				formApi.reset({
+					spreadsheet: outcome.saved.spreadsheetId ?? "",
+					sheetName: outcome.saved.sheetName,
+				});
+				await router.invalidate();
+			}
+		},
+	});
+	return { form, feedback };
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -182,64 +173,27 @@ function SheetNameField({ error, onChange, value }: TextFieldProps) {
 	);
 }
 
-function ServiceAccountNote({ email }: { email: string }) {
-	return (
-		<Callout role="note" title="스프레드시트 공유가 필요합니다" tone="info">
-			<p className="text-muted-foreground text-sm">
-				새 스프레드시트를 쓰려면 아래 서비스 계정을 해당 스프레드시트의{" "}
-				<strong className="text-foreground font-medium">편집자</strong>로
-				공유해주세요.
-			</p>
-			<span className="bg-muted inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1">
-				<code className="min-w-0 font-mono text-xs break-all">{email}</code>
-				<CopyButton label="서비스 계정 주소 복사" text={email} />
-			</span>
-		</Callout>
-	);
-}
-
-/** 저장 결과. 성공 문장은 output(상태 알림)으로 읽어 준다 */
-function SaveFeedback({ feedback }: { feedback: Feedback }) {
-	if (feedback.kind === "failed") {
-		return <Callout role="alert" title={feedback.message} tone="danger" />;
-	}
-	return (
-		<output className="block empty:hidden">
-			{feedback.kind === "saved" && (
-				<Callout title="응답 시트 설정을 저장했습니다." tone="success" />
-			)}
-		</output>
-	);
-}
-
-function MovedResponsesNote() {
-	return (
-		<Callout
-			role="note"
-			title="이미 받은 응답은 옮겨지지 않습니다"
-			tone="warning"
-		>
-			<p className="text-muted-foreground text-sm">
-				저장하면 이후 응답·응답 목록·납입 변경은 새 위치를 씁니다. 기존 응답이
-				필요하면 시트에서 직접 옮겨주세요.
-			</p>
-		</Callout>
-	);
-}
+type SheetLocationForm = ReturnType<typeof useSheetLocationForm>["form"];
 
 function FormActions({
-	pending,
+	form,
 	spreadsheetUrl,
 }: {
-	pending: boolean;
+	form: SheetLocationForm;
 	spreadsheetUrl: string;
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			<Button disabled={pending} type="submit">
-				{pending && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-				저장
-			</Button>
+			<form.Subscribe selector={(state) => state.isSubmitting}>
+				{(pending) => (
+					<Button disabled={pending} type="submit">
+						{pending && (
+							<Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+						)}
+						저장
+					</Button>
+				)}
+			</form.Subscribe>
 			<a
 				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm hover:underline"
 				href={spreadsheetUrl}
@@ -256,38 +210,48 @@ function FormActions({
 
 /** 폼의 응답 시트 위치(스프레드시트 + 탭) 설정 */
 export function SheetSettingsForm({ settings }: { settings: SheetSettings }) {
-	const {
-		values,
-		pending,
-		feedback,
-		handleSubmit,
-		handleSpreadsheetChange,
-		handleSheetNameChange,
-	} = useSheetLocationForm(settings);
+	const { form, feedback } = useSheetLocationForm(settings);
 	const fieldErrors = feedback.kind === "failed" ? feedback.fieldErrors : {};
 	return (
-		<form className="max-w-xl min-w-0 space-y-5" onSubmit={handleSubmit}>
+		<form
+			className="max-w-xl min-w-0 space-y-5"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (form.state.isSubmitting) {
+					return;
+				}
+				void form.handleSubmit();
+			}}
+		>
 			<div className="space-y-1">
 				<h2 className="text-base font-semibold">응답 시트</h2>
 				<p className="text-muted-foreground text-sm">
 					신청 응답을 저장할 구글 스프레드시트와 탭을 정합니다.
 				</p>
 			</div>
-			<SpreadsheetField
-				defaultSpreadsheetUrl={settings.defaultSpreadsheetUrl}
-				error={fieldErrors.spreadsheetId}
-				onChange={handleSpreadsheetChange}
-				value={values.spreadsheet}
-			/>
-			<SheetNameField
-				error={fieldErrors.sheetName}
-				onChange={handleSheetNameChange}
-				value={values.sheetName}
-			/>
+			<form.Field name="spreadsheet">
+				{(field) => (
+					<SpreadsheetField
+						defaultSpreadsheetUrl={settings.defaultSpreadsheetUrl}
+						error={fieldErrors.spreadsheetId}
+						onChange={field.handleChange}
+						value={field.state.value}
+					/>
+				)}
+			</form.Field>
+			<form.Field name="sheetName">
+				{(field) => (
+					<SheetNameField
+						error={fieldErrors.sheetName}
+						onChange={field.handleChange}
+						value={field.state.value}
+					/>
+				)}
+			</form.Field>
 			<ServiceAccountNote email={settings.serviceAccountEmail} />
 			{settings.published && <MovedResponsesNote />}
 			<SaveFeedback feedback={feedback} />
-			<FormActions pending={pending} spreadsheetUrl={settings.spreadsheetUrl} />
+			<FormActions form={form} spreadsheetUrl={settings.spreadsheetUrl} />
 		</form>
 	);
 }

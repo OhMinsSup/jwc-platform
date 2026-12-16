@@ -1,12 +1,12 @@
-import { formText } from "@jwc/common/form-data";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { Field, FieldGroup } from "@jwc/ui/components/field";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
+import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode, SubmitEvent } from "react";
+import type { ReactNode } from "react";
 
 import { AppIcon } from "./brand-mark";
 
@@ -35,37 +35,83 @@ interface AuthCardProps {
 	title: string;
 }
 
-function AuthField({ field }: { field: AuthFieldDef }) {
+const NETWORK_FAILURE_MESSAGE =
+	"요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요";
+
+async function submitAuth(
+	onSubmit: AuthCardProps["onSubmit"],
+	values: Record<string, string>,
+) {
+	try {
+		return await onSubmit(values);
+	} catch (error) {
+		if (!(error instanceof Error)) {
+			throw error;
+		}
+		return NETWORK_FAILURE_MESSAGE;
+	}
+}
+
+/**
+ * 필드 목록(데이터)에서 입력값을 만든 TanStack Form. 입력 형식(required·pattern·길이)은 브라우저 검증이
+ * 맡고, 실패 문장은 서버 결과로만 받는다. 제출 중 표시는 폼 상태(isSubmitting)에서 읽는다.
+ */
+function useAuthForm(
+	fields: AuthFieldDef[],
+	onSubmit: AuthCardProps["onSubmit"],
+) {
+	const [error, setError] = useState<string | null>(null);
+	const form = useForm({
+		defaultValues: Object.fromEntries(
+			fields.map((field) => [field.name, ""]),
+		) as Record<string, string>,
+		onSubmit: async ({ value }) => {
+			setError(await submitAuth(onSubmit, value));
+		},
+	});
+	return { form, error };
+}
+
+type AuthForm = ReturnType<typeof useAuthForm>["form"];
+
+function AuthField({ field, form }: { field: AuthFieldDef; form: AuthForm }) {
 	const hintId = `${field.name}-hint`;
 	return (
-		<Field>
-			<Label
-				className="text-muted-foreground type-label2 gap-1 font-medium"
-				htmlFor={field.name}
-			>
-				{field.label}
-				{field.optional === true && (
-					<span className="text-faint-foreground">(선택)</span>
-				)}
-			</Label>
-			<Input
-				aria-describedby={field.hint ? hintId : undefined}
-				autoComplete={field.autoComplete}
-				id={field.name}
-				minLength={field.minLength}
-				maxLength={field.maxLength}
-				inputMode={field.inputMode}
-				pattern={field.pattern}
-				name={field.name}
-				required={field.optional !== true}
-				type={field.type}
-			/>
-			{field.hint && (
-				<p className="text-faint-foreground type-caption1" id={hintId}>
-					{field.hint}
-				</p>
+		<form.Field name={field.name}>
+			{(input) => (
+				<Field>
+					<Label
+						className="text-muted-foreground type-label2 gap-1 font-medium"
+						htmlFor={field.name}
+					>
+						{field.label}
+						{field.optional === true && (
+							<span className="text-faint-foreground">(선택)</span>
+						)}
+					</Label>
+					<Input
+						aria-describedby={field.hint ? hintId : undefined}
+						autoComplete={field.autoComplete}
+						id={field.name}
+						minLength={field.minLength}
+						maxLength={field.maxLength}
+						inputMode={field.inputMode}
+						pattern={field.pattern}
+						name={field.name}
+						onBlur={input.handleBlur}
+						onChange={(event) => input.handleChange(event.target.value)}
+						required={field.optional !== true}
+						type={field.type}
+						value={input.state.value ?? ""}
+					/>
+					{field.hint && (
+						<p className="text-faint-foreground type-caption1" id={hintId}>
+							{field.hint}
+						</p>
+					)}
+				</Field>
 			)}
-		</Field>
+		</form.Field>
 	);
 }
 
@@ -97,6 +143,19 @@ function AuthHeading({
 	);
 }
 
+function SubmitButton({ form, label }: { form: AuthForm; label: string }) {
+	return (
+		<form.Subscribe selector={(state) => state.isSubmitting}>
+			{(pending) => (
+				<Button className="w-full" disabled={pending} size="lg" type="submit">
+					{pending && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
+					{label}
+				</Button>
+			)}
+		</form.Subscribe>
+	);
+}
+
 /**
  * 로그인/가입 화면 공용 (Montage 인증 카드): 중립 캔버스 가운데 400px 상승 카드, 표식 → 제목 → 입력 → 주 버튼.
  * 필드 목록은 데이터로 받는다.
@@ -110,64 +169,33 @@ export function AuthCard({
 	onSubmit,
 	children,
 }: AuthCardProps) {
-	const { error, pending, handleSubmit } = useAuthSubmission(fields, onSubmit);
+	const { form, error } = useAuthForm(fields, onSubmit);
 	return (
 		<main className="bg-canvas flex min-h-svh items-center justify-center p-5">
 			<div className="bg-card border-border shadow-elev-sm w-full max-w-[400px] rounded-3xl border px-6 py-10 sm:p-10">
-				<form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+				<form
+					className="flex flex-col gap-6"
+					onSubmit={(event) => {
+						event.preventDefault();
+						// 버튼은 제출 중 비활성이지만 입력칸의 Enter는 막지 않으므로 여기서도 거른다
+						if (form.state.isSubmitting) {
+							return;
+						}
+						void form.handleSubmit();
+					}}
+				>
 					<AuthHeading description={description} title={title} />
 					{children}
 					<FieldGroup>
 						{fields.map((field) => (
-							<AuthField field={field} key={field.name} />
+							<AuthField field={field} form={form} key={field.name} />
 						))}
 					</FieldGroup>
 					<AuthError message={error} />
-					<Button className="w-full" disabled={pending} size="lg" type="submit">
-						{pending && (
-							<Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-						)}
-						{submitLabel}
-					</Button>
+					<SubmitButton form={form} label={submitLabel} />
 					{footer}
 				</form>
 			</div>
 		</main>
 	);
-}
-
-async function submitAuth(
-	onSubmit: AuthCardProps["onSubmit"],
-	values: Record<string, string>,
-) {
-	try {
-		return await onSubmit(values);
-	} catch (error) {
-		if (!(error instanceof Error)) {
-			throw error;
-		}
-		return "요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요";
-	}
-}
-
-function useAuthSubmission(
-	fields: AuthFieldDef[],
-	onSubmit: AuthCardProps["onSubmit"],
-) {
-	const [error, setError] = useState<string | null>(null);
-	const [pending, setPending] = useState(false);
-	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-		event.preventDefault();
-		if (pending) {
-			return;
-		}
-		const data = new FormData(event.currentTarget);
-		const values = Object.fromEntries(
-			fields.map((field) => [field.name, formText(data, field.name)]),
-		);
-		setPending(true);
-		setError(await submitAuth(onSubmit, values));
-		setPending(false);
-	}
-	return { error, pending, handleSubmit };
 }
