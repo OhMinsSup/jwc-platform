@@ -1,12 +1,6 @@
-import { parseFormDefinition } from "@jwc/form-core/definition/definition";
-import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-	owesPayment,
-	paymentDueFor,
-	summarizePayment,
-} from "../src/features/submissions/domain/payment";
+import { summarizePayment } from "../src/features/submissions/domain/payment";
 
 const FULL = 65_000;
 const DAY = 35_000;
@@ -73,25 +67,5 @@ describe(summarizePayment, () => {
 			outstanding: 0,
 			groups: [],
 		});
-	});
-});
-
-describe(paymentDueFor, () => {
-	const parsed = parseFormDefinition(retreat2026Definition);
-	if (!parsed.ok) {
-		throw new Error(JSON.stringify(parsed.issues));
-	}
-	const paymentDueOf = paymentDueFor(parsed.definition);
-
-	it("VIP(면제) 응답은 0원, 그룹은 면제 이름", () => {
-		const due = paymentDueOf({ is_vip: true, stay_type: "full" });
-		expect(due).toStrictEqual({ amount: 0, group: "VIP" });
-		expect(owesPayment(due)).toBe(false);
-	});
-
-	it("일반 응답은 옵션 금액과 옵션 이름", () => {
-		const due = paymentDueOf({ is_vip: false, stay_type: "full" });
-		expect(due).toStrictEqual({ amount: FULL, group: "3박4일" });
-		expect(owesPayment(due)).toBe(true);
 	});
 });

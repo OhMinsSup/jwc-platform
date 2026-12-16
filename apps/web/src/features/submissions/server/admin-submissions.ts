@@ -2,14 +2,14 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
+import { paymentDueFor } from "@jwc/form-core/payment";
+import type { PaymentDue } from "@jwc/form-core/payment";
 import { createZoneClock } from "@jwc/form-core/time";
 import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import type { StoredSubmission } from "@jwc/submission-store";
 
 import { publishedFormById } from "../../forms/server/definitions";
 import { responseStore } from "../../forms/server/response-sheet";
-import { paymentDueFor } from "../domain/payment";
-import type { PaymentDue } from "../domain/payment";
 import { listStoredKeys } from "./submission-keys-repository";
 
 const PREVIEW_COLUMN_LIMIT = 6;

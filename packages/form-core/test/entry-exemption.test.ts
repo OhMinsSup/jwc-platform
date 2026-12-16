@@ -6,12 +6,11 @@ import type { FormDefinition } from "../src/definition/definition";
 import { formLayout } from "../src/definition/layout";
 import { nextStep, resolveVisibility } from "../src/logic/visibility";
 import {
-	computeAmount,
-	exemptionOf,
 	messageVariables,
 	renderTemplate,
 	templateFor,
 } from "../src/messaging";
+import { computeAmount, exemptionOf } from "../src/payment";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
 const VIP_ANSWERS = {

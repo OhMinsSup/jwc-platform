@@ -11,7 +11,7 @@ import {
 	resolveVisibility,
 	visibleFields,
 } from "@jwc/form-core/logic/visibility";
-import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
+import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
 

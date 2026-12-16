@@ -7,7 +7,7 @@ import {
 	resolveVisibility,
 	visibleFields,
 } from "@jwc/form-core/logic/visibility";
-import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
+import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
 import { createZoneClock } from "@jwc/form-core/time";
 
 import { domainError } from "../../../platform/server/errors/domain-error";

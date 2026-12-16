@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-	computeAmount,
 	messageVariables,
 	renderTemplate,
 	templateFor,
 } from "../src/messaging";
+import { computeAmount } from "../src/payment";
 import { createZoneClock } from "../src/time";
 import { retreat, validRetreatAnswers } from "./fixtures";
 

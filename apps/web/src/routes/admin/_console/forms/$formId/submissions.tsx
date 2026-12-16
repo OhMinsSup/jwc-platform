@@ -1,4 +1,5 @@
 import { keysOf } from "@jwc/common/object";
+import { owesPayment } from "@jwc/form-core/payment";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { CountFilter } from "@jwc/ui-patterns/components/count-filter";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
@@ -7,10 +8,7 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 
-import {
-	owesPayment,
-	summarizePayment,
-} from "../../../../../features/submissions/domain/payment";
+import { summarizePayment } from "../../../../../features/submissions/domain/payment";
 import {
 	listSubmissionsFn,
 	markPaidFn,
@@ -47,7 +45,7 @@ const PAID_FILTERS = {
 	all: { label: "전체", test: () => true },
 	unpaid: {
 		label: "미납",
-		test: (row: SubmissionRow) => !row.paid && owesPayment(row),
+		test: (row: SubmissionRow) => !row.paid && owesPayment(row.amount),
 	},
 	paid: { label: "납입", test: (row: SubmissionRow) => row.paid },
 } as const;
