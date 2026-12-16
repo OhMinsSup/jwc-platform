@@ -96,7 +96,6 @@ sequenceDiagram
 | `packages/ui-patterns`      | `@jwc/ui-patterns`       | `@jwc/ui` 기반 재사용 패턴(상태 배지, 선택기, 대화상자, 날짜/시각 입력) | [web](rules/web.md)                            |
 | `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트 | [testing](rules/testing.md)                    |
 | `tooling/playwright`        | `@jwc/playwright-config` | 워크스페이스 공용 Playwright 베이스 설정(`ko-KR`, `Asia/Seoul`, CI)     | [testing](rules/testing.md)                    |
-| `tooling/typescript`        | `@jwc/tsconfig`          | 공용 TypeScript 기본 설정                                               | [workflow](rules/workflow.md)                  |
 | `tooling/lint-plugins`      | —                        | Oxlint 전용 규칙(`jwc/no-reexport`, `jwc/no-arbitrary-design-tokens`)   | [workflow](rules/workflow.md)                  |
 
 ## 의존 방향
@@ -152,5 +151,6 @@ flowchart LR
 | 파일                                                        | 무엇                              |
 | ----------------------------------------------------------- | --------------------------------- |
 | [vite.config.ts](../vite.config.ts)                         | 포맷·린트·층 규칙·테스트 프로젝트 |
+| [tsconfig.base.json](../tsconfig.base.json)                 | 워크스페이스 공용 TypeScript 설정 |
 | [pnpm-workspace.yaml](../pnpm-workspace.yaml)               | 워크스페이스 목록과 catalog 버전  |
 | [apps/web/test/docs.test.ts](../apps/web/test/docs.test.ts) | 문서 틀·링크·의존 그림 검증       |

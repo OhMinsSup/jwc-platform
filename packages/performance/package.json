@@ -26,7 +26,6 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@jwc/tsconfig": "workspace:*",
 		"@types/node": "catalog:",
 		"dotenv-cli": "catalog:",
 		"typescript": "catalog:",

@@ -27,7 +27,6 @@
 		"tw-animate-css": "^1.5.0"
 	},
 	"devDependencies": {
-		"@jwc/tsconfig": "workspace:*",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:react19",
 		"@types/react-dom": "catalog:react19",
