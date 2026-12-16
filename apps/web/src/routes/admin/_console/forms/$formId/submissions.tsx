@@ -10,11 +10,15 @@ import { useState } from "react";
 
 import { summarizePayment } from "../../../../../features/submissions/domain/payment";
 import {
+	emptySubmissionTable,
+	rowCells,
+} from "../../../../../features/submissions/domain/submission-table";
+import type { SubmissionTable } from "../../../../../features/submissions/domain/submission-table";
+import {
 	listSubmissionsFn,
 	markPaidFn,
 } from "../../../../../features/submissions/functions";
 import { PaymentTrack } from "../../../../../features/submissions/ui/payment-track";
-import type { SubmissionRow } from "../../../../../features/submissions/ui/submission-row";
 import { SubmissionsTable } from "../../../../../features/submissions/ui/submissions-table";
 import { formatCount } from "../../../../../platform/format";
 import { matchesQuery } from "../../../../../platform/list-filter";
@@ -31,7 +35,7 @@ export const Route = createFileRoute(
 			return {
 				loadError: result.message,
 				columns: [],
-				rows: [],
+				table: emptySubmissionTable(0),
 				payment: null,
 			};
 		}
@@ -40,14 +44,18 @@ export const Route = createFileRoute(
 	component: SubmissionsPage,
 });
 
-/** 납입 필터 → 행 조건. 필터가 늘면 이 표에 한 줄 추가 */
+/** 납입 필터 → 행 조건(납입·금액 열만 본다). 필터가 늘면 이 표에 한 줄 추가 */
 const PAID_FILTERS = {
 	all: { label: "전체", test: () => true },
 	unpaid: {
 		label: "미납",
-		test: (row: SubmissionRow) => !row.paid && owesPayment(row.amount),
+		test: (table: SubmissionTable, row: number) =>
+			table.paid[row] !== true && owesPayment(table.amount[row] ?? null),
 	},
-	paid: { label: "납입", test: (row: SubmissionRow) => row.paid },
+	paid: {
+		label: "납입",
+		test: (table: SubmissionTable, row: number) => table.paid[row] === true,
+	},
 } as const;
 type PaidFilter = keyof typeof PAID_FILTERS;
 
@@ -59,11 +67,15 @@ function usePaidToggle() {
 	const router = useRouter();
 	const [pendingId, setPendingId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const toggle = async (row: SubmissionRow) => {
-		setPendingId(row.id);
+	const toggle = async (table: SubmissionTable, row: number) => {
+		const submissionId = table.ids[row];
+		if (submissionId === undefined) {
+			return;
+		}
+		setPendingId(submissionId);
 		try {
 			const result = await markPaidFn({
-				data: { submissionId: row.id, paid: !row.paid },
+				data: { submissionId, paid: table.paid[row] !== true },
 			});
 			setError(result.ok ? null : result.message);
 			await router.invalidate({
@@ -77,19 +89,34 @@ function usePaidToggle() {
 	return { pendingId, error, toggle };
 }
 
-/** 필터 + 검색 상태와 그 결과(보이는 행, 개수)를 한 곳에서 파생 */
-function useSubmissionFilter(rows: readonly SubmissionRow[]) {
+/** 조건에 맞는 행 번호 */
+function rowsWhere(
+	table: SubmissionTable,
+	test: (table: SubmissionTable, row: number) => boolean,
+): number[] {
+	const rows: number[] = [];
+	for (let row = 0; row < table.ids.length; row += 1) {
+		if (test(table, row)) {
+			rows.push(row);
+		}
+	}
+	return rows;
+}
+
+/** 필터 + 검색 상태와 그 결과(보이는 행 번호, 개수)를 한 곳에서 파생 */
+function useSubmissionFilter(table: SubmissionTable) {
 	const [filter, setFilter] = useState<PaidFilter>("all");
 	const [query, setQuery] = useState("");
-	const visible = rows.filter(
-		(row) =>
-			PAID_FILTERS[filter].test(row) &&
-			matchesQuery(query, ...Object.values(row.cells)),
+	const visible = rowsWhere(
+		table,
+		(_, row) =>
+			PAID_FILTERS[filter].test(table, row) &&
+			matchesQuery(query, ...rowCells(table, row)),
 	);
 	const options = keysOf(PAID_FILTERS).map((value) => ({
 		value,
 		label: PAID_FILTERS[value].label,
-		count: rows.filter(PAID_FILTERS[value].test).length,
+		count: rowsWhere(table, PAID_FILTERS[value].test).length,
 	}));
 	return { filter, setFilter, query, setQuery, visible, options };
 }
@@ -168,14 +195,14 @@ function LoadError({ message }: { message: string }) {
 }
 
 function SubmissionsPage() {
-	const { loadError, columns, rows, payment } = Route.useLoaderData();
+	const { loadError, columns, table, payment } = Route.useLoaderData();
 	const { pendingId, error, toggle } = usePaidToggle();
 	const { filter, setFilter, query, setQuery, visible, options } =
-		useSubmissionFilter(rows);
+		useSubmissionFilter(table);
 	if (loadError) {
 		return <LoadError message={loadError} />;
 	}
-	if (rows.length === 0) {
+	if (table.ids.length === 0) {
 		return <NoSubmissions />;
 	}
 	return (
@@ -185,7 +212,7 @@ function SubmissionsPage() {
 					account={payment.account}
 					groupLabel={payment.groupLabel}
 					onShowUnpaid={() => setFilter("unpaid")}
-					summary={summarizePayment(rows)}
+					summary={summarizePayment(table)}
 				/>
 			)}
 			<CountFilter
@@ -205,9 +232,10 @@ function SubmissionsPage() {
 						title={`${PAID_FILTERS[filter].label} 응답`}
 					/>
 				}
-				onTogglePaid={toggle}
+				onTogglePaid={(row) => toggle(table, row)}
 				pendingId={pendingId}
 				rows={visible}
+				table={table}
 			/>
 			{visible.length === 0 && <NoMatchNote />}
 			<SheetNote />

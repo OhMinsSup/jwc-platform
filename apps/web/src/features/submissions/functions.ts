@@ -10,7 +10,7 @@ import { toResult } from "../../platform/server/server-fn";
 import { ID, SLUG } from "../../platform/server/validation";
 import { adminOnly } from "../admin-access/server/admin-only";
 import { audited } from "../admin-access/server/audit";
-import { listSubmissionRows } from "./server/admin-submissions";
+import { listSubmissionTable } from "./server/admin-submissions";
 import { markPaid } from "./server/mark-paid";
 import { loadSubmissionView } from "./server/submission-view";
 import { submitAnswers } from "./server/submit";
@@ -73,7 +73,7 @@ export const listSubmissionsFn = createServerFn({ method: "GET" })
 	.middleware([adminOnly])
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
-		toResult("admin.listSubmissions", () => listSubmissionRows(data.formId)),
+		toResult("admin.listSubmissions", () => listSubmissionTable(data.formId)),
 	);
 
 export const markPaidFn = createServerFn({ method: "POST" })

@@ -1,13 +1,11 @@
 import { owesPayment } from "@jwc/form-core/payment";
-import type { PaymentDue } from "@jwc/form-core/payment";
+
+import { NO_GROUP } from "./submission-table";
+import type { SubmissionTable } from "./submission-table";
 
 /**
- * 응답 목록의 납입 현황 집계(순수 함수). 응답 1건의 회비 파생은 form-core payment.ts.
+ * 응답 목록의 납입 현황 집계(순수 함수). 금액·납입·그룹 열만 훑는다. 응답 1건의 회비 파생은 form-core payment.ts.
  */
-
-export interface PaymentRow extends PaymentDue {
-	paid: boolean;
-}
 
 interface PaymentGroupSummary {
 	/** 이 그룹 1인 회비 (그룹 안에서 같다) */
@@ -33,53 +31,81 @@ export interface PaymentSummary {
 /** 그룹 이름이 없는 행(고정 금액)의 그룹 */
 const SINGLE_GROUP = "전체";
 
-function addToGroup(
-	groups: Map<string, PaymentGroupSummary>,
-	row: PaymentRow,
-): void {
-	const label = row.group ?? SINGLE_GROUP;
-	const group = groups.get(label) ?? {
-		label,
-		amount: row.amount,
-		count: 0,
-		paidCount: 0,
-	};
-	group.count += 1;
-	group.paidCount += row.paid ? 1 : 0;
-	groups.set(label, group);
-}
-
 /** 금액이 큰 그룹부터 (같으면 이름순) */
 function byAmountDesc(a: PaymentGroupSummary, b: PaymentGroupSummary): number {
 	return (b.amount ?? 0) - (a.amount ?? 0) || a.label.localeCompare(b.label);
 }
 
-export function summarizePayment(rows: readonly PaymentRow[]): PaymentSummary {
-	const groups = new Map<string, PaymentGroupSummary>();
+/** 그룹 번호로 색인한 집계 열 (마지막 칸 = 그룹 없음) */
+interface GroupColumns {
+	amount: (number | null)[];
+	count: Uint32Array;
+	paidCount: Uint32Array;
+}
+
+/** 그룹 1인 금액은 그 그룹에서 처음 나온 행의 금액이다 */
+function countGroups(table: SubmissionTable): GroupColumns {
+	const single = table.groupLabels.length;
+	const columns: GroupColumns = {
+		amount: [],
+		count: new Uint32Array(single + 1),
+		paidCount: new Uint32Array(single + 1),
+	};
+	for (const [row, group] of table.group.entries()) {
+		const slot = group === NO_GROUP ? single : group;
+		const seen = columns.count[slot] ?? 0;
+		if (seen === 0) {
+			columns.amount[slot] = table.amount[row] ?? null;
+		}
+		columns.count[slot] = seen + 1;
+		columns.paidCount[slot] =
+			(columns.paidCount[slot] ?? 0) + (table.paid[row] === true ? 1 : 0);
+	}
+	return columns;
+}
+
+/** 그룹별 인원·납입 인원 (금액이 큰 그룹부터) */
+function summarizeGroups(table: SubmissionTable): PaymentGroupSummary[] {
+	const { amount, count, paidCount } = countGroups(table);
+	const groups: PaymentGroupSummary[] = [];
+	for (const [slot, rows] of count.entries()) {
+		if (rows > 0) {
+			groups.push({
+				label: table.groupLabels[slot] ?? SINGLE_GROUP,
+				amount: amount[slot] ?? null,
+				count: rows,
+				paidCount: paidCount[slot] ?? 0,
+			});
+		}
+	}
+	return groups.toSorted(byAmountDesc);
+}
+
+export function summarizePayment(table: SubmissionTable): PaymentSummary {
 	let expected = 0;
 	let collected = 0;
 	let paidCount = 0;
 	let unpaidCount = 0;
 	let unknownAmount = 0;
-	for (const row of rows) {
-		addToGroup(groups, row);
-		paidCount += row.paid ? 1 : 0;
-		unpaidCount += !row.paid && owesPayment(row.amount) ? 1 : 0;
-		if (row.amount === null) {
+	for (const [row, amount] of table.amount.entries()) {
+		const paid = table.paid[row] === true;
+		paidCount += paid ? 1 : 0;
+		unpaidCount += !paid && owesPayment(amount) ? 1 : 0;
+		if (amount === null) {
 			unknownAmount += 1;
 			continue;
 		}
-		expected += row.amount;
-		collected += row.paid ? row.amount : 0;
+		expected += amount;
+		collected += paid ? amount : 0;
 	}
 	return {
-		total: rows.length,
+		total: table.ids.length,
 		paidCount,
 		unpaidCount,
 		expected,
 		collected,
 		outstanding: expected - collected,
 		unknownAmount,
-		groups: [...groups.values()].toSorted(byAmountDesc),
+		groups: summarizeGroups(table),
 	};
 }

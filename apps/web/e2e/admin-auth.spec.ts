@@ -9,6 +9,7 @@ import {
 	signInReadyAdmin,
 } from "./auth-fixture";
 import { executeE2ESql } from "./database";
+import { E2E_VIP_FORM } from "./fixture";
 
 async function open(page: Page, path: string) {
 	await page.goto(path);
@@ -124,6 +125,28 @@ async function openConsole(page: Page, baseURL: string | undefined) {
 	).toBeVisible();
 }
 
+/** 공개 VIP 폼으로 신청을 하나 제출한다 (목록 화면 확인용) */
+async function submitVipForm(
+	page: Page,
+	applicant: { isVip: boolean; name: string; phone: string },
+) {
+	await open(page, `/f/${E2E_VIP_FORM.slug}`);
+	await page
+		.getByRole("button", {
+			name: applicant.isVip ? "네, 초대받았어요" : "아니요",
+		})
+		.click();
+	if (applicant.isVip) {
+		await page.getByLabel("초대해 준 친구").fill("박친구");
+	}
+	await page.getByLabel("이름").fill(applicant.name);
+	await page.getByLabel("전화번호").fill(applicant.phone);
+	await page.getByRole("radio", { name: "전참", exact: true }).click();
+	await page.getByRole("button", { name: "다음" }).click();
+	await page.getByRole("button", { name: "제출하기" }).click();
+	await expect(page.getByText("신청이 완료되었습니다")).toBeVisible();
+}
+
 /**
  * 인증을 마친 관리자의 콘솔 동작. 허용 목록의 E2E 이메일이 하나라 같은 사용자를 쓰는 위 테스트와
  * 다른 파일로 나누면 병렬 worker끼리 사용자를 지우고 다시 넣어 서로 깨뜨린다. 그래서 이 파일에 둔다.
@@ -172,5 +195,45 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 			page.getByRole("button", { name: "로그인", exact: true }),
 		).toBeVisible();
 		await expect(page.getByText("문제가 발생했습니다")).toHaveCount(0);
+	});
+
+	test("응답 목록: 면제 응답은 납입 버튼 없이 '면제', 일반 응답은 납입으로 바꾸고, 맞는 응답이 없으면 안내한다", async ({
+		page,
+		baseURL,
+	}) => {
+		const run = String(Date.now()).slice(-8);
+		const vip = {
+			name: `면제${run}`,
+			phone: `010-${run.slice(0, 4)}-${run.slice(4)}`,
+		};
+		const payer = {
+			name: `회비${run}`,
+			phone: `011-${run.slice(0, 4)}-${run.slice(4)}`,
+		};
+		await submitVipForm(page, { ...vip, isVip: true });
+		await submitVipForm(page, { ...payer, isVip: false });
+
+		await openConsole(page, baseURL);
+		await open(page, `/admin/forms/${E2E_VIP_FORM.id}/submissions`);
+		const search = page.getByRole("searchbox", {
+			name: "이름, 연락처 등으로 검색",
+		});
+		await search.fill(run);
+		const vipRow = page.getByRole("row", { name: new RegExp(vip.name, "u") });
+		await expect(vipRow).toContainText("면제");
+		await expect(
+			vipRow.getByRole("button", { name: /납입 여부$/u }),
+		).toHaveCount(0);
+
+		const payerRow = page.getByRole("row", {
+			name: new RegExp(payer.name, "u"),
+		});
+		const toggle = payerRow.getByRole("button", { name: /납입 여부$/u });
+		await expect(toggle).toHaveAttribute("aria-pressed", "false");
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+		await search.fill(`없는응답${run}`);
+		await expect(page.getByText("조건에 맞는 응답이 없습니다")).toBeVisible();
 	});
 });

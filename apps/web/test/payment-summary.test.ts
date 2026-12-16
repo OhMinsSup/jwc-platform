@@ -1,17 +1,42 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { summarizePayment } from "../src/features/submissions/domain/payment";
+import {
+	buildSubmissionTable,
+	NO_GROUP,
+} from "../src/features/submissions/domain/submission-table";
+
+interface PaymentLine {
+	amount: number | null;
+	group: string | null;
+	paid: boolean;
+}
+
+function tableOf(lines: readonly PaymentLine[]) {
+	return buildSubmissionTable(
+		1,
+		lines.map((line, index) => ({
+			...line,
+			id: `s${index}`,
+			cells: [`이름${index}`],
+			issueHeaders: [],
+			submittedAt: "",
+		})),
+	);
+}
 
 const FULL = 65_000;
 const DAY = 35_000;
 
 describe(summarizePayment, () => {
 	it("합계는 행에서 계산하고, 미납 금액 = 받을 금액 - 받은 금액", () => {
-		const summary = summarizePayment([
-			{ amount: FULL, group: "3박4일", paid: true },
-			{ amount: FULL, group: "3박4일", paid: false },
-			{ amount: DAY, group: "무박", paid: false },
-		]);
+		const summary = summarizePayment(
+			tableOf([
+				{ amount: FULL, group: "3박4일", paid: true },
+				{ amount: FULL, group: "3박4일", paid: false },
+				{ amount: DAY, group: "무박", paid: false },
+			]),
+		);
 		expect(summary).toMatchObject({
 			total: 3,
 			paidCount: 1,
@@ -24,11 +49,13 @@ describe(summarizePayment, () => {
 	});
 
 	it("그룹은 1인 금액이 큰 순서, 그룹마다 인원과 납입 인원", () => {
-		const { groups } = summarizePayment([
-			{ amount: DAY, group: "무박", paid: true },
-			{ amount: FULL, group: "3박4일", paid: false },
-			{ amount: FULL, group: "3박4일", paid: true },
-		]);
+		const { groups } = summarizePayment(
+			tableOf([
+				{ amount: DAY, group: "무박", paid: true },
+				{ amount: FULL, group: "3박4일", paid: false },
+				{ amount: FULL, group: "3박4일", paid: true },
+			]),
+		);
 		expect(groups).toStrictEqual([
 			{ label: "3박4일", amount: FULL, count: 2, paidCount: 1 },
 			{ label: "무박", amount: DAY, count: 1, paidCount: 1 },
@@ -36,20 +63,24 @@ describe(summarizePayment, () => {
 	});
 
 	it("금액을 알 수 없는 응답은 합계에서 빼고 따로 센다", () => {
-		const summary = summarizePayment([
-			{ amount: null, group: null, paid: false },
-			{ amount: FULL, group: null, paid: false },
-		]);
+		const summary = summarizePayment(
+			tableOf([
+				{ amount: null, group: null, paid: false },
+				{ amount: FULL, group: null, paid: false },
+			]),
+		);
 		expect(summary.expected).toBe(FULL);
 		expect(summary.unknownAmount).toBe(1);
 		expect(summary.groups.map((g) => g.label)).toStrictEqual(["전체"]);
 	});
 
 	it("0원(면제) 응답은 미납으로 세지 않고 자기 그룹으로 모인다", () => {
-		const summary = summarizePayment([
-			{ amount: 0, group: "VIP", paid: false },
-			{ amount: FULL, group: "3박4일", paid: false },
-		]);
+		const summary = summarizePayment(
+			tableOf([
+				{ amount: 0, group: "VIP", paid: false },
+				{ amount: FULL, group: "3박4일", paid: false },
+			]),
+		);
 		expect(summary).toMatchObject({
 			total: 2,
 			paidCount: 0,
@@ -61,11 +92,25 @@ describe(summarizePayment, () => {
 	});
 
 	it("응답이 없으면 모두 0", () => {
-		expect(summarizePayment([])).toMatchObject({
+		expect(summarizePayment(tableOf([]))).toMatchObject({
 			total: 0,
 			expected: 0,
 			outstanding: 0,
 			groups: [],
 		});
+	});
+});
+
+describe(buildSubmissionTable, () => {
+	it("행을 열마다 붙이고, 같은 그룹 이름은 번호 하나로 묶는다", () => {
+		const table = tableOf([
+			{ amount: 0, group: "VIP", paid: false },
+			{ amount: 35_000, group: null, paid: true },
+			{ amount: 0, group: "VIP", paid: true },
+		]);
+		expect(table.groupLabels).toStrictEqual(["VIP"]);
+		expect(table.group).toStrictEqual([0, NO_GROUP, 0]);
+		expect(table.paid).toStrictEqual([false, true, true]);
+		expect(table.cells).toStrictEqual([["이름0", "이름1", "이름2"]]);
 	});
 });
