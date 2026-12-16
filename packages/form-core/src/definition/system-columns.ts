@@ -76,4 +76,8 @@ export function systemColumnOf(key: SystemColumnKey): SystemColumn {
 	return column;
 }
 
-export const PAID_LABELS = { true: "납입", false: "미납" } as const;
+export const PAID_LABELS = {
+	true: "납입",
+	false: "미납",
+	exempt: "면제",
+} as const;

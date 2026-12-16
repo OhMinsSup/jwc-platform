@@ -32,6 +32,7 @@ function info(overrides: Partial<SheetInfo> = {}): SheetInfo {
 		title: TAB,
 		sheetId: 1,
 		bandings: [],
+		conditionalFormats: [],
 		hasBasicFilter: false,
 		tables: [],
 		...overrides,
@@ -98,7 +99,11 @@ describe("응답 표 만들기", () => {
 			dataValidationRule: {
 				condition: {
 					type: "ONE_OF_LIST",
-					values: [{ userEnteredValue: "납입" }, { userEnteredValue: "미납" }],
+					values: [
+						{ userEnteredValue: "납입" },
+						{ userEnteredValue: "미납" },
+						{ userEnteredValue: "면제" },
+					],
 				},
 			},
 		});
@@ -164,6 +169,93 @@ describe("기존 응답 표", () => {
 		const result = plan({ info: info({ tables: [other] }), headers: HEADERS });
 		expect(result.table).toStrictEqual({ action: "skip" });
 		expect(result.columns).toStrictEqual([]);
+		expect(result.exemptionHighlight).toStrictEqual({ action: "none" });
+	});
+});
+
+describe("회비 면제(VIP) 첫 번째 컬럼 강조 조건부 서식", () => {
+	it("새 탭: 면제 질문의 열 위치로 A열 조건부 서식을 추가한다", () => {
+		const result = plan({});
+		expect(result.exemptionHighlight).toStrictEqual({
+			action: "add",
+			formula: '=$C2="네, 초대받았어요"',
+		});
+	});
+
+	it("이미 같은 규칙이 있으면 중복 추가하지 않는다", () => {
+		const result = plan({
+			info: info({
+				conditionalFormats: [
+					{
+						ranges: [
+							{ startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 },
+						],
+						conditionType: "CUSTOM_FORMULA",
+						formula: '=$C2="네, 초대받았어요"',
+					},
+				],
+			}),
+			headers: HEADERS,
+		});
+		expect(result.exemptionHighlight).toStrictEqual({ action: "keep" });
+	});
+
+	it("운영자가 VIP 열 순서를 옮기면 기존 규칙을 제자리에서 갱신하고, 운영자 규칙은 보존한다", () => {
+		const moved = [
+			"ID",
+			"신청일시",
+			"이름",
+			"연락처",
+			"VIP",
+			...HEADERS.filter(
+				(h) => !["ID", "신청일시", "이름", "연락처", "VIP"].includes(h),
+			),
+		];
+		const result = plan({
+			info: info({
+				conditionalFormats: [
+					{
+						ranges: [
+							{ startRowIndex: 1, startColumnIndex: 2, endColumnIndex: 3 },
+						],
+						conditionType: "CUSTOM_FORMULA",
+						formula: '=$C2="운영자규칙"',
+					},
+					{
+						ranges: [
+							{ startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 },
+						],
+						conditionType: "CUSTOM_FORMULA",
+						formula: '=$C2="네, 초대받았어요"',
+					},
+				],
+			}),
+			headers: moved,
+		});
+		expect(result.exemptionHighlight).toStrictEqual({
+			action: "update",
+			index: 1,
+			formula: '=$E2="네, 초대받았어요"',
+		});
+	});
+
+	it("면제 설정이 없는 폼은 조건부 서식을 만들지 않는다", () => {
+		const noExemption = parseFormDefinition({
+			...retreat2026Definition,
+			payment: retreat2026Definition.payment
+				? { ...retreat2026Definition.payment, exemption: undefined }
+				: undefined,
+		});
+		if (!noExemption.ok) {
+			throw new Error("fixture invalid");
+		}
+		const result = planSheetLayout(noExemption.definition, TAB, {
+			info: undefined,
+			headers: [],
+			rowCount: 1,
+			tableNames: new Set(),
+		});
+		expect(result.exemptionHighlight).toStrictEqual({ action: "none" });
 	});
 });
 

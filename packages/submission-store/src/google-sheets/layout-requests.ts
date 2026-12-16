@@ -1,3 +1,4 @@
+import type { ExemptionHighlightPlan } from "./exemption-highlight";
 import type { ColumnPlan, SheetLayoutPlan, TablePlan } from "./layout-plan";
 import { SHEET_COLORS } from "./sheet-style";
 
@@ -138,6 +139,62 @@ function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
 	return requests;
 }
 
+function exemptionRule(sheetId: number, formula: string) {
+	return {
+		ranges: [
+			{
+				sheetId,
+				startRowIndex: 1,
+				startColumnIndex: 0,
+				endColumnIndex: 1,
+			},
+		],
+		booleanRule: {
+			condition: {
+				type: "CUSTOM_FORMULA",
+				values: [{ userEnteredValue: formula }],
+			},
+			format: {
+				backgroundColorStyle: { rgbColor: SHEET_COLORS.exemptionHighlight },
+				textFormat: {
+					bold: true,
+					foregroundColorStyle: {
+						rgbColor: SHEET_COLORS.exemptionHighlightText,
+					},
+				},
+			},
+		},
+	};
+}
+
+function exemptionHighlightRequests(
+	sheetId: number,
+	highlight: ExemptionHighlightPlan,
+): unknown[] {
+	if (highlight.action === "add") {
+		return [
+			{
+				addConditionalFormatRule: {
+					index: 0,
+					rule: exemptionRule(sheetId, highlight.formula),
+				},
+			},
+		];
+	}
+	if (highlight.action === "update") {
+		return [
+			{
+				updateConditionalFormatRule: {
+					sheetId,
+					index: highlight.index,
+					rule: exemptionRule(sheetId, highlight.formula),
+				},
+			},
+		];
+	}
+	return [];
+}
+
 export function layoutRequests(
 	sheetId: number,
 	plan: SheetLayoutPlan,
@@ -146,5 +203,6 @@ export function layoutRequests(
 		freezeHeader(sheetId),
 		...tableRequests(sheetId, plan.headers.length, plan.table),
 		...plan.columns.flatMap((column) => columnRequests(sheetId, column)),
+		...exemptionHighlightRequests(sheetId, plan.exemptionHighlight),
 	];
 }

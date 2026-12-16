@@ -157,6 +157,52 @@ describe("시트 저장소 (Sheets as DB)", () => {
 		expect(stored?.paid).toBe(true);
 	});
 
+	it("회비 면제(VIP) → 일반 재제출 시 납입여부가 '면제' → '미납'으로 돌아가고 초대자는 비워진다", async () => {
+		const def = definition();
+		await writeRecord(
+			sheets,
+			TAB,
+			def,
+			record("s1", { is_vip: true, inviter: "김친구" }),
+		);
+		const grid = sheets.tabs.get(TAB) ?? [];
+		const headers = (grid[0] ?? []).map(String);
+		const paidCol = headers.indexOf("납입여부");
+		const inviterCol = headers.indexOf("초대자");
+		expect(grid[1]?.[paidCol]).toBe("면제");
+		expect(grid[1]?.[inviterCol]).toBe("김친구");
+
+		await writeRecord(sheets, TAB, def, {
+			...record("s1", { is_vip: false }),
+			paid: undefined,
+		});
+		expect(grid[1]?.[paidCol]).toBe("미납");
+		expect(grid[1]?.[inviterCol]).toBe("");
+	});
+
+	it("일반 납입은 일반 재제출에서 보존되고, VIP 재제출에서는 '면제'로 갱신된다", async () => {
+		const def = definition();
+		await writeRecord(sheets, TAB, def, record("s1", { is_vip: false }));
+		await writePaidCell(sheets, TAB, "s1", true);
+		const grid = sheets.tabs.get(TAB) ?? [];
+		const headers = (grid[0] ?? []).map(String);
+		const paidCol = headers.indexOf("납입여부");
+		const inviterCol = headers.indexOf("초대자");
+
+		await writeRecord(sheets, TAB, def, {
+			...record("s1", { is_vip: false, name: "김철수" }),
+			paid: undefined,
+		});
+		expect(grid[1]?.[paidCol]).toBe("납입");
+
+		await writeRecord(sheets, TAB, def, {
+			...record("s1", { is_vip: true, inviter: "박친구" }),
+			paid: undefined,
+		});
+		expect(grid[1]?.[paidCol]).toBe("면제");
+		expect(grid[1]?.[inviterCol]).toBe("박친구");
+	});
+
 	it("없는 응답의 납입 갱신은 false (행을 만들지 않는다)", async () => {
 		await ensureSheetLayout(sheets, TAB, definition());
 		await expect(writePaidCell(sheets, TAB, "nope", true)).resolves.toBe(false);

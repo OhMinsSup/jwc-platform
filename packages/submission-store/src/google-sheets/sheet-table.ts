@@ -3,6 +3,7 @@ import {
 	PAID_LABELS,
 	systemColumnOf,
 } from "@jwc/form-core/definition/system-columns";
+import { exemptionOf } from "@jwc/form-core/payment";
 import {
 	missingHeaders,
 	sheetPlan,
@@ -17,10 +18,9 @@ import { createSheetRowParser, toSheetRow } from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
-import { sameSheetTitle } from "@jwc/google/spreadsheet-ref";
 
-import { ownTableOf } from "./layout-plan";
 import { a1 as range, ensureSheetLayout } from "./sheet-layout";
+import { appendSheetRow } from "./table-append";
 
 /**
  * Google Sheets 탭 1개를 표처럼 다루는 저수준 함수 (어댑터 store.ts가 사용). 탭 준비/디자인은 sheet-layout.ts.
@@ -115,53 +115,26 @@ function isBadRequest(error: unknown): boolean {
 	return error instanceof SheetsApiError && error.status === BAD_REQUEST;
 }
 
-interface TableHandle {
-	sheetId: number;
-	tableId: string;
-}
-
-/** 탭의 응답 표(A1에서 시작하는 시트 "표"). 탭이나 표가 없으면 null */
-async function responseTableOf(
-	client: SheetsClient,
-	sheetName: string,
-): Promise<TableHandle | null> {
-	const tabs = await client.listSheets();
-	const info = tabs.find((sheet) => sameSheetTitle(sheet.title, sheetName));
-	const table = ownTableOf(info);
-	return info && table
-		? { sheetId: info.sheetId, tableId: table.tableId }
-		: null;
-}
-
 /**
- * 새 응답 행 추가. 탭에 응답 표가 있으면 표 본문에 넣어 표가 함께 늘어나게 하고,
- * 없으면(표를 만들 수 없던 탭) 시트 끝에 값을 붙인다.
- * 읽은 표가 그새 지워졌으면(400, 반영되지 않음) 탭 정보를 다시 읽어 한 번만 다시 시도한다.
+ * 재제출에서 면제(VIP) → 일반으로 바뀐 경우, 기존 시트 셀의 "면제"를 "미납"으로 되돌린다.
+ * 이미 "납입"/"미납"이었던 일반 응답은 건드리지 않는다(null 유지).
  */
-async function appendRow(
+async function clearStaleExemptPaid(
 	client: SheetsClient,
 	sheetName: string,
 	headers: string[],
+	rowNumber: number,
 	row: SheetWriteCell[],
-	retried = false,
 ): Promise<void> {
-	const table = await responseTableOf(client, sheetName);
-	if (table) {
-		try {
-			await client.appendTableRows(table, [row]);
-			return;
-		} catch (error) {
-			if (retried || !isBadRequest(error)) {
-				throw error;
-			}
-			await appendRow(client, sheetName, headers, row, true);
-			return;
-		}
+	const paidIndex = systemColumnIndex(headers, "paid");
+	if (paidIndex === -1 || row[paidIndex] !== null) {
+		return;
 	}
-	await client.appendValues(
-		range(sheetName, `A1:${columnLetter(headers.length)}1`),
-		[row.map((cell) => cell ?? "")],
-	);
+	const cell = `${columnLetter(paidIndex + 1)}${rowNumber}`;
+	const [existing] = await client.getValues(range(sheetName, cell));
+	if (String(existing?.[0] ?? "").trim() === PAID_LABELS.exempt) {
+		row[paidIndex] = PAID_LABELS.false;
+	}
 }
 
 /**
@@ -191,8 +164,15 @@ export async function writeRecord(
 		colA,
 	);
 	if (rowNumber === null) {
-		await appendRow(client, sheetName, headers, row);
+		await appendSheetRow(client, sheetName, headers, row);
 		return;
+	}
+	if (
+		definition.payment?.exemption !== undefined &&
+		record.paid === undefined &&
+		exemptionOf(definition, record.answers) === null
+	) {
+		await clearStaleExemptPaid(client, sheetName, headers, rowNumber, row);
 	}
 	const lastColumn = columnLetter(headers.length);
 	await client.updateValues(

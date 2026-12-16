@@ -12,6 +12,8 @@ import type {
 	TableInfo,
 } from "@jwc/google/sheet-info";
 
+import { planExemptionHighlight } from "./exemption-highlight";
+import type { ExemptionHighlightPlan } from "./exemption-highlight";
 import {
 	columnWidthOf,
 	TABLE_COLUMN_TYPES,
@@ -84,6 +86,8 @@ export interface ColumnPlan {
 
 export interface SheetLayoutPlan {
 	columns: ColumnPlan[];
+	/** 회비 면제(VIP) 행의 첫 번째 컬럼(A열) 강조 조건부 서식 */
+	exemptionHighlight: ExemptionHighlightPlan;
 	/** 새로 더하는 첫 열의 위치(0부터) */
 	firstNewColumn: number;
 	/** 준비 후의 전체 헤더 (기존 헤더 + 오른쪽에 더할 헤더) */
@@ -122,6 +126,7 @@ export function tableNameFor(
 
 function tableColumnSpec(
 	column: SheetColumn | undefined,
+	definition: FormDefinition,
 	header: string,
 	index: number,
 ): TableColumnSpec {
@@ -129,7 +134,7 @@ function tableColumnSpec(
 	if (!column) {
 		return { ...base, columnType: "TEXT" };
 	}
-	const cell = columnCellOf(column);
+	const cell = columnCellOf(column, definition);
 	if (cell.choices === null) {
 		return { ...base, columnType: TABLE_COLUMN_TYPES[cell.value] };
 	}
@@ -147,18 +152,25 @@ function tableColumnSpec(
 
 function tableColumns(
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 	from: number,
 ): TableColumnSpec[] {
 	return headers
 		.slice(from)
 		.map((header, offset) =>
-			tableColumnSpec(columnsByHeader.get(header), header, from + offset),
+			tableColumnSpec(
+				columnsByHeader.get(header),
+				definition,
+				header,
+				from + offset,
+			),
 		);
 }
 
 interface TableInput {
 	columnsByHeader: ReadonlyMap<string, SheetColumn>;
+	definition: FormDefinition;
 	headers: string[];
 	sheetName: string;
 	tab: TabState;
@@ -168,6 +180,7 @@ interface TableInput {
 function planExistingTable(
 	own: TableInfo,
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 ): TablePlan {
 	const end = own.range.endColumnIndex ?? 0;
@@ -180,7 +193,7 @@ function planExistingTable(
 		range: { ...own.range, endColumnIndex: headers.length },
 		columnProperties: [
 			...own.columnProperties,
-			...tableColumns(columnsByHeader, headers, end),
+			...tableColumns(columnsByHeader, definition, headers, end),
 		],
 	};
 }
@@ -197,13 +210,14 @@ function bandingsAtOrigin(info: SheetInfo | undefined): number[] {
 
 function planTable({
 	columnsByHeader,
+	definition,
 	headers,
 	sheetName,
 	tab,
 }: TableInput): TablePlan {
 	const own = ownTableOf(tab.info);
 	if (own) {
-		return planExistingTable(own, columnsByHeader, headers);
+		return planExistingTable(own, columnsByHeader, definition, headers);
 	}
 	if ((tab.info?.tables.length ?? 0) > 0) {
 		return { action: "skip" };
@@ -212,7 +226,7 @@ function planTable({
 		action: "create",
 		name: tableNameFor(sheetName, tab.tableNames),
 		rowCount: Math.max(tab.rowCount, MIN_TABLE_ROWS),
-		columns: tableColumns(columnsByHeader, headers, 0),
+		columns: tableColumns(columnsByHeader, definition, headers, 0),
 		removeBandingIds: bandingsAtOrigin(tab.info),
 		clearBasicFilter: tab.info?.hasBasicFilter ?? false,
 	};
@@ -220,6 +234,7 @@ function planTable({
 
 function planColumns(
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
+	definition: FormDefinition,
 	headers: string[],
 	firstNewColumn: number,
 ): ColumnPlan[] {
@@ -229,7 +244,7 @@ function planColumns(
 			return [];
 		}
 		const isNew = index >= firstNewColumn;
-		const format = VALUE_FORMATS[columnCellOf(column).value];
+		const format = VALUE_FORMATS[columnCellOf(column, definition).value];
 		return [
 			{
 				index,
@@ -249,15 +264,29 @@ export function planSheetLayout(
 	const plan = sheetPlan(definition);
 	const headers = [...tab.headers, ...missingHeaders(plan, tab.headers)];
 	const columnsByHeader = plan.byHeader;
-	const table = planTable({ columnsByHeader, headers, sheetName, tab });
+	const table = planTable({
+		columnsByHeader,
+		definition,
+		headers,
+		sheetName,
+		tab,
+	});
 	return {
 		headers,
 		firstNewColumn,
 		table,
-		// 다른 표가 있는 탭은 열 전체 서식이 그 표에 걸릴 수 있어 건드리지 않는다
+		// 다른 표가 있는 탭은 열 전체 서식·조건부 서식이 그 표에 걸릴 수 있어 건드리지 않는다
 		columns:
 			table.action === "skip"
 				? []
-				: planColumns(columnsByHeader, headers, firstNewColumn),
+				: planColumns(columnsByHeader, definition, headers, firstNewColumn),
+		exemptionHighlight:
+			table.action === "skip"
+				? { action: "none" }
+				: planExemptionHighlight(
+						definition,
+						headers,
+						tab.info?.conditionalFormats ?? [],
+					),
 	};
 }

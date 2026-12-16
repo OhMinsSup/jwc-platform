@@ -11,6 +11,8 @@ import {
 	templateFor,
 } from "../src/messaging";
 import { computeAmount, exemptionOf } from "../src/payment";
+import { columnCellOf, headerRow, sheetPlan } from "../src/sheet/columns";
+import { createSheetRowParser, toSheetRow } from "../src/sheet/rows";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
 const VIP_ANSWERS = {
@@ -167,5 +169,57 @@ describe("VIP 분기", () => {
 			kind: "page",
 			pageId: "attendance",
 		});
+	});
+});
+
+describe("회비 면제(VIP) 시트 코덱", () => {
+	const definition = retreat();
+	const plan = sheetPlan(definition);
+
+	it("면제 응답은 납입여부에 '면제'를 쓰고 읽으면 paid=false", () => {
+		const headers = headerRow(definition);
+		const vip = validateAnswers(definition, VIP_ANSWERS);
+		if (!vip.ok) {
+			throw new Error("vip answers invalid");
+		}
+		const row = toSheetRow(plan, headers, {
+			id: "sub_vip",
+			submittedAt: Date.UTC(2026, 4, 1, 3, 0, 0),
+			paid: undefined,
+			answers: vip.answers,
+		});
+		expect(row[headers.indexOf("VIP")]).toBe("네, 초대받았어요");
+		expect(row[headers.indexOf("초대자")]).toBe("김친구 (95또래)");
+		expect(row[headers.indexOf("납입여부")]).toBe("면제");
+		const parsed = createSheetRowParser(
+			plan,
+			headers,
+		)(row.map((cell) => cell ?? ""));
+		expect(parsed.paid).toBe(false);
+		expect(parsed.answers.is_vip).toBe(true);
+	});
+
+	it("납입여부 드롭다운은 면제 설정이 있으면 '면제'를 포함하고 없으면 뺀다", () => {
+		const paidColumn = plan.byHeader.get("납입여부");
+		if (!paidColumn) {
+			throw new Error("paid column missing");
+		}
+		expect(columnCellOf(paidColumn, definition).choices).toStrictEqual([
+			"납입",
+			"미납",
+			"면제",
+		]);
+		const noExemption = parseFormDefinition({
+			...definition,
+			payment: definition.payment
+				? { ...definition.payment, exemption: undefined }
+				: undefined,
+		});
+		if (!noExemption.ok) {
+			throw new Error("noExemption invalid");
+		}
+		expect(
+			columnCellOf(paidColumn, noExemption.definition).choices,
+		).toStrictEqual(["납입", "미납"]);
 	});
 });

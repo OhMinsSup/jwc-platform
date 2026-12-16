@@ -169,7 +169,10 @@ export function systemColumnIndex(
 }
 
 /** 열의 시트 칸 정보 (값 종류, 드롭다운 선택지). 운영 컬럼은 모두 글자 칸이다 */
-export function columnCellOf(column: SheetColumn): SheetCellInfo {
+export function columnCellOf(
+	column: SheetColumn,
+	definition: FormDefinition,
+): SheetCellInfo {
 	if (column.kind === "field") {
 		return column.part === "whole"
 			? sheetCellOf(column.field)
@@ -177,7 +180,7 @@ export function columnCellOf(column: SheetColumn): SheetCellInfo {
 	}
 	return {
 		value: "text",
-		choices: SYSTEM_CELLS[column.key].choices ?? null,
+		choices: SYSTEM_CELLS[column.key].choices?.(definition) ?? null,
 		parts: null,
 	};
 }

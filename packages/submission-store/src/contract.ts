@@ -101,6 +101,17 @@ export function describeSubmissionStoreContract(
 			expect(stored?.paid).toBe(true);
 		});
 
+		it("일반 납입 후 회비 면제(VIP)로 재저장하면 paid=false가 된다", async () => {
+			await store.put(target, write("s1"));
+			await store.setPaid(target, "s1", true);
+			await store.put(target, {
+				...write("s1", { is_vip: true, inviter: "김친구" }),
+				paid: undefined,
+			});
+			const stored = await store.get(target, "s1");
+			expect(stored?.paid).toBe(false);
+		});
+
 		it("setPaid는 납입 여부만 바꾼다", async () => {
 			const record = write("s1");
 			await store.put(target, record);

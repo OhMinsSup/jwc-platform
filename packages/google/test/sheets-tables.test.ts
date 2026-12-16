@@ -41,6 +41,17 @@ describe("Sheets 클라이언트: 값 형식과 표", () => {
 						properties: { title: "신청", sheetId: 0 },
 						bandedRanges: [{ bandedRangeId: 7, range: { endColumnIndex: 5 } }],
 						basicFilter: { range: {} },
+						conditionalFormats: [
+							{
+								ranges: [{ startRowIndex: 1, endColumnIndex: 1 }],
+								booleanRule: {
+									condition: {
+										type: "CUSTOM_FORMULA",
+										values: [{ userEnteredValue: '=$C2="네, 초대받았어요"' }],
+									},
+								},
+							},
+						],
 					},
 					{
 						properties: { title: "표", sheetId: 3 },
@@ -78,6 +89,15 @@ describe("Sheets 클라이언트: 값 형식과 표", () => {
 				{
 					bandedRangeId: 7,
 					range: { startRowIndex: 0, startColumnIndex: 0, endColumnIndex: 5 },
+				},
+			],
+			conditionalFormats: [
+				{
+					ranges: [
+						{ startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 },
+					],
+					conditionType: "CUSTOM_FORMULA",
+					formula: '=$C2="네, 초대받았어요"',
 				},
 			],
 			hasBasicFilter: true,
