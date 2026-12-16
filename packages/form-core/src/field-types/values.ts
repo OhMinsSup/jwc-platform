@@ -1,5 +1,3 @@
-import type { z } from "zod";
-
 import type { AnswerValue } from "../answers/value";
 import type { FieldDef } from "../definition/fields";
 import { columnHeaderOf } from "../definition/fields";
@@ -16,36 +14,34 @@ export type ValueCheck =
 	| { ok: true; value: AnswerValue }
 	| { ok: false; message: string };
 
-const FIELD_SCHEMA_CACHE = new WeakMap<FieldDef, z.ZodType<AnswerValue>>();
+export type ValueChecker = (raw: unknown) => ValueCheck;
 
-function schemaFor(field: FieldDef): z.ZodType<AnswerValue> {
-	const cached = FIELD_SCHEMA_CACHE.get(field);
-	if (cached) {
-		return cached;
-	}
-	const created = specOf(field).valueSchema(field);
-	FIELD_SCHEMA_CACHE.set(field, created);
-	return created;
+/** 필드 하나의 값 검사기. 같은 필드로 여러 값을 검사할 때(시트 여러 행) 하나를 만들어 함께 쓴다 */
+export function fieldValueChecker(field: FieldDef): ValueChecker {
+	const schema = specOf(field).valueSchema(field);
+	return (raw) => {
+		const result = schema.safeParse(raw);
+		if (result.success) {
+			return { ok: true, value: result.data };
+		}
+		return {
+			ok: false,
+			message: result.error.issues[0]?.message ?? "올바르지 않은 값입니다",
+		};
+	};
 }
 
 export function checkFieldValue(field: FieldDef, raw: unknown): ValueCheck {
-	const result = schemaFor(field).safeParse(raw);
-	if (result.success) {
-		return { ok: true, value: result.data };
-	}
-	return {
-		ok: false,
-		message: result.error.issues[0]?.message ?? "올바르지 않은 값입니다",
-	};
+	return fieldValueChecker(field)(raw);
 }
 
 export function formatFieldValue(field: FieldDef, value: AnswerValue): string {
 	return specOf(field).format(field, value);
 }
 
-/** 시트 셀 텍스트 → 검증된 값 */
-export function parseFieldText(field: FieldDef, text: string): ValueCheck {
-	return checkFieldValue(field, specOf(field).fromText(field, text));
+/** 시트 셀 텍스트 → 검증 전 후보 값 (타입별 텍스트 해석) */
+export function fieldValueFromText(field: FieldDef, text: string): unknown {
+	return specOf(field).fromText(field, text);
 }
 
 /** 응답 시트 칸 정보 (선택지는 정의에서 계산한 값) */

@@ -133,7 +133,7 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		executeE2ESql(readyAdminSessionSql(Date.now()));
 	});
 
-	test("콘솔 화면 이동은 접근 확인을 다시 묻지 않고, 방금 본 화면은 다시 읽지 않는다", async ({
+	test("콘솔 화면 이동은 접근 확인을 다시 묻지 않고, 들어간 화면의 데이터만 읽는다", async ({
 		page,
 		baseURL,
 	}) => {
@@ -149,15 +149,15 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 			page.getByRole("heading", { name: "관리자", exact: true }),
 		).toBeVisible();
 		await page.waitForLoadState("networkidle");
-		// 초대 목록 + 감사 기록 두 개만. 접근 확인(beforeLoad)은 첫 화면에서 확인한 결과를 쓴다
+		// 초대 목록 + 감사 기록 두 개만. 접근 확인은 콘솔에 들어올 때 한 번 했다
 		expect(calls).toHaveLength(2);
 		await menuLink(page, "폼").click();
 		await expect(
 			page.getByRole("heading", { name: "폼", exact: true }),
 		).toBeVisible();
 		await page.waitForLoadState("networkidle");
-		// 30초 안에 돌아온 목록은 다시 읽지 않는다
-		expect(calls).toHaveLength(2);
+		// 돌아온 목록 하나만 다시 읽는다
+		expect(calls).toHaveLength(3);
 	});
 
 	test("세션이 끝났으면 콘솔 화면 이동이 오류 화면 대신 로그인으로 보낸다", async ({

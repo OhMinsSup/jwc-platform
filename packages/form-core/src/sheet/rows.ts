@@ -1,7 +1,8 @@
 import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import { columnHeaderOf } from "../definition/fields";
-import { checkFieldValue, sheetCellOf } from "../field-types/values";
+import { fieldValueChecker, sheetCellOf } from "../field-types/values";
+import type { ValueChecker } from "../field-types/values";
 import { CELL_CODECS, PART_CODECS } from "./cells";
 import type { SheetCell } from "./cells";
 import { columnIndexByHeader } from "./columns";
@@ -56,6 +57,7 @@ export function toSheetRow(
  * 모두 모은 뒤 한 번에 정한다: 나눈 열에 값이 있으면 그 값을 쓰고, 둘 다 비면 통짜 열을 읽는다.
  */
 interface SplitCells {
+	check: ValueChecker;
 	date?: SheetCell;
 	field: FieldDef;
 	time?: SheetCell;
@@ -69,6 +71,8 @@ function isSplitColumn(
 }
 
 interface ResolvedHeader {
+	/** 질문 열이면 그 필드의 검사기 (나눈 열들도 같은 검사기를 쓴다) */
+	check: ValueChecker | null;
 	column: SheetColumn;
 	header: string;
 	index: number;
@@ -84,6 +88,16 @@ export function createSheetRowParser(
 	sheetHeaders: readonly string[],
 ): (cells: readonly SheetCell[]) => ParsedSheetRow {
 	const byHeader = columnIndexByHeader(definition);
+	const checkers = new Map<string, ValueChecker>();
+	const checkerOf = (field: FieldDef): ValueChecker => {
+		const existing = checkers.get(field.id);
+		if (existing) {
+			return existing;
+		}
+		const created = fieldValueChecker(field);
+		checkers.set(field.id, created);
+		return created;
+	};
 	const resolved: ResolvedHeader[] = [];
 	for (const [index, header] of sheetHeaders.entries()) {
 		const column = byHeader.get(header.trim());
@@ -92,6 +106,7 @@ export function createSheetRowParser(
 				index,
 				header,
 				column,
+				check: column.kind === "field" ? checkerOf(column.field) : null,
 				split: isSplitColumn(column),
 			});
 		}
@@ -110,10 +125,13 @@ function parseResolvedRow(
 		errors: {},
 	};
 	const split = new Map<string, SplitCells>();
-	for (const { index, header, column, split: isSplit } of resolved) {
+	for (const { index, header, column, check, split: isSplit } of resolved) {
 		const cell = cells[index] ?? "";
-		if (isSplit && column.kind === "field") {
-			const collected = split.get(column.field.id) ?? { field: column.field };
+		if (isSplit && column.kind === "field" && check) {
+			const collected = split.get(column.field.id) ?? {
+				field: column.field,
+				check,
+			};
 			if (column.part === "whole") {
 				collected.whole = { cell, column, header };
 			} else {
@@ -121,7 +139,7 @@ function parseResolvedRow(
 			}
 			split.set(column.field.id, collected);
 		} else {
-			applyCell(parsed, column, header, cell);
+			applyCell(parsed, { column, header, check }, cell);
 		}
 	}
 	for (const collected of split.values()) {
@@ -136,10 +154,14 @@ function isBlank(cell: SheetCell | undefined): cell is undefined {
 
 /** 날짜 열 + 시간 열 → 일시 답변. 둘 다 비면 통짜 열(있으면), 하나만 있으면 오류 */
 function applySplit(parsed: ParsedSheetRow, collected: SplitCells): void {
-	const { field, date, time, whole } = collected;
+	const { field, check, date, time, whole } = collected;
 	if (isBlank(date) && isBlank(time)) {
 		if (whole) {
-			applyCell(parsed, whole.column, whole.header, whole.cell);
+			applyCell(
+				parsed,
+				{ column: whole.column, header: whole.header, check },
+				whole.cell,
+			);
 		}
 		return;
 	}
@@ -149,7 +171,7 @@ function applySplit(parsed: ParsedSheetRow, collected: SplitCells): void {
 		return;
 	}
 	const candidate = `${PART_CODECS.date.decode(date)}T${PART_CODECS.time.decode(time)}`;
-	const result = checkFieldValue(field, candidate);
+	const result = check(candidate);
 	if (result.ok) {
 		parsed.answers[field.id] = result.value;
 	} else {
@@ -159,20 +181,20 @@ function applySplit(parsed: ParsedSheetRow, collected: SplitCells): void {
 
 function applyCell(
 	parsed: ParsedSheetRow,
-	column: SheetColumn,
-	header: string,
+	target: Pick<ResolvedHeader, "check" | "column" | "header">,
 	cell: SheetCell,
 ): void {
+	const { column, header, check } = target;
 	const trimmed = String(cell).trim();
 	if (column.kind === "system") {
 		Object.assign(parsed, SYSTEM_CELLS[column.key].read?.(trimmed));
 		return;
 	}
-	if (trimmed === "") {
+	if (trimmed === "" || !check) {
 		return;
 	}
 	const { field } = column;
-	const result = CELL_CODECS[sheetCellOf(field).value].read(field, cell);
+	const result = CELL_CODECS[sheetCellOf(field).value].read(field, check, cell);
 	if (result.ok) {
 		parsed.answers[field.id] = result.value;
 	} else {

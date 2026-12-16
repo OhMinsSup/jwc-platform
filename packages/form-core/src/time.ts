@@ -2,14 +2,15 @@
  * 타임존 유틸. Intl만 사용하므로 Workers/브라우저/Node 어디서나 동작하며 DST를 자동 반영한다.
  */
 
-const MAX_CACHED_ZONES = 64;
-const PARTS_CACHE = new Map<string, Intl.DateTimeFormat>();
+/** 한 타임존의 시각 표기. 같은 타임존으로 여러 시각을 표기할 때는 하나를 만들어 함께 쓴다 */
+export interface ZoneClock {
+	/** epoch ms → "YYYY-MM-DD HH:mm:ss" */
+	dateTime: (epochMs: number) => string;
+	/** epoch ms → 로컬 "YYYY-MM-DDTHH:mm" (closesAt 비교용) */
+	local: (epochMs: number) => string;
+}
 
-function formatterFor(timeZone: string): Intl.DateTimeFormat {
-	const cached = PARTS_CACHE.get(timeZone);
-	if (cached) {
-		return cached;
-	}
+export function createZoneClock(timeZone: string): ZoneClock {
 	const formatter = new Intl.DateTimeFormat("en-CA", {
 		timeZone,
 		year: "numeric",
@@ -20,29 +21,20 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 		second: "2-digit",
 		hourCycle: "h23",
 	});
-	if (PARTS_CACHE.size >= MAX_CACHED_ZONES) {
-		const oldest = PARTS_CACHE.keys().next().value;
-		if (oldest !== undefined) {
-			PARTS_CACHE.delete(oldest);
+	const dateTime = (epochMs: number): string => {
+		const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+		for (const part of formatter.formatToParts(new Date(epochMs))) {
+			parts[part.type] = part.value;
 		}
-	}
-	PARTS_CACHE.set(timeZone, formatter);
-	return formatter;
-}
-
-/** epoch ms → 해당 타임존의 "YYYY-MM-DD HH:mm:ss" */
-export function formatInTimeZone(epochMs: number, timeZone: string): string {
-	const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
-	for (const part of formatterFor(timeZone).formatToParts(new Date(epochMs))) {
-		parts[part.type] = part.value;
-	}
-	return `${parts.year ?? ""}-${parts.month ?? ""}-${parts.day ?? ""} ${parts.hour ?? ""}:${parts.minute ?? ""}:${parts.second ?? ""}`;
-}
-
-/** epoch ms → 해당 타임존의 로컬 "YYYY-MM-DDTHH:mm" (closesAt 비교용) */
-export function localDateTimeIn(epochMs: number, timeZone: string): string {
-	const formatted = formatInTimeZone(epochMs, timeZone);
-	return `${formatted.slice(0, 10)}T${formatted.slice(11, 16)}`;
+		return `${parts.year ?? ""}-${parts.month ?? ""}-${parts.day ?? ""} ${parts.hour ?? ""}:${parts.minute ?? ""}:${parts.second ?? ""}`;
+	};
+	return {
+		dateTime,
+		local: (epochMs) => {
+			const formatted = dateTime(epochMs);
+			return `${formatted.slice(0, 10)}T${formatted.slice(11, 16)}`;
+		},
+	};
 }
 
 /** 날짜 조각이 있고 0/NaN이 아닌지 (split 결과라 음수는 나오지 않는다) */

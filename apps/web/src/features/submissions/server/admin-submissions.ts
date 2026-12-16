@@ -2,7 +2,7 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
-import { formatInTimeZone } from "@jwc/form-core/time";
+import { createZoneClock } from "@jwc/form-core/time";
 import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import type { StoredSubmission } from "@jwc/submission-store";
 
@@ -70,13 +70,11 @@ export async function listSubmissionRows(formId: string) {
 	]);
 	const createdAt = new Map(keys.map((key) => [key.id, key.createdAt]));
 	const fields = new Map(definition.fields.map((field) => [field.id, field]));
+	const clock = createZoneClock(definition.timezone);
 	const rows = records.map((record) => {
 		const submitted = createdAt.get(record.id);
 		return toRowView(record, columns, fields, {
-			submittedAt:
-				submitted === undefined
-					? ""
-					: formatInTimeZone(submitted, definition.timezone),
+			submittedAt: submitted === undefined ? "" : clock.dateTime(submitted),
 			...paymentDueOf(definition, record.answers),
 		});
 	});

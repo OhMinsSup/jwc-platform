@@ -16,9 +16,10 @@ import { createSheetRowParser, toSheetRow } from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
 import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
+import { sameSheetTitle } from "@jwc/google/spreadsheet-ref";
 
+import { ownTableOf } from "./layout-plan";
 import { a1 as range, ensureSheetLayout } from "./sheet-layout";
-import type { TabCache } from "./tab-cache";
 
 /**
  * Google Sheets 탭 1개를 표처럼 다루는 저수준 함수 (어댑터 store.ts가 사용). 탭 준비/디자인은 sheet-layout.ts.
@@ -113,39 +114,46 @@ function isBadRequest(error: unknown): boolean {
 	return error instanceof SheetsApiError && error.status === BAD_REQUEST;
 }
 
-interface AppendInput {
-	definition: FormDefinition;
-	headers: string[];
-	row: SheetWriteCell[];
-	sheetName: string;
+interface TableHandle {
+	sheetId: number;
+	tableId: string;
+}
+
+/** 탭의 응답 표(A1에서 시작하는 시트 "표"). 탭이나 표가 없으면 null */
+async function responseTableOf(
+	client: SheetsClient,
+	sheetName: string,
+): Promise<TableHandle | null> {
+	const tabs = await client.listSheets();
+	const info = tabs.find((sheet) => sameSheetTitle(sheet.title, sheetName));
+	const table = ownTableOf(info);
+	return info && table
+		? { sheetId: info.sheetId, tableId: table.tableId }
+		: null;
 }
 
 /**
- * 새 응답 행 추가. 탭에 응답 표(A1에서 시작하는 시트 "표")가 있으면 표 본문에 넣어 표가 함께 늘어나게 하고,
+ * 새 응답 행 추가. 탭에 응답 표가 있으면 표 본문에 넣어 표가 함께 늘어나게 하고,
  * 없으면(표를 만들 수 없던 탭) 시트 끝에 값을 붙인다.
- * 캐시한 표가 그새 지워졌으면(400, 반영되지 않음) 탭 정보를 다시 읽어 한 번만 다시 시도한다.
+ * 읽은 표가 그새 지워졌으면(400, 반영되지 않음) 탭 정보를 다시 읽어 한 번만 다시 시도한다.
  */
 async function appendRow(
 	client: SheetsClient,
-	tabs: TabCache,
-	input: AppendInput,
+	sheetName: string,
+	headers: string[],
+	row: SheetWriteCell[],
 	retried = false,
 ): Promise<void> {
-	const { sheetName, definition, headers, row } = input;
-	const handle = await tabs.handle(sheetName, definition, headers);
-	if (handle?.tableId) {
+	const table = await responseTableOf(client, sheetName);
+	if (table) {
 		try {
-			await client.appendTableRows(
-				{ sheetId: handle.sheetId, tableId: handle.tableId },
-				[row],
-			);
+			await client.appendTableRows(table, [row]);
 			return;
 		} catch (error) {
 			if (retried || !isBadRequest(error)) {
 				throw error;
 			}
-			tabs.forget(sheetName);
-			await appendRow(client, tabs, input, true);
+			await appendRow(client, sheetName, headers, row, true);
 			return;
 		}
 	}
@@ -157,11 +165,10 @@ async function appendRow(
 
 /**
  * 레코드 쓰기: 행이 있으면 갱신, 없으면 추가. 재시도해도 중복 행이 생기지 않는다.
- * 탭 정보는 캐시에서 얻는다 (탭마다 처음 한 번 읽고 날짜·시간 서식을 다시 건다).
+ * 탭 정보(표 ID)는 새 행을 추가할 때만 읽는다.
  */
 export async function writeRecord(
 	client: SheetsClient,
-	tabs: TabCache,
 	sheetName: string,
 	definition: FormDefinition,
 	record: SheetRecord,
@@ -171,7 +178,6 @@ export async function writeRecord(
 	let colA = initial?.colA;
 	if (missingHeaders(definition, headers).length > 0) {
 		headers = await ensureSheetLayout(client, sheetName, definition);
-		tabs.forget(sheetName);
 		colA = undefined;
 	}
 	const row = toSheetRow(definition, headers, record);
@@ -183,10 +189,9 @@ export async function writeRecord(
 		colA,
 	);
 	if (rowNumber === null) {
-		await appendRow(client, tabs, { sheetName, definition, headers, row });
+		await appendRow(client, sheetName, headers, row);
 		return;
 	}
-	await tabs.handle(sheetName, definition, headers);
 	const lastColumn = columnLetter(headers.length);
 	await client.updateValues(
 		range(sheetName, `A${rowNumber}:${lastColumn}${rowNumber}`),

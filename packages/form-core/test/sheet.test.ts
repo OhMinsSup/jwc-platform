@@ -6,7 +6,12 @@ import {
 	parseStoredFormDefinition,
 } from "../src/definition/definition";
 import { FieldSchema } from "../src/definition/fields";
-import { partHeader } from "../src/field-types/values";
+import type { FieldDef } from "../src/definition/fields";
+import {
+	fieldValueChecker,
+	partHeader,
+	sheetCellOf,
+} from "../src/field-types/values";
 import { CELL_CODECS, submittedAtText } from "../src/sheet/cells";
 import {
 	headerRow,
@@ -190,6 +195,14 @@ describe("시트 코덱", () => {
 	});
 });
 
+function readCell(field: FieldDef, cell: string | number) {
+	return CELL_CODECS[sheetCellOf(field).value].read(
+		field,
+		fieldValueChecker(field),
+		cell,
+	);
+}
+
 describe("셀 값 종류별 변환 (CELL_CODECS)", () => {
 	const dateField = FieldSchema.parse({ id: "d", type: "date", label: "날짜" });
 	const timeField = FieldSchema.parse({ id: "t", type: "time", label: "시간" });
@@ -201,11 +214,11 @@ describe("셀 값 종류별 변환 (CELL_CODECS)", () => {
 
 	it("날짜·시간 왕복 (참고 시트 값: 46199 = 2026-06-26, 22/24 = 22:00)", () => {
 		expect(CELL_CODECS.date.write(dateField, "2026-06-26")).toBe(46_199);
-		expect(CELL_CODECS.date.read(dateField, 46_199)).toStrictEqual({
+		expect(readCell(dateField, 46_199)).toStrictEqual({
 			ok: true,
 			value: "2026-06-26",
 		});
-		expect(CELL_CODECS.time.read(timeField, 22 / 24)).toStrictEqual({
+		expect(readCell(timeField, 22 / 24)).toStrictEqual({
 			ok: true,
 			value: "22:00",
 		});
@@ -213,11 +226,11 @@ describe("셀 값 종류별 변환 (CELL_CODECS)", () => {
 	});
 
 	it("부동소수 오차는 가까운 분으로 반올림한다", () => {
-		expect(CELL_CODECS.time.read(timeField, 1 - 1e-7)).toStrictEqual({
+		expect(readCell(timeField, 1 - 1e-7)).toStrictEqual({
 			ok: true,
 			value: "00:00",
 		});
-		expect(CELL_CODECS.time.read(timeField, 10.5 / 24 - 1e-12)).toStrictEqual({
+		expect(readCell(timeField, 10.5 / 24 - 1e-12)).toStrictEqual({
 			ok: true,
 			value: "10:30",
 		});
@@ -225,7 +238,7 @@ describe("셀 값 종류별 변환 (CELL_CODECS)", () => {
 
 	it("숫자 칸은 숫자로 쓰고, 쉼표가 든 글자도 읽는다", () => {
 		expect(CELL_CODECS.number.write(numberField, 1200)).toBe(1200);
-		expect(CELL_CODECS.number.read(numberField, "1,200")).toStrictEqual({
+		expect(readCell(numberField, "1,200")).toStrictEqual({
 			ok: true,
 			value: 1200,
 		});

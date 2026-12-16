@@ -104,7 +104,7 @@ function tableRequests(
 	return [];
 }
 
-export function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
+function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
 	const { index, width, numberFormat } = column;
 	const requests: unknown[] = [];
 	if (width !== null) {

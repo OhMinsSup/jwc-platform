@@ -23,46 +23,32 @@ const PAYLOAD_TOO_LARGE = 413;
 
 /**
  * 워커 fetch 앞단 보안: 정책 표(policy.ts)로 요청을 판정하고, 모든 응답에 보안 헤더를 붙인다.
- * isolate 수명 동안 바뀌지 않는 기본/비공개 보안 헤더와 요청 정책은 설정 키로 캐시해 매 요청 재계산을 피한다.
+ * 요청 정책과 보안 헤더는 배포 설정에서만 나오므로 첫 요청에서 한 번 만든다.
+ * (secureFetch는 모듈 초기화 때 감싸므로 env를 그때 읽지 않는다)
  */
 
-type AppRequestPolicy = ReturnType<typeof requestPolicy>;
-
-interface CachedHeaderPair {
-	key: string;
+interface SiteSecurity {
+	policy: ReturnType<typeof requestPolicy>;
 	privateHeaders: Readonly<Record<string, string>>;
 	publicHeaders: Readonly<Record<string, string>>;
 }
 
-let cachedHeaders: CachedHeaderPair | null = null;
-let cachedPolicy: { origin: string; policy: AppRequestPolicy } | null = null;
+let site: SiteSecurity | null = null;
 
-function currentPolicy(): AppRequestPolicy {
-	const origin = siteOrigin();
-	if (cachedPolicy?.origin === origin) {
-		return cachedPolicy.policy;
-	}
-	const policy = requestPolicy(origin);
-	cachedPolicy = { origin, policy };
-	return policy;
-}
-
-function currentHeaderPair(): CachedHeaderPair {
-	const dev = import.meta.env.DEV;
-	const posthogHost = posthogConfig()?.host ?? null;
-	const turnstile = turnstileConfig() !== null;
-	const key = `${String(dev)}:${posthogHost ?? ""}:${String(turnstile)}`;
-	if (cachedHeaders?.key === key) {
-		return cachedHeaders;
-	}
-	const csp = buildCsp(cspDirectives({ dev, posthogHost, turnstile }));
+function buildSiteSecurity(): SiteSecurity {
+	const csp = buildCsp(
+		cspDirectives({
+			dev: import.meta.env.DEV,
+			posthogHost: posthogConfig()?.host ?? null,
+			turnstile: turnstileConfig() !== null,
+		}),
+	);
 	const publicHeaders = Object.freeze(securityHeaders(csp));
 	const privateHeaders = Object.freeze({
 		...publicHeaders,
 		...privacyHeaders("/admin", [/^\/admin/u]),
 	});
-	cachedHeaders = { key, publicHeaders, privateHeaders };
-	return cachedHeaders;
+	return { policy: requestPolicy(siteOrigin()), publicHeaders, privateHeaders };
 }
 
 function jsonError(status: number, message: string): Response {
@@ -94,11 +80,13 @@ async function applyVerdict(
 	return null;
 }
 
-function responseHeaders(pathname: string): Readonly<Record<string, string>> {
-	const pair = currentHeaderPair();
+function responseHeaders(
+	security: SiteSecurity,
+	pathname: string,
+): Readonly<Record<string, string>> {
 	return PRIVATE_PATHS.some((pattern) => pattern.test(pathname))
-		? pair.privateHeaders
-		: pair.publicHeaders;
+		? security.privateHeaders
+		: security.publicHeaders;
 }
 
 async function dispatch(
@@ -124,7 +112,9 @@ async function dispatch(
 
 export function secureFetch(inner: WorkerFetch): WorkerFetch {
 	return async (request, env, ctx) => {
-		const policy = currentPolicy();
+		site ??= buildSiteSecurity();
+		const security = site;
+		const { policy } = security;
 		const { guarded, pathname, verdict } = inspectRequest(request, policy);
 		const rejected = await applyVerdict(request, verdict);
 		const response =
@@ -136,6 +126,6 @@ export function secureFetch(inner: WorkerFetch): WorkerFetch {
 				ctx,
 				guarded ? policy.maxBodyBytes : null,
 			));
-		return withHeaders(response, responseHeaders(pathname));
+		return withHeaders(response, responseHeaders(security, pathname));
 	};
 }

@@ -20,7 +20,6 @@ import type { SubmissionRow } from "../../../../../features/submissions/ui/submi
 import { SubmissionsTable } from "../../../../../features/submissions/ui/submissions-table";
 import { formatCount } from "../../../../../platform/format";
 import { matchesQuery } from "../../../../../platform/list-filter";
-import { ADMIN_LOADER_STALE_TIME_MS } from "../../../../../platform/route-cache";
 
 export const Route = createFileRoute(
 	"/admin/_console/forms/$formId/submissions",
@@ -40,7 +39,6 @@ export const Route = createFileRoute(
 		}
 		return { loadError: null, ...result.data };
 	},
-	staleTime: ADMIN_LOADER_STALE_TIME_MS,
 	component: SubmissionsPage,
 });
 

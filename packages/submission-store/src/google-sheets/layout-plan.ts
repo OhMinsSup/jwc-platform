@@ -260,22 +260,3 @@ export function planSheetLayout(
 				: planColumns(columnsByHeader, headers, firstNewColumn),
 	};
 }
-
-/**
- * 이미 준비된 탭에 다시 걸 서식만 (날짜·시간처럼 값이 일련번호라 서식이 꼭 있어야 하는 열).
- * 쓰기 경로에서 탭마다 한 번 실행한다: 발행 전에 만들어진 탭도 날짜가 숫자로 보이지 않게 한다.
- */
-export function planValueFormats(
-	definition: FormDefinition,
-	info: SheetInfo,
-	headers: string[],
-): ColumnPlan[] {
-	if (!ownTableOf(info) && info.tables.length > 0) {
-		return [];
-	}
-	return planColumns(
-		columnIndexByHeader(definition),
-		headers,
-		headers.length,
-	).filter((column) => column.numberFormat !== null);
-}

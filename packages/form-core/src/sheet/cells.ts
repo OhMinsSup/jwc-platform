@@ -1,13 +1,9 @@
 import type { AnswerValue } from "../answers/value";
 import type { FieldDef } from "../definition/fields";
 import type { CellValueKind, SheetPart } from "../field-types/spec";
-import {
-	checkFieldValue,
-	formatFieldValue,
-	parseFieldText,
-} from "../field-types/values";
-import type { ValueCheck } from "../field-types/values";
-import { formatInTimeZone } from "../time";
+import { fieldValueFromText, formatFieldValue } from "../field-types/values";
+import type { ValueCheck, ValueChecker } from "../field-types/values";
+import { createZoneClock } from "../time";
 
 /**
  * 시트 셀 값 변환. 값 종류(CellValueKind, 필드 타입 레지스트리의 sheet.value)마다 한 항목.
@@ -56,14 +52,14 @@ function serialParts(serial: number): { date: string; time: string } {
 interface CellCodec {
 	/** 검증된 답변 → 셀 */
 	write: (field: FieldDef, value: AnswerValue) => string | number;
-	/** 셀 → 검증된 답변 (실패면 이유) */
-	read: (field: FieldDef, cell: SheetCell) => ValueCheck;
+	/** 셀 → 검증된 답변 (실패면 이유). check는 같은 필드의 검사기 */
+	read: (field: FieldDef, check: ValueChecker, cell: SheetCell) => ValueCheck;
 }
 
 /** 글자 칸: 사람이 읽는 텍스트로 쓰고, 글자로 읽는다 */
 const TEXT_CODEC: CellCodec = {
 	write: formatFieldValue,
-	read: (field, cell) => parseFieldText(field, String(cell)),
+	read: (field, check, cell) => check(fieldValueFromText(field, String(cell))),
 };
 
 /**
@@ -76,10 +72,10 @@ function serialCodec(
 ): CellCodec {
 	return {
 		write: (_field, value) => toSerial(String(value)),
-		read: (field, cell) =>
+		read: (field, check, cell) =>
 			typeof cell === "number"
-				? checkFieldValue(field, fromSerial(cell))
-				: TEXT_CODEC.read(field, cell),
+				? check(fromSerial(cell))
+				: TEXT_CODEC.read(field, check, cell),
 	};
 }
 
@@ -130,7 +126,7 @@ export const PART_CODECS: Record<SheetPart, PartCodec> = {
 
 /** 신청일시 셀 텍스트: "2026년 06월 01일 (월) 20:45" (해당 타임존 기준) */
 export function submittedAtText(epochMs: number, timeZone: string): string {
-	const local = formatInTimeZone(epochMs, timeZone);
+	const local = createZoneClock(timeZone).dateTime(epochMs);
 	const [year = 0, month = 1, day = 1] = local
 		.slice(0, 10)
 		.split("-")

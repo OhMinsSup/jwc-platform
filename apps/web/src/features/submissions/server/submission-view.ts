@@ -4,7 +4,7 @@ import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { resolveVisibility } from "@jwc/form-core/logic/visibility";
 import { computeAmount, exemptionOf } from "@jwc/form-core/messaging";
-import { formatInTimeZone } from "@jwc/form-core/time";
+import { createZoneClock } from "@jwc/form-core/time";
 
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { publishedFormById } from "../../forms/server/definitions";
@@ -72,7 +72,7 @@ export async function loadSubmissionView(id: string): Promise<SubmissionView> {
 	}
 	return {
 		formTitle: definition.title,
-		submittedAt: formatInTimeZone(key.createdAt, definition.timezone),
+		submittedAt: createZoneClock(definition.timezone).dateTime(key.createdAt),
 		paid: record.paid,
 		amount: computeAmount(definition, record.answers),
 		exemption: exemptionOf(definition, record.answers),

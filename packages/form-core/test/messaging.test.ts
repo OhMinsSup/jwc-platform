@@ -6,7 +6,7 @@ import {
 	renderTemplate,
 	templateFor,
 } from "../src/messaging";
-import { formatInTimeZone } from "../src/time";
+import { createZoneClock } from "../src/time";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
 describe("메시지", () => {
@@ -36,19 +36,29 @@ describe("메시지", () => {
 	});
 });
 
-describe(formatInTimeZone, () => {
+describe(createZoneClock, () => {
 	it("KST로 변환한다 (자정 경계)", () => {
 		expect(
-			formatInTimeZone(Date.UTC(2026, 5, 24, 15, 0, 0), "Asia/Seoul"),
+			createZoneClock("Asia/Seoul").dateTime(Date.UTC(2026, 5, 24, 15, 0, 0)),
 		).toBe("2026-06-25 00:00:00");
 	});
 
 	it("DST가 있는 타임존도 Intl이 처리한다", () => {
 		expect(
-			formatInTimeZone(Date.UTC(2026, 2, 8, 7, 30, 0), "America/New_York"),
+			createZoneClock("America/New_York").dateTime(
+				Date.UTC(2026, 2, 8, 7, 30, 0),
+			),
 		).toBe("2026-03-08 03:30:00");
 		expect(
-			formatInTimeZone(Date.UTC(2026, 2, 8, 6, 30, 0), "America/New_York"),
+			createZoneClock("America/New_York").dateTime(
+				Date.UTC(2026, 2, 8, 6, 30, 0),
+			),
 		).toBe("2026-03-08 01:30:00");
+	});
+
+	it("마감 비교용 로컬 시각은 분까지 T로 잇는다", () => {
+		expect(
+			createZoneClock("Asia/Seoul").local(Date.UTC(2026, 5, 24, 15, 0, 0)),
+		).toBe("2026-06-25T00:00");
 	});
 });
