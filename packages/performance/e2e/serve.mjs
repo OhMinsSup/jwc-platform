@@ -23,17 +23,52 @@ const preview = spawn(
 	],
 	{ cwd: WEB_APP_DIR, stdio: "inherit" },
 );
+const UPSTREAM_HOST = "localhost";
+const UPSTREAM_PORT = 5182;
+
+/** @param {string | undefined} rawUrl 요청 URL 경로 */
+function safeUpstreamPath(rawUrl) {
+	if (
+		typeof rawUrl !== "string" ||
+		!rawUrl.startsWith("/") ||
+		rawUrl.startsWith("//")
+	) {
+		return null;
+	}
+	const parsed = new URL(rawUrl, `http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`);
+	if (
+		parsed.protocol !== "http:" ||
+		parsed.hostname !== UPSTREAM_HOST ||
+		parsed.port !== String(UPSTREAM_PORT) ||
+		parsed.pathname.includes("..")
+	) {
+		return null;
+	}
+	return `${parsed.pathname}${parsed.search}`;
+}
+
 const server = createServer((incoming, outgoing) => {
+	const path = safeUpstreamPath(incoming.url ?? "/");
+	if (path === null) {
+		outgoing.writeHead(400);
+		outgoing.end("Invalid request path");
+		return;
+	}
 	const upstream = request(
-		new URL(incoming.url ?? "/", "http://localhost:5182"),
 		{
+			hostname: UPSTREAM_HOST,
+			port: UPSTREAM_PORT,
+			path,
 			method: incoming.method,
-			headers: incoming.headers,
+			headers: {
+				...incoming.headers,
+				host: `${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
+			},
 		},
 		(response) => {
 			const compress =
 				incoming.method === "GET" &&
-				/^\/assets\/[^?]+\.(?:css|js)(?:\?|$)/u.test(incoming.url ?? "");
+				/^\/assets\/[^?]+\.(?:css|js)(?:\?|$)/u.test(path);
 			const headers = { ...response.headers };
 			if (compress) {
 				delete headers["content-length"];
