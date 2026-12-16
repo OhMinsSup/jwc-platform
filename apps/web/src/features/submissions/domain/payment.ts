@@ -17,9 +17,12 @@ interface PaymentGroupSummary {
 
 export interface PaymentSummary {
 	collected: number;
+	/** 낼 돈이 없는(0원, 회비 면제) 응답 수 */
+	exemptCount: number;
 	expected: number;
 	groups: PaymentGroupSummary[];
 	outstanding: number;
+	/** 낼 돈이 있고 납입을 마친 응답 수 (0원 면제 응답은 세지 않는다) */
 	paidCount: number;
 	total: number;
 	/** 금액을 알 수 없는 응답 수 (옵션 미선택 등) */
@@ -53,13 +56,15 @@ function countGroups(table: SubmissionTable): GroupColumns {
 	};
 	for (const [row, group] of table.group.entries()) {
 		const slot = group === NO_GROUP ? single : group;
+		const rowAmount = table.amount[row] ?? null;
 		const seen = columns.count[slot] ?? 0;
 		if (seen === 0) {
-			columns.amount[slot] = table.amount[row] ?? null;
+			columns.amount[slot] = rowAmount;
 		}
 		columns.count[slot] = seen + 1;
 		columns.paidCount[slot] =
-			(columns.paidCount[slot] ?? 0) + (table.paid[row] === true ? 1 : 0);
+			(columns.paidCount[slot] ?? 0) +
+			(table.paid[row] === true && owesPayment(rowAmount) ? 1 : 0);
 	}
 	return columns;
 }
@@ -86,11 +91,16 @@ export function summarizePayment(table: SubmissionTable): PaymentSummary {
 	let collected = 0;
 	let paidCount = 0;
 	let unpaidCount = 0;
+	let exemptCount = 0;
 	let unknownAmount = 0;
 	for (const [row, amount] of table.amount.entries()) {
+		if (!owesPayment(amount)) {
+			exemptCount += 1;
+			continue;
+		}
 		const paid = table.paid[row] === true;
 		paidCount += paid ? 1 : 0;
-		unpaidCount += !paid && owesPayment(amount) ? 1 : 0;
+		unpaidCount += paid ? 0 : 1;
 		if (amount === null) {
 			unknownAmount += 1;
 			continue;
@@ -102,6 +112,7 @@ export function summarizePayment(table: SubmissionTable): PaymentSummary {
 		total: table.ids.length,
 		paidCount,
 		unpaidCount,
+		exemptCount,
 		expected,
 		collected,
 		outstanding: expected - collected,

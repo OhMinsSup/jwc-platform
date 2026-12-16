@@ -9,7 +9,14 @@ import {
 	signInReadyAdmin,
 } from "./auth-fixture";
 import { executeE2ESql } from "./database";
-import { E2E_VIP_FORM } from "./fixture";
+import { E2E_FORM, E2E_VIP_FORM } from "./fixture";
+
+/** "새 폼" 성공 경로가 만드는 폼. 다른 데이터와 섞이지 않게 E2E 전용 주소를 쓰고 끝나면 지운다 */
+const CREATED_FORM_SLUG = "e2e-created-form";
+const deleteCreatedFormSql = [
+	`DELETE FROM form_versions WHERE form_id IN (SELECT id FROM forms WHERE slug = '${CREATED_FORM_SLUG}');`,
+	`DELETE FROM forms WHERE slug = '${CREATED_FORM_SLUG}';`,
+].join("\n");
 
 async function open(page: Page, path: string) {
 	await page.goto(path);
@@ -156,6 +163,10 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		executeE2ESql(readyAdminSessionSql(Date.now()));
 	});
 
+	test.afterEach(() => {
+		executeE2ESql(deleteCreatedFormSql);
+	});
+
 	test("콘솔 화면 이동은 접근 확인을 다시 묻지 않고, 들어간 화면의 데이터만 읽는다", async ({
 		page,
 		baseURL,
@@ -181,6 +192,40 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		await page.waitForLoadState("networkidle");
 		// 돌아온 목록 하나만 다시 읽는다
 		expect(calls).toHaveLength(3);
+	});
+
+	test("새 폼: 이미 쓰는 주소는 거절을 안내하고, 새 주소로 만들면 편집 화면으로 이동한다", async ({
+		page,
+		baseURL,
+	}) => {
+		await openConsole(page, baseURL);
+		await page.getByRole("button", { name: "새 폼", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: "새 폼 만들기" });
+		await dialog.getByLabel("제목", { exact: true }).fill("E2E 생성 폼");
+		const slug = dialog.getByLabel("주소", { exact: true });
+		await slug.fill(E2E_FORM.slug);
+		const submit = dialog.getByRole("button", { name: "만들고 편집하기" });
+		await submit.click();
+		await expect(dialog.getByRole("alert")).toBeVisible();
+		await expect(submit).toBeEnabled();
+		await slug.fill(CREATED_FORM_SLUG);
+		await submit.click();
+		await expect(page).toHaveURL(/\/admin\/forms\/[^/]+$/u);
+	});
+
+	test("초대: 허용 목록에 없는 이메일은 거절을 안내하고 입력값을 남긴다", async ({
+		page,
+		baseURL,
+	}) => {
+		await openConsole(page, baseURL);
+		await menuLink(page, "관리자").click();
+		const email = page.getByLabel("초대할 이메일", { exact: true });
+		await email.fill("unlisted@example.org");
+		const submit = page.getByRole("button", { name: "초대 코드 만들기" });
+		await submit.click();
+		await expect(page.getByRole("alert")).toBeVisible();
+		await expect(email).toHaveValue("unlisted@example.org");
+		await expect(submit).toBeEnabled();
 	});
 
 	test("세션이 끝났으면 콘솔 화면 이동이 오류 화면 대신 로그인으로 보낸다", async ({
@@ -228,10 +273,18 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		const payerRow = page.getByRole("row", {
 			name: new RegExp(payer.name, "u"),
 		});
-		const toggle = payerRow.getByRole("button", { name: /납입 여부$/u });
+		// 진입 질문이 있어도 첫 열이 이름이라 납입 버튼 이름이 신청자 이름으로 붙는다
+		const toggle = payerRow.getByRole("button", {
+			name: `${payer.name} 납입 여부`,
+		});
 		await expect(toggle).toHaveAttribute("aria-pressed", "false");
 		await toggle.click();
 		await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+		// 면제 필터로 VIP 응답만 걸러 볼 수 있다
+		await page.getByRole("button", { name: /^면제/u }).click();
+		await expect(vipRow).toBeVisible();
+		await expect(payerRow).toHaveCount(0);
 
 		await search.fill(`없는응답${run}`);
 		await expect(page.getByText("조건에 맞는 응답이 없습니다")).toBeVisible();

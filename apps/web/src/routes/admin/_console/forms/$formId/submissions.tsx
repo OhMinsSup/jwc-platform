@@ -11,6 +11,7 @@ import { useState } from "react";
 import { summarizePayment } from "../../../../../features/submissions/domain/payment";
 import {
 	emptySubmissionTable,
+	groupLabelOf,
 	rowCells,
 } from "../../../../../features/submissions/domain/submission-table";
 import type { SubmissionTable } from "../../../../../features/submissions/domain/submission-table";
@@ -54,7 +55,13 @@ const PAID_FILTERS = {
 	},
 	paid: {
 		label: "납입",
-		test: (table: SubmissionTable, row: number) => table.paid[row] === true,
+		test: (table: SubmissionTable, row: number) =>
+			table.paid[row] === true && owesPayment(table.amount[row] ?? null),
+	},
+	exempt: {
+		label: "면제",
+		test: (table: SubmissionTable, row: number) =>
+			!owesPayment(table.amount[row] ?? null),
 	},
 } as const;
 type PaidFilter = keyof typeof PAID_FILTERS;
@@ -104,20 +111,27 @@ function rowsWhere(
 }
 
 /** 필터 + 검색 상태와 그 결과(보이는 행 번호, 개수)를 한 곳에서 파생 */
-function useSubmissionFilter(table: SubmissionTable) {
+function useSubmissionFilter(table: SubmissionTable, hasExemption: boolean) {
 	const [filter, setFilter] = useState<PaidFilter>("all");
 	const [query, setQuery] = useState("");
 	const visible = rowsWhere(
 		table,
 		(_, row) =>
 			PAID_FILTERS[filter].test(table, row) &&
-			matchesQuery(query, ...rowCells(table, row)),
+			matchesQuery(
+				query,
+				...rowCells(table, row),
+				groupLabelOf(table, row) ?? "",
+			),
 	);
-	const options = keysOf(PAID_FILTERS).map((value) => ({
+	const allOptions = keysOf(PAID_FILTERS).map((value) => ({
 		value,
 		label: PAID_FILTERS[value].label,
 		count: rowsWhere(table, PAID_FILTERS[value].test).length,
 	}));
+	const options = allOptions.filter(
+		(option) => option.value !== "exempt" || hasExemption || option.count > 0,
+	);
 	return { filter, setFilter, query, setQuery, visible, options };
 }
 
@@ -198,7 +212,7 @@ function SubmissionsPage() {
 	const { loadError, columns, table, payment } = Route.useLoaderData();
 	const { pendingId, error, toggle } = usePaidToggle();
 	const { filter, setFilter, query, setQuery, visible, options } =
-		useSubmissionFilter(table);
+		useSubmissionFilter(table, payment?.hasExemption ?? false);
 	if (loadError) {
 		return <LoadError message={loadError} />;
 	}

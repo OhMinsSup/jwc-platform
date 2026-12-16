@@ -1,3 +1,4 @@
+import { owesPayment } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 
 import { formatCount, formatWon } from "../../../platform/format";
@@ -24,6 +25,21 @@ function collectedPercent(summary: PaymentSummary): number {
 /** 머리 수치: 화면의 질문("누가 아직 안 냈나")에 답하는 가장 큰 숫자 */
 function LeadFigure({ summary }: { summary: PaymentSummary }) {
 	if (summary.unpaidCount === 0) {
+		if (summary.paidCount === 0 && summary.exemptCount > 0) {
+			return (
+				<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+					<span className="type-title2 font-bold tabular-nums">
+						면제 {formatCount(summary.exemptCount)}
+						<span className="text-muted-foreground type-headline1 ml-0.5 font-normal">
+							명
+						</span>
+					</span>
+					<span className="text-muted-foreground type-headline1">
+						낼 회비가 없습니다
+					</span>
+				</p>
+			);
+		}
 		return <p className="type-title2 font-bold">모두 납입했습니다</p>;
 	}
 	return (
@@ -41,8 +57,46 @@ function LeadFigure({ summary }: { summary: PaymentSummary }) {
 	);
 }
 
+function TrackTotals({
+	payableCount,
+	summary,
+}: {
+	payableCount: number;
+	summary: PaymentSummary;
+}) {
+	return (
+		<div className="type-label2 mt-2 flex flex-wrap justify-between gap-4 tabular-nums">
+			<span>
+				받음 {formatWon(summary.collected)}
+				<span className="text-muted-foreground">
+					{" "}
+					· {formatCount(summary.paidCount)}명
+				</span>
+			</span>
+			<span className="text-right">
+				전체 {formatWon(summary.expected)}
+				<span className="text-muted-foreground">
+					{" "}
+					· {formatCount(payableCount)}명
+					{summary.exemptCount > 0 &&
+						` · 면제 ${formatCount(summary.exemptCount)}명`}
+				</span>
+			</span>
+		</div>
+	);
+}
+
 /** 받은 금액 / 받을 금액 막대. 채운 길이 = 실제 비율, 양 끝에 라벨 */
 function Track({ summary }: { summary: PaymentSummary }) {
+	const payableCount = summary.total - summary.exemptCount;
+	if (payableCount === 0 && summary.exemptCount > 0) {
+		return (
+			<p className="text-muted-foreground type-label2 tabular-nums">
+				전체 {formatCount(summary.total)}명 · 면제{" "}
+				{formatCount(summary.exemptCount)}명
+			</p>
+		);
+	}
 	const percent = collectedPercent(summary);
 	return (
 		<div>
@@ -63,22 +117,7 @@ function Track({ summary }: { summary: PaymentSummary }) {
 					style={{ width: `${percent}%` }}
 				/>
 			</div>
-			<div className="type-label2 mt-2 flex justify-between gap-4 tabular-nums">
-				<span>
-					받음 {formatWon(summary.collected)}
-					<span className="text-muted-foreground">
-						{" "}
-						· {formatCount(summary.paidCount)}명
-					</span>
-				</span>
-				<span className="text-right">
-					전체 {formatWon(summary.expected)}
-					<span className="text-muted-foreground">
-						{" "}
-						· {formatCount(summary.total)}명
-					</span>
-				</span>
-			</div>
+			<TrackTotals payableCount={payableCount} summary={summary} />
 		</div>
 	);
 }
@@ -91,33 +130,44 @@ function Groups({
 	summary: PaymentSummary;
 	groupLabel: string | null;
 }) {
-	if (groupLabel === null) {
+	if (groupLabel === null && summary.groups.length <= 1) {
 		return null;
 	}
 	return (
 		<div>
 			<h3 className="text-muted-foreground type-label2 mb-2 font-medium">
-				{groupLabel}별
+				{groupLabel ?? "구분"}별
 			</h3>
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-				{summary.groups.map((group) => (
-					<div key={group.label}>
-						<dt className="type-label1 font-semibold">
-							{group.label}
-							{group.amount !== null && (
-								<span className="text-muted-foreground ml-1.5 font-normal tabular-nums">
-									{formatWon(group.amount)}
+				{summary.groups.map((group) => {
+					const exempt = !owesPayment(group.amount);
+					return (
+						<div key={group.label}>
+							<dt className="type-label1 font-semibold">
+								{group.label}
+								{exempt ? (
+									<span className="text-muted-foreground ml-1.5 font-normal">
+										면제
+									</span>
+								) : (
+									group.amount !== null && (
+										<span className="text-muted-foreground ml-1.5 font-normal tabular-nums">
+											{formatWon(group.amount)}
+										</span>
+									)
+								)}
+							</dt>
+							<dd className="text-muted-foreground type-label2 tabular-nums">
+								<span className="text-foreground">
+									{formatCount(group.count)}명
 								</span>
-							)}
-						</dt>
-						<dd className="text-muted-foreground type-label2 tabular-nums">
-							<span className="text-foreground">
-								{formatCount(group.count)}명
-							</span>{" "}
-							중 납입 {formatCount(group.paidCount)}
-						</dd>
-					</div>
-				))}
+								{exempt
+									? " · 회비 면제"
+									: ` 중 납입 ${formatCount(group.paidCount)}`}
+							</dd>
+						</div>
+					);
+				})}
 			</dl>
 		</div>
 	);

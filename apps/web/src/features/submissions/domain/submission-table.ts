@@ -1,3 +1,8 @@
+import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { isDisplayOnly } from "@jwc/form-core/definition/fields";
+import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { formLayout } from "@jwc/form-core/definition/layout";
+
 /**
  * 관리자 응답 목록(열 배열). 행 r의 값은 각 열의 r번째 칸이다.
  * 집계·필터·검색은 필요한 열만 훑고, 화면은 행 번호로 그린다.
@@ -85,4 +90,44 @@ function internGroup(
 /** 행 하나의 미리보기 값들 (검색용) */
 export function rowCells(table: SubmissionTable, row: number): string[] {
 	return table.cells.map((values) => values[row] ?? "");
+}
+
+/** 행의 그룹 이름 (예: "VIP", "3박4일"). 없으면 null */
+export function groupLabelOf(
+	table: SubmissionTable,
+	row: number,
+): string | null {
+	const slot = table.group[row];
+	return slot === undefined || slot === NO_GROUP
+		? null
+		: (table.groupLabels[slot] ?? null);
+}
+
+/**
+ * 관리자 응답 표의 미리보기 질문 순서.
+ * 진입 질문(entry)이 있으면 첫 열(고정 열·모바일 카드 제목·납입 버튼 이름)이 "예/아니오"가 되지 않도록
+ * 항상 보이는 첫 비-진입 질문(예: 이름)을 맨 앞으로 올리고, 진입·조건부 질문은 바로 뒤에 둔다.
+ */
+export function previewFields(
+	definition: FormDefinition,
+	limit: number,
+): FieldDef[] {
+	const fields = formLayout(definition).fields.filter(
+		(field) => !isDisplayOnly(field),
+	);
+	const entryId = definition.entry?.fieldId;
+	if (entryId !== undefined) {
+		const primaryIndex = fields.findIndex(
+			(field) => field.id !== entryId && field.showIf === undefined,
+		);
+		const primary = primaryIndex > 0 ? fields[primaryIndex] : undefined;
+		if (primary) {
+			return [
+				primary,
+				...fields.slice(0, primaryIndex),
+				...fields.slice(primaryIndex + 1),
+			].slice(0, limit);
+		}
+	}
+	return fields.slice(0, limit);
 }

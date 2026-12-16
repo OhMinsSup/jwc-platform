@@ -1,5 +1,4 @@
-import type { FormDefinition } from "@jwc/form-core/definition/definition";
-import { isDisplayOnly } from "@jwc/form-core/definition/fields";
+import { columnHeaderOf } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { paymentDueFor } from "@jwc/form-core/payment";
@@ -10,7 +9,10 @@ import type { StoredSubmission } from "@jwc/submission-store";
 
 import { publishedFormById } from "../../forms/server/definitions";
 import { responseStore } from "../../forms/server/response-sheet";
-import { buildSubmissionTable } from "../domain/submission-table";
+import {
+	buildSubmissionTable,
+	previewFields,
+} from "../domain/submission-table";
 import type { SubmissionTableRow } from "../domain/submission-table";
 import { listStoredKeys } from "./submission-keys-repository";
 
@@ -19,12 +21,6 @@ const PREVIEW_COLUMN_LIMIT = 6;
 interface PreviewColumn {
 	id: string;
 	label: string;
-}
-
-function previewFields(definition: FormDefinition): FieldDef[] {
-	return definition.fields
-		.filter((field) => !isDisplayOnly(field))
-		.slice(0, PREVIEW_COLUMN_LIMIT);
 }
 
 /** 레코드 1건 → 표 1행 (순수 변환). 미리보기 값은 열 순서의 배열 */
@@ -51,7 +47,7 @@ function toTableRow(
  */
 export async function listSubmissionTable(formId: string) {
 	const { definition, sheet } = await publishedFormById(formId);
-	const previews = previewFields(definition);
+	const previews = previewFields(definition, PREVIEW_COLUMN_LIMIT);
 	const [records, keys] = await Promise.all([
 		responseStore(sheet, definition).list(),
 		listStoredKeys(formId),
@@ -74,10 +70,10 @@ export async function listSubmissionTable(formId: string) {
 		title: definition.title,
 		columns: previews.map((field): PreviewColumn => ({
 			id: field.id,
-			label: field.label,
+			label: columnHeaderOf(field),
 		})),
 		table,
-		/** 회비 설정 (없으면 null): 입금 계좌, 옵션별 금액이면 그 질문 이름 */
+		/** 회비 설정 (없으면 null): 입금 계좌, 옵션별 금액이면 그 질문 이름, 면제 사용 여부 */
 		payment: definition.payment
 			? {
 					account: definition.payment.account,
@@ -85,6 +81,7 @@ export async function listSubmissionTable(formId: string) {
 						definition.payment.amount.kind === "byOption"
 							? (fields.get(definition.payment.amount.fieldId)?.label ?? null)
 							: null,
+					hasExemption: definition.payment.exemption !== undefined,
 				}
 			: null,
 		spreadsheetUrl: spreadsheetEditUrl(sheet.spreadsheetId),
