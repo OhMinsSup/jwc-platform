@@ -16,6 +16,7 @@ const MINUTE_MS = 60_000;
 export const RATE_LIMITS = {
 	submit: { max: 10, windowMs: 10 * MINUTE_MS },
 	submission_view: { max: 60, windowMs: 10 * MINUTE_MS },
+	push_subscribe: { max: 30, windowMs: 10 * MINUTE_MS },
 	admin_auth: { max: 10, windowMs: 10 * MINUTE_MS },
 	admin_sms: { max: 3, windowMs: 10 * MINUTE_MS },
 	admin_sms_verify: { max: 10, windowMs: 10 * MINUTE_MS },

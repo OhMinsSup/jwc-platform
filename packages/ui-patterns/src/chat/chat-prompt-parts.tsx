@@ -88,11 +88,17 @@ export function PromptCardHeader({
 	);
 }
 
-function PromptProgressDots({ progress }: { progress: ConversationProgress }) {
+function PromptProgressDots({
+	progress,
+	questionIndex,
+}: {
+	progress: ConversationProgress;
+	questionIndex: number;
+}) {
 	if (progress.total <= 1) {
 		return null;
 	}
-	const currentIndex = Math.min(progress.completed, progress.total - 1);
+	const currentIndex = Math.min(questionIndex, progress.total - 1);
 	const showDots = progress.total <= MAX_PROGRESS_DOTS;
 	return (
 		<div className="flex items-center gap-1.5">
@@ -118,6 +124,7 @@ export interface PromptFooterProps {
 	onConfirm?: () => void;
 	onSkip: () => void;
 	progress: ConversationProgress;
+	questionIndex: number;
 	required: boolean;
 }
 
@@ -126,7 +133,10 @@ export function PromptFooter(props: PromptFooterProps) {
 		props;
 	return (
 		<footer className="mt-3 flex flex-wrap items-center justify-between gap-2 px-2 pt-2">
-			<PromptProgressDots progress={props.progress} />
+			<PromptProgressDots
+				progress={props.progress}
+				questionIndex={props.questionIndex}
+			/>
 			<div className="ml-auto flex items-center gap-1.5">
 				{isEditing && (
 					<Button

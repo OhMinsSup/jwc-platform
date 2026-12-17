@@ -1,0 +1,1 @@
+ALTER TABLE `submission_keys` ADD `payment_push_notified_at` integer;

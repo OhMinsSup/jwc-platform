@@ -190,3 +190,65 @@ test("Bird 플로팅 헤더의 좌측 내비게이션 드로어·에이전트 �
 	await expect(page.getByRole("heading", { name: "대화 도구" })).toBeVisible();
 	await page.getByRole("button", { name: "닫기" }).click();
 });
+
+test("에이전트 모드 전체 상호작용: 빈 선택값 전송·새로고침 건너뜀 유지·답변 수정/취소·장문 줄바꿈/Enter·초기화가 정상 동작한다", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/f/${E2E_CHAT_FORM.slug}`);
+	await page.waitForLoadState("networkidle");
+
+	// 1. 선택지 → 단답 → 휴대전화 입력
+	await page.getByRole("radio", { name: /전 일정 참석/u }).click();
+	await page.locator("#chat-field-name").fill("이영희");
+	await page.locator("#chat-field-name").press("Enter");
+	await page.locator("#chat-field-phone").fill("010-8888-1234");
+	await page.locator("#chat-field-phone").press("Enter");
+
+	// 2. 선택 질문(pickup_at)을 빈 값으로 "선택 완료" 눌러도 멈추지 않고 건너뜀 처리 → 다음 질문(memo)으로 이동
+	await expect(page.locator("#chat-field-pickup_at")).toBeVisible();
+	await page.getByRole("button", { name: "선택 완료" }).click();
+	await expect(page.locator("#chat-field-memo")).toBeVisible();
+
+	// 3. 새로고침 후에도 건너뛴 pickup_at으로 되돌아가지 않고 memo에 머문다
+	await page.reload();
+	await page.waitForLoadState("networkidle");
+	await expect(page.locator("#chat-field-memo")).toBeVisible();
+
+	// 4. 이전 답변 말풍선 눌러 수정 진입 → 수정 취소 → 다시 수정해 값 변경
+	await page.getByRole("button", { name: /이영희/u }).click();
+	await expect(page.getByText("답변 수정 중", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "수정 취소" }).click();
+	await expect(page.locator("#chat-field-memo")).toBeVisible();
+
+	await page.getByRole("button", { name: /이영희/u }).click();
+	await page.locator("#chat-field-name").fill("김영희");
+	await page.getByRole("button", { name: "답변 수정 완료" }).click();
+	await expect(page.getByRole("button", { name: /김영희/u })).toBeVisible();
+
+	// 5. 장문에서 Shift+Enter로 줄바꿈, Enter로 전송 → 확인 화면 진입
+	const memo = page.locator("#chat-field-memo");
+	await memo.fill("첫째 줄");
+	await memo.press("Shift+Enter");
+	await memo.pressSequentially("둘째 줄");
+	await memo.press("Enter");
+	await expect(page.getByText("모든 항목을 입력해 주셨어요")).toBeVisible();
+	await expect(
+		page.getByRole("definition").filter({ hasText: "첫째 줄\n둘째 줄" }),
+	).toBeVisible();
+
+	// 6. 좌측 드로어 "처음부터 다시" 클릭 시 첫 질문으로 돌아가고 로컬 초안이 비워진다
+	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
+	await page.getByRole("button", { name: "처음부터 다시" }).click();
+	await expect(
+		page.getByRole("radio", { name: /전 일정 참석/u }),
+	).toBeVisible();
+	const cleared = await page.evaluate(
+		(slug) => ({
+			draft: localStorage.getItem(`jwc-form-drafts:${slug}`),
+			skipped: localStorage.getItem(`jwc-form-drafts:${slug}:skipped`),
+		}),
+		E2E_CHAT_FORM.slug,
+	);
+	expect(cleared).toStrictEqual({ draft: null, skipped: null });
+});

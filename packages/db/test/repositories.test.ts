@@ -97,6 +97,84 @@ describe("@jwc/db SQLite 저장소 계약", () => {
 		await expect(repo.latestVersionNumber("f1")).resolves.toBe(1);
 	});
 
+	it("forms: deleteForm은 버전·응답 키·발송 기록을 연쇄 삭제하고 감사 기록은 보존한다", async () => {
+		const { db, sqlite } = openDb();
+		const formsRepo = createFormsRepository(db);
+		const submissionsRepo = createSubmissionsRepository(db);
+		const auditRepo = createAuditRepository(db);
+		await formsRepo.insertForm({
+			id: "f1",
+			slug: "retreat",
+			status: "draft",
+			draftDefinition: { title: "삭제 대상" },
+			sheetName: "retreat",
+			createdAt: 100,
+			updatedAt: 100,
+		});
+		await formsRepo.publishVersion(
+			{
+				id: "v1",
+				formId: "f1",
+				version: 1,
+				definition: { title: "삭제 대상" },
+				publishedAt: 110,
+				publishedBy: "admin@example.org",
+			},
+			110,
+		);
+		await submissionsRepo.claimKey({
+			id: "s1",
+			formId: "f1",
+			identityHash: "hash-1",
+			now: 120,
+		});
+		await submissionsRepo.claimDelivery({
+			id: "m1",
+			submissionId: "s1",
+			kind: "onCreate",
+			idempotencyKey: "s1:onCreate:1",
+			status: "logged",
+			createdAt: 130,
+		});
+		await auditRepo.insert({
+			id: "a1",
+			actorId: "u1",
+			action: "form.deleted",
+			targetType: "form",
+			targetId: "f1",
+			detail: { slug: "retreat", status: "open", published: true },
+			requestId: "req-1",
+			at: 140,
+		});
+
+		await expect(formsRepo.deleteForm("f1")).resolves.toMatchObject({
+			id: "f1",
+			slug: "retreat",
+			status: "open",
+			publishedVersionId: "v1",
+		});
+		await expect(formsRepo.deleteForm("f1")).resolves.toBeUndefined();
+		expect(
+			sqlite
+				.prepare(
+					"SELECT (SELECT count(*) FROM form_versions) AS versions, (SELECT count(*) FROM submission_keys) AS keys, (SELECT count(*) FROM message_log) AS logs",
+				)
+				.get(),
+		).toMatchObject({ versions: 0, keys: 0, logs: 0 });
+		await expect(auditRepo.listRecent(5)).resolves.toHaveLength(1);
+		await expect(
+			formsRepo.insertForm({
+				id: "f2",
+				slug: "retreat",
+				status: "draft",
+				draftDefinition: { title: "재생성" },
+				sheetName: "Retreat",
+				createdAt: 150,
+				updatedAt: 150,
+			}),
+		).resolves.toBe("inserted");
+	});
+
 	it("submissions: claimKey upsert, CAS 쓰기 락, 저장 완료를 보장한다", async () => {
 		const { db } = openDb();
 		const formsRepo = createFormsRepository(db);

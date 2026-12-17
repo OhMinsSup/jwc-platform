@@ -15,15 +15,17 @@ const FRAME_WIDTH = "max-w-5xl";
 export function PublicShell({
 	children,
 	compact = false,
+	headerEnd,
 	width = "max-w-2xl",
 }: {
 	children: ReactNode;
 	compact?: boolean;
+	headerEnd?: ReactNode;
 	width?: string;
 }) {
 	return (
 		<div className="flex min-h-svh flex-col">
-			<PublicHeader />
+			<PublicHeader headerEnd={headerEnd} />
 			<main
 				className={`mx-auto w-full flex-1 px-4 sm:px-6 ${compact ? "pt-2 pb-4" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
 			>
@@ -34,7 +36,7 @@ export function PublicShell({
 	);
 }
 
-function PublicHeader() {
+function PublicHeader({ headerEnd }: { headerEnd?: ReactNode }) {
 	return (
 		<header className="bg-background/85 border-rule sticky top-0 z-30 border-b backdrop-blur">
 			<div
@@ -50,12 +52,15 @@ function PublicHeader() {
 						{BRAND_NAME}
 					</span>
 				</Link>
-				<Link
-					className="text-muted-foreground hover:text-foreground hover:bg-muted type-label1 shrink-0 rounded-lg px-3 py-1.5 font-semibold transition-colors"
-					to="/"
-				>
-					신청서 목록
-				</Link>
+				<div className="flex shrink-0 items-center gap-1">
+					<Link
+						className="text-muted-foreground hover:text-foreground hover:bg-muted type-label1 shrink-0 rounded-lg px-3 py-1.5 font-semibold transition-colors"
+						to="/"
+					>
+						신청서 목록
+					</Link>
+					{headerEnd}
+				</div>
 			</div>
 		</header>
 	);

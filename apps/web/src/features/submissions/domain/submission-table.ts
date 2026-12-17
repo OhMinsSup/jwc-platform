@@ -88,11 +88,6 @@ function internGroup(
 	return index;
 }
 
-/** 행 하나의 미리보기 값들 (검색용) */
-function rowCells(table: SubmissionTable, row: number): string[] {
-	return table.cells.map((values) => values[row] ?? "");
-}
-
 /** 행의 그룹 이름 (예: "VIP", "3박4일"). 없으면 null */
 export function groupLabelOf(
 	table: SubmissionTable,
@@ -166,9 +161,13 @@ function rowMatchesQuery(
 	if (group?.toLowerCase().includes(needle)) {
 		return true;
 	}
-	return rowCells(table, row).some((text) =>
-		text.toLowerCase().includes(needle),
-	);
+	for (const column of table.cells) {
+		const cell = column[row];
+		if (cell !== undefined && cell.toLowerCase().includes(needle)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** 납입 필터 + 검색어에 맞는 행 번호 (셀 텍스트와 그룹 이름 모두 검색) */

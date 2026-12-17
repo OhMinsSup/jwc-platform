@@ -14,8 +14,6 @@
 	"scripts": {
 		"test": "vp test run",
 		"test:performance": "pnpm with-env:performance playwright test",
-		"test:performance:install": "playwright install --with-deps --only-shell chromium",
-		"typecheck:tsc": "tsc --noEmit",
 		"with-env:performance": "dotenv --no-expand -o -e ../../config/env/performance/.dev.vars --"
 	},
 	"dependencies": {

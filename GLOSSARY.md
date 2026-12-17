@@ -14,6 +14,7 @@
 - **Response Sheet (응답 시트)**: 폼별 응답이 저장되는 `(spreadsheetId, sheetName)` 위치. `spreadsheetId === null`이면 기본 스프레드시트를 뜻한다. 위치 해석·중복 검사·준비·변경은 `features/forms/server/response-sheet.ts`가 맡는다.
 - **Payment Due / Payment Summary (회비·납입 현황)**: 폼 정의의 회비 규칙(금액·면제)에서 파생되는 응답별 금액·그룹(`paymentDueFor`, `@jwc/form-core/payment`)과 응답 목록의 전체/미납 집계(`summarizePayment`, `features/submissions/domain/payment.ts`).
 - **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + 이메일/비밀번호 + SMS 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
+- **Web Push Subscription (신청자 기기 웹푸시 구독)**: 로그인·개인정보 없이 `submission_keys(id)`와 브라우저 익명 기기 식별자(`deviceId`), 암호화된 `PushSubscription`을 연결한 알림 수신 단위(`push_subscriptions`). 프로토콜·검증·발송은 `@jwc/web-push`가 담당한다.
 
 ## 아키텍처 용어 (`codebase-design`)
 

@@ -4,7 +4,7 @@
 	"description": "신청 폼을 만들고 접수와 안내 문자까지 한 곳에서 처리하는 신청 폼 서비스입니다.",
 	"lang": "ko",
 	"start_url": "/",
-	"display": "browser",
+	"display": "standalone",
 	"background_color": "#f7f7f8",
 	"theme_color": "#f7f7f8",
 	"icons": [

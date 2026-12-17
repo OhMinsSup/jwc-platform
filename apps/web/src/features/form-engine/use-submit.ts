@@ -6,6 +6,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { track } from "../../platform/analytics/client";
+import {
+	autoBindDevicePush,
+	recordDeviceSubmission,
+} from "../push/ui/device-submissions";
 import { submitFormFn } from "../submissions/functions";
 import { clearDraft } from "./store";
 
@@ -27,8 +31,37 @@ interface SubmitVariables {
 	turnstileToken?: string;
 }
 
+async function finalizeSubmitted(args: {
+	formTitle: string;
+	isNew: boolean;
+	navigate: ReturnType<typeof useNavigate>;
+	slug: string;
+	submissionId: string;
+	vapidPublicKey: string | null;
+}) {
+	clearDraft(args.slug);
+	recordDeviceSubmission({
+		formTitle: args.formTitle,
+		submissionId: args.submissionId,
+	});
+	await autoBindDevicePush(args.submissionId, args.vapidPublicKey);
+	track("form_submit_succeeded", {
+		formSlug: args.slug,
+		isNew: args.isNew,
+	});
+	await args.navigate({
+		to: "/f/$slug/done",
+		params: { slug: args.slug },
+		search: { id: args.submissionId, updated: !args.isNew },
+	});
+}
+
 /** 폼 제출 TanStack Query 뮤테이션: 검증 오류면 해당 페이지/필드로 되돌리고, 성공하면 초안을 비우고 완료 화면으로 이동한다 */
-export function useSubmit(slug: string, definition: FormDefinition) {
+export function useSubmit(
+	slug: string,
+	definition: FormDefinition,
+	vapidPublicKey: string | null = null,
+) {
 	const navigate = useNavigate();
 	const [error, setError] = useState<string | null>(null);
 
@@ -48,15 +81,13 @@ export function useSubmit(slug: string, definition: FormDefinition) {
 				}
 				return;
 			}
-			clearDraft(slug);
-			track("form_submit_succeeded", {
-				formSlug: slug,
+			await finalizeSubmitted({
+				formTitle: definition.title,
 				isNew: result.data.isNew,
-			});
-			await navigate({
-				to: "/f/$slug/done",
-				params: { slug },
-				search: { id: result.data.submissionId, updated: !result.data.isNew },
+				navigate,
+				slug,
+				submissionId: result.data.submissionId,
+				vapidPublicKey,
 			});
 		},
 		onError: () => {

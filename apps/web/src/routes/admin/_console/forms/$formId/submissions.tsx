@@ -7,6 +7,10 @@ import {
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { startTransition, useOptimistic, useState } from "react";
 
+import { formSummaryQueryOptions } from "../../../../../features/forms/queries";
+import { formPushSummaryQueryOptions } from "../../../../../features/push/queries";
+import { SendPushBar } from "../../../../../features/push/ui/send-push-dialog";
+import { summarizePayment } from "../../../../../features/submissions/domain/payment";
 import { emptySubmissionTable } from "../../../../../features/submissions/domain/submission-table";
 import type { SubmissionTable } from "../../../../../features/submissions/domain/submission-table";
 import { markPaidFn } from "../../../../../features/submissions/functions";
@@ -20,10 +24,17 @@ export const Route = createFileRoute(
 	"/admin/_console/forms/$formId/submissions",
 )({
 	loader: async ({ context, params }) => {
-		const result = await context.queryClient.query({
-			...submissionsListQueryOptions(params.formId),
-			staleTime: 0,
-		});
+		const [result] = await Promise.all([
+			context.queryClient.query({
+				...submissionsListQueryOptions(params.formId),
+				staleTime: 0,
+			}),
+			context.queryClient.query({
+				...formPushSummaryQueryOptions(params.formId),
+				staleTime: 0,
+			}),
+			context.queryClient.query(formSummaryQueryOptions(params.formId)),
+		]);
 		if (!result.ok && result.code === "not_found") {
 			throw notFound();
 		}
@@ -86,11 +97,28 @@ function useOptimisticPaidToggle(formId: string, serverTable: SubmissionTable) {
 	};
 }
 
-function SubmissionsPage() {
-	const { formId } = Route.useParams();
+function useSubmissionsPageData(formId: string) {
 	const { data: result } = useSuspenseQuery(
 		submissionsListQueryOptions(formId),
 	);
+	const { data: pushSummaryResult } = useSuspenseQuery(
+		formPushSummaryQueryOptions(formId),
+	);
+	const { data: formSummaryResult } = useSuspenseQuery(
+		formSummaryQueryOptions(formId),
+	);
+	return {
+		formTitle: formSummaryResult.ok ? formSummaryResult.data.title : "안내",
+		pushSummary: pushSummaryResult.ok
+			? pushSummaryResult.data
+			: { enabled: false, subscribedDevices: 0 },
+		result,
+	};
+}
+
+function SubmissionsPage() {
+	const { formId } = Route.useParams();
+	const { formTitle, pushSummary, result } = useSubmissionsPageData(formId);
 	const serverTable = result.ok ? result.data.table : emptySubmissionTable(0);
 	const toggle = useOptimisticPaidToggle(formId, serverTable);
 
@@ -102,14 +130,30 @@ function SubmissionsPage() {
 		);
 	}
 
+	const summary = summarizePayment(toggle.optimisticTable);
 	return (
-		<SubmissionsWorkspace
-			columns={result.data.columns}
-			onTogglePaid={toggle.handleTogglePaid}
-			payment={result.data.payment}
-			pendingId={toggle.pendingId}
-			table={toggle.optimisticTable}
-			toggleError={toggle.toggleError}
-		/>
+		<div className="space-y-6">
+			<SendPushBar
+				audienceCounts={{
+					all: summary.total,
+					paid: summary.paidCount,
+					unpaid: summary.unpaidCount,
+				}}
+				enabled={pushSummary.enabled}
+				formId={formId}
+				formTitle={formTitle}
+				key={formId}
+				subscribedDevices={pushSummary.subscribedDevices}
+			/>
+			<SubmissionsWorkspace
+				columns={result.data.columns}
+				onTogglePaid={toggle.handleTogglePaid}
+				payment={result.data.payment}
+				pendingId={toggle.pendingId}
+				summary={summary}
+				table={toggle.optimisticTable}
+				toggleError={toggle.toggleError}
+			/>
+		</div>
 	);
 }

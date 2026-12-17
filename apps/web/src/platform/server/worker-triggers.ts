@@ -3,6 +3,10 @@ import type { CloudEnv, QueueBatch } from "void";
 import maintenance, {
 	cron as maintenanceCron,
 } from "../../../crons/maintenance";
+import paymentPushSync, {
+	cron as paymentPushSyncCron,
+} from "../../../crons/payment-push-sync";
+import pushConsumer from "../../../queues/push";
 import smsConsumer from "../../../queues/sms";
 import { log } from "./log";
 import { QUEUES } from "./queue-config";
@@ -31,11 +35,13 @@ type QueueHandler = (
 /** cron 표현식 → 작업 */
 const CRON_JOBS: { cron: string; run: ScheduledHandler }[] = [
 	{ cron: maintenanceCron, run: maintenance },
+	{ cron: paymentPushSyncCron, run: paymentPushSync },
 ];
 
 /** Cloudflare 큐 이름 → 소비자 */
 const QUEUE_CONSUMERS: Record<string, QueueHandler> = {
 	[QUEUES.sms.name]: smsConsumer,
+	[QUEUES.push.name]: pushConsumer,
 };
 
 export async function dispatchScheduled(

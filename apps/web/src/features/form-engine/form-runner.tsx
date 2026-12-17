@@ -8,7 +8,13 @@ import { useCallback, useState } from "react";
 
 import { BRAND_NAME } from "../../platform/brand";
 import { useHumanCheck } from "./human-check";
-import { clearDraft, setDraftAnswer, useDraft } from "./store";
+import {
+	clearDraft,
+	setDraftAnswer,
+	setDraftSkipped,
+	useDraft,
+	useDraftSkipped,
+} from "./store";
 import { useSubmit } from "./use-submit";
 
 interface FormRunnerProps {
@@ -22,6 +28,8 @@ interface FormRunnerProps {
 	step: PageStep;
 	/** Turnstile 봇 방지 사이트 키 (없거나 미리보기면 위젯 생략) */
 	turnstileSiteKey?: string | null;
+	/** 웹푸시 VAPID 공개 키 (미리 켜둔 기기 알림을 제출 시 자동 연결) */
+	vapidPublicKey?: string | null;
 }
 
 function withoutFieldError(
@@ -53,9 +61,18 @@ function useSubmitHandlers(args: {
 	onStepChange: (step: PageStep) => void;
 	setErrors: (errors: Record<string, string>) => void;
 	slug: string;
+	vapidPublicKey: string | null;
 }) {
-	const { answers, definition, human, onStepChange, setErrors, slug } = args;
-	const submit = useSubmit(slug, definition);
+	const {
+		answers,
+		definition,
+		human,
+		onStepChange,
+		setErrors,
+		slug,
+		vapidPublicKey,
+	} = args;
+	const submit = useSubmit(slug, definition, vapidPublicKey);
 	const handleChatSubmit = async (
 		resolvedAnswers: Answers,
 		onFieldError: (fieldId: string, message: string) => void,
@@ -78,6 +95,7 @@ function useSubmitHandlers(args: {
 function useRunnerBindings(props: FormRunnerProps) {
 	const { definition, onStepChange, preview = false, slug } = props;
 	const answers = useDraft(slug);
+	const skipped = useDraftSkipped(slug);
 	const human = useHumanCheck(
 		preview ? null : (props.turnstileSiteKey ?? null),
 	);
@@ -89,6 +107,7 @@ function useRunnerBindings(props: FormRunnerProps) {
 		onStepChange,
 		setErrors,
 		slug,
+		vapidPublicKey: preview ? null : (props.vapidPublicKey ?? null),
 	});
 	const handleClearError = useCallback(
 		(fieldId: string) => setErrors((cur) => withoutFieldError(cur, fieldId)),
@@ -97,6 +116,10 @@ function useRunnerBindings(props: FormRunnerProps) {
 	const handleSetAnswer = useCallback(
 		(fieldId: string, value: AnswerValue | undefined) =>
 			setDraftAnswer(slug, fieldId, value),
+		[slug],
+	);
+	const handleSetSkipped = useCallback(
+		(next: readonly string[]) => setDraftSkipped(slug, next),
 		[slug],
 	);
 	const handleReset = useCallback(() => clearDraft(slug), [slug]);
@@ -109,6 +132,7 @@ function useRunnerBindings(props: FormRunnerProps) {
 		handleFormSubmit,
 		handleReset,
 		handleSetAnswer,
+		skipped: { onChange: handleSetSkipped, value: skipped },
 		submitState: {
 			error: submit.error,
 			humanWidget: human.widget,
@@ -147,6 +171,7 @@ export function FormRunner(props: FormRunnerProps) {
 					onSetAnswer={state.handleSetAnswer}
 					onSubmit={state.handleChatSubmit}
 					preview={preview}
+					skipped={state.skipped}
 					submitState={state.submitState}
 				/>
 			</div>

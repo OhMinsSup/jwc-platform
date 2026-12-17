@@ -18,6 +18,6 @@
 
 ## 검증
 
-- `pnpm -C packages/ui-patterns typecheck:tsc`
+- `pnpm typecheck` (루트, Vite+ 번들 tsrs 타입 검사)
 - `pnpm -C packages/ui-patterns test`: 순수 함수(`test/*.test.ts`)와 동작이 있는 컴포넌트(`test/*.test.tsx`, jsdom + Testing Library)
 - 컴포넌트 테스트는 역할·이름으로 찾는다(`getByRole`). 접근 가능한 이름이 곧 테스트 선택자다.

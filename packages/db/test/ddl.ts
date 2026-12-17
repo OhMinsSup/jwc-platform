@@ -43,7 +43,8 @@ CREATE TABLE submission_keys (
 	revision integer DEFAULT 1 NOT NULL,
 	created_at integer NOT NULL,
 	stored_at integer,
-	write_lock_until integer
+	write_lock_until integer,
+	payment_push_notified_at integer
 );
 CREATE UNIQUE INDEX submission_keys_form_identity_uq ON submission_keys (form_id, identity_hash);
 CREATE INDEX submission_keys_form_idx ON submission_keys (form_id);
@@ -58,6 +59,18 @@ CREATE TABLE message_log (
 	created_at integer NOT NULL
 );
 CREATE UNIQUE INDEX message_log_idempotency_uq ON message_log (idempotency_key);
+CREATE TABLE push_subscriptions (
+	id text PRIMARY KEY NOT NULL,
+	submission_id text NOT NULL REFERENCES submission_keys(id) ON DELETE CASCADE,
+	device_id text NOT NULL,
+	endpoint_hash text NOT NULL,
+	encrypted_subscription text NOT NULL,
+	created_at integer NOT NULL,
+	updated_at integer NOT NULL
+);
+CREATE UNIQUE INDEX push_subscriptions_submission_device_uq ON push_subscriptions (submission_id, device_id);
+CREATE UNIQUE INDEX push_subscriptions_submission_endpoint_uq ON push_subscriptions (submission_id, endpoint_hash);
+CREATE INDEX push_subscriptions_submission_idx ON push_subscriptions (submission_id);
 CREATE TABLE rate_limit_buckets (
 	key text PRIMARY KEY NOT NULL,
 	count integer NOT NULL,

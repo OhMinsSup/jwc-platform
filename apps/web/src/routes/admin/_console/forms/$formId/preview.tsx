@@ -9,10 +9,11 @@ import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { Button } from "@jwc/ui/components/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Eye, RotateCcw, TriangleAlert } from "lucide-react";
+import { Eye, Maximize2, RotateCcw, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { FormRunner } from "../../../../../features/form-engine/form-runner";
+import { FullscreenPreviewDialog } from "../../../../../features/form-engine/preview-fullscreen-dialog";
 import { clearDraft } from "../../../../../features/form-engine/store";
 import { draftPreviewQueryOptions } from "../../../../../features/forms/queries";
 
@@ -46,33 +47,44 @@ function PreviewToolbar({
 	device,
 	isChat,
 	onDeviceChange,
+	onFullscreen,
 	onReset,
+	resetLabel,
 }: {
 	device: Device;
 	isChat: boolean;
 	onDeviceChange: (device: Device) => void;
+	onFullscreen: () => void;
 	onReset: () => void;
+	resetLabel: string;
 }) {
 	return (
-		<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5">
-			<div className="flex flex-wrap items-center gap-2">
-				<p className="text-muted-foreground flex items-center gap-2 text-sm">
-					<Eye aria-hidden className="text-muted-foreground h-4 w-4" />
-					저장된 초안 기준 · 실제로 제출되지 않습니다
+		<div className="bg-card flex flex-col gap-3 rounded-xl border p-3 sm:px-4 sm:py-3 lg:flex-row lg:items-center lg:justify-between">
+			<div className="flex min-w-0 flex-wrap items-center gap-2">
+				<p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
+					<Eye aria-hidden className="text-muted-foreground h-4 w-4 shrink-0" />
+					<span>저장된 초안 기준 · 실제로 제출되지 않습니다</span>
 				</p>
 				{isChat && <StatusBadge label="에이전트 채팅" tone="brand" />}
 			</div>
-			<div className="flex items-center gap-2">
-				<Button onClick={onReset} size="sm" variant="ghost">
-					<RotateCcw aria-hidden className="h-4 w-4" />
-					{isChat ? "대화 초기화" : "첫 페이지로"}
-				</Button>
+			<div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:justify-end">
 				<SegmentedControl
+					className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto"
 					label="미리보기 화면 폭"
 					onChange={onDeviceChange}
 					segments={DEVICE_SEGMENTS}
 					value={device}
 				/>
+				<div className="flex flex-wrap items-center justify-end gap-2">
+					<Button onClick={onReset} size="sm" variant="ghost">
+						<RotateCcw aria-hidden className="h-4 w-4" />
+						{resetLabel}
+					</Button>
+					<Button onClick={onFullscreen} size="sm" variant="outline">
+						<Maximize2 aria-hidden className="h-4 w-4" />
+						전체 화면
+					</Button>
+				</div>
 			</div>
 		</div>
 	);
@@ -81,21 +93,15 @@ function PreviewToolbar({
 function previewCanvasClass(isChat: boolean, device: Device): string {
 	const surface = isChat
 		? "max-h-[76dvh] overflow-x-hidden overflow-y-auto"
-		: "p-4 sm:p-8";
-	return `bg-background mx-auto rounded-xl border transition-[max-width] ${surface} ${DEVICES[device].width}`;
+		: "overflow-x-hidden p-4 sm:p-8";
+	return `bg-background mx-auto w-full min-w-0 rounded-xl border transition-[max-width] ${surface} ${DEVICES[device].width}`;
 }
 
-function PreviewFrame({
-	definition,
-	formId,
-}: {
-	definition: FormDefinition;
-	formId: string;
-}) {
+function usePreviewState(definition: FormDefinition, formId: string) {
 	const [device, setDevice] = useState<Device>("mobile");
+	const [fullscreen, setFullscreen] = useState(false);
 	const [resetCount, setResetCount] = useState(0);
 	const previewSlug = `preview:${formId}`;
-	const isChat = presentationModeOf(definition) === "chat";
 	const start = (): PageStep => ({
 		kind: "page",
 		pageId: firstPageId(definition),
@@ -106,26 +112,65 @@ function PreviewFrame({
 		setStep(start());
 		setResetCount((count) => count + 1);
 	};
+	return {
+		device,
+		fullscreen,
+		handleCloseFullscreen: () => setFullscreen(false),
+		handleDeviceChange: setDevice,
+		handleOpenFullscreen: () => setFullscreen(true),
+		handleReset,
+		handleStepChange: setStep,
+		isChat: presentationModeOf(definition) === "chat",
+		previewSlug,
+		resetCount,
+		step,
+	};
+}
+
+function PreviewFrame({
+	definition,
+	formId,
+}: {
+	definition: FormDefinition;
+	formId: string;
+}) {
+	const state = usePreviewState(definition, formId);
+	const resetLabel = state.isChat ? "대화 초기화" : "첫 페이지로";
+	const runner = (
+		<FormRunner
+			definition={definition}
+			key={state.resetCount}
+			onStepChange={state.handleStepChange}
+			preview
+			slug={state.previewSlug}
+			step={state.step}
+		/>
+	);
 	return (
 		<div className="space-y-4">
 			<PreviewToolbar
-				device={device}
-				isChat={isChat}
-				onDeviceChange={setDevice}
-				onReset={handleReset}
+				device={state.device}
+				isChat={state.isChat}
+				onDeviceChange={state.handleDeviceChange}
+				onFullscreen={state.handleOpenFullscreen}
+				onReset={state.handleReset}
+				resetLabel={resetLabel}
 			/>
-			<div className="bg-muted/40 rounded-2xl border p-2 sm:p-6">
-				<div className={previewCanvasClass(isChat, device)}>
-					<FormRunner
-						definition={definition}
-						key={resetCount}
-						onStepChange={setStep}
-						preview
-						slug={previewSlug}
-						step={step}
-					/>
+			<div className="sm:bg-muted/40 sm:rounded-2xl sm:border sm:p-4 md:p-6">
+				<div className={previewCanvasClass(state.isChat, state.device)}>
+					{!state.fullscreen && runner}
 				</div>
 			</div>
+			<FullscreenPreviewDialog
+				isChat={state.isChat}
+				onClose={state.handleCloseFullscreen}
+				onReset={state.handleReset}
+				open={state.fullscreen}
+				resetLabel={resetLabel}
+				title={definition.title}
+			>
+				{runner}
+			</FullscreenPreviewDialog>
 		</div>
 	);
 }
@@ -152,5 +197,7 @@ function PreviewPage() {
 			/>
 		);
 	}
-	return <PreviewFrame definition={parsed.definition} formId={formId} />;
+	return (
+		<PreviewFrame definition={parsed.definition} formId={formId} key={formId} />
+	);
 }

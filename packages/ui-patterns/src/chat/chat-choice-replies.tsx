@@ -1,9 +1,8 @@
 import type { AnswerValue } from "@jwc/form-core/answers/value";
 import type { FieldOf } from "@jwc/form-core/definition/fields";
-import { Button } from "@jwc/ui/components/button";
 import { RadioGroup, RadioOption } from "@jwc/ui/components/radio-group";
 import { Toggle, ToggleGroup } from "@jwc/ui/components/toggle-group";
-import { ArrowUp, Check } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { SingleChoiceField } from "../form/fields/choice-fields";
 
@@ -116,7 +115,6 @@ export function BooleanReply({
 interface SingleChoiceDropdownProps {
 	field: FieldOf<"single_choice">;
 	invalid: boolean;
-	onConfirm: () => void;
 	onSelectLocal: (value: AnswerValue | undefined) => void;
 	selected: string | undefined;
 }
@@ -124,7 +122,7 @@ interface SingleChoiceDropdownProps {
 function SingleChoiceDropdown(props: SingleChoiceDropdownProps) {
 	const { field, invalid, selected } = props;
 	return (
-		<div className="space-y-3 px-1.5">
+		<div className="px-1.5 py-1">
 			<SingleChoiceField
 				field={field}
 				inputId={`chat-field-${field.id}`}
@@ -132,17 +130,6 @@ function SingleChoiceDropdown(props: SingleChoiceDropdownProps) {
 				onChange={props.onSelectLocal}
 				value={selected}
 			/>
-			<div className="flex justify-end">
-				<Button
-					className="rounded-full"
-					onClick={props.onConfirm}
-					size="sm"
-					type="button"
-				>
-					<span>선택 완료</span>
-					<ArrowUp aria-hidden="true" className="size-3.5" strokeWidth={2} />
-				</Button>
-			</div>
 		</div>
 	);
 }

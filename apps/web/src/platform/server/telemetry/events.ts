@@ -27,6 +27,10 @@ export const SERVER_EVENTS = {
 		fields: ["formId", "customSpreadsheet"],
 		analytics: true,
 	},
+	"form.deleted": {
+		fields: ["formId", "status", "published"],
+		analytics: true,
+	},
 	"definition.corrupted": { fields: ["formId", "versionId", "issues"] },
 	"sms.delivered": {
 		fields: ["kind", "mode"],
@@ -36,6 +40,22 @@ export const SERVER_EVENTS = {
 	"sms.processed": { fields: ["kind", "result", "traceId"] },
 	"sms.failed": {
 		fields: ["kind", "code", "attempts", "error", "traceId"],
+	},
+	"push.subscribed": { fields: ["subscriptionId"], analytics: true },
+	"push.unsubscribed": { fields: ["removed"] },
+	"push.enqueued": { fields: ["kind", "count"], analytics: true },
+	"push.enqueue_failed": { fields: ["kind", "code", "error"] },
+	"push.delivered": { fields: ["kind", "mode"], analytics: true },
+	"push.expired_removed": { fields: ["kind"] },
+	"push.processed": { fields: ["kind", "result", "traceId"] },
+	"push.failed": {
+		fields: ["kind", "code", "attempts", "error", "traceId"],
+	},
+	"push.payment_synced": {
+		fields: ["formsChecked", "notified", "failedForms"],
+	},
+	"push.payment_sync_failed": {
+		fields: ["formId", "code", "error"],
 	},
 	"admin.invite_created": { fields: ["inviteId"], analytics: true },
 	"admin.signed_up": { fields: ["userId", "path"], analytics: true },

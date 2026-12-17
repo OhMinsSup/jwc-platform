@@ -1,34 +1,42 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
 
+import {
+	assertAdminPushFlow,
+	assertPreviewHeaderFlush,
+	assertPreviewResponsiveAndFullscreen,
+	confirmDeleteDialog,
+	createFormFromConsole,
+	loginAdmin,
+	menuLink,
+	mockBrowserPushSupport,
+	openConsole,
+	openPage,
+	submitVipForm,
+} from "./admin-console-helpers";
 import {
 	E2E_ADMIN,
 	adminSeedSql,
 	endReadyAdminSessionSql,
 	readyAdminSessionSql,
-	signInReadyAdmin,
 } from "./auth-fixture";
 import { executeE2ESql } from "./database";
 import { E2E_CHAT_FORM, E2E_FORM, E2E_VIP_FORM } from "./fixture";
 
-/** "새 폼" 성공 경로가 만드는 폼. 다른 데이터와 섞이지 않게 E2E 전용 주소를 쓰고 끝나면 지운다 */
+/** E2E 생성/삭제 테스트용 전용 주소. 다른 데이터와 섞이지 않게 끝나면 정리한다 */
 const CREATED_FORM_SLUG = "e2e-created-form";
-const deleteCreatedFormSql = [
-	`DELETE FROM form_versions WHERE form_id IN (SELECT id FROM forms WHERE slug = '${CREATED_FORM_SLUG}');`,
-	`DELETE FROM forms WHERE slug = '${CREATED_FORM_SLUG}';`,
+const DELETE_SETTINGS_SLUG = "e2e-delete-settings";
+const DELETE_LIST_SLUG = "e2e-delete-list";
+const CLEANUP_SLUGS = [
+	CREATED_FORM_SLUG,
+	DELETE_SETTINGS_SLUG,
+	DELETE_LIST_SLUG,
+]
+	.map((slug) => `'${slug}'`)
+	.join(", ");
+const deleteTestFormsSql = [
+	`DELETE FROM form_versions WHERE form_id IN (SELECT id FROM forms WHERE slug IN (${CLEANUP_SLUGS}));`,
+	`DELETE FROM forms WHERE slug IN (${CLEANUP_SLUGS});`,
 ].join("\n");
-
-async function open(page: Page, path: string) {
-	await page.goto(path);
-	await page.waitForLoadState("networkidle");
-}
-
-async function login(page: Page, email = E2E_ADMIN.email) {
-	await open(page, "/admin/login");
-	await page.getByLabel("이메일", { exact: true }).fill(email);
-	await page.getByLabel("비밀번호", { exact: true }).fill(E2E_ADMIN.password);
-	await page.getByRole("button", { name: "로그인", exact: true }).click();
-}
 
 test.beforeEach(async () => {
 	executeE2ESql(await adminSeedSql(Date.now()));
@@ -37,7 +45,7 @@ test.beforeEach(async () => {
 test("미인증 접근 거절 → SMS 인증 → 다음 로그인으로 관리 화면 진입", async ({
 	page,
 }) => {
-	await login(page);
+	await loginAdmin(page);
 	await expect(page).toHaveURL(/\/admin\/verify-phone$/u);
 	await expect(
 		page.getByRole("heading", { name: "휴대전화 인증" }),
@@ -49,19 +57,19 @@ test("미인증 접근 거절 → SMS 인증 → 다음 로그인으로 관리 �
 	await page.getByLabel("문자 인증번호", { exact: true }).fill(E2E_ADMIN.code);
 	await page.getByRole("button", { name: "인증 완료", exact: true }).click();
 	await expect(page).toHaveURL(/\/admin\/login$/u);
-	await login(page);
+	await loginAdmin(page);
 	await expect(
 		page.getByRole("heading", { name: "폼", exact: true }),
 	).toBeVisible();
 	await page.context().clearCookies();
-	await open(page, "/admin");
+	await openPage(page, "/admin");
 	await expect(page).toHaveURL(/\/admin\/login$/u);
 });
 
 test("허용되지 않은 이메일의 가입은 거절하고 관리 화면을 열지 않는다", async ({
 	page,
 }) => {
-	await open(page, "/admin/signup");
+	await openPage(page, "/admin/signup");
 	await page.getByLabel("이름", { exact: true }).fill("가입 테스트");
 	await page.getByLabel("이메일", { exact: true }).fill("unknown@example.org");
 	await page.getByLabel("비밀번호", { exact: true }).fill(E2E_ADMIN.password);
@@ -81,7 +89,7 @@ test("비밀번호가 맞아도 허용되지 않은 관리자에게 접근 거�
 		`UPDATE user SET email = '${email}' WHERE id = '${E2E_ADMIN.id}';`,
 	);
 	const signedIn = page.waitForResponse("**/api/auth/sign-in/email");
-	await login(page, email);
+	await loginAdmin(page, email);
 	const response = await signedIn;
 	expect(response.status()).toBe(200);
 	await expect(page.getByRole("alert")).toContainText(
@@ -105,7 +113,7 @@ test("로그인 성공 응답 뒤 세션이 없으면 쿠키와 접속 주소 �
 			},
 		}),
 	);
-	await login(page);
+	await loginAdmin(page);
 	await expect(page.getByRole("alert")).toContainText(
 		"로그인 세션을 확인하지 못했습니다",
 	);
@@ -117,43 +125,6 @@ test("로그인 성공 응답 뒤 세션이 없으면 쿠키와 접속 주소 �
 
 const SERVER_FN_REQUESTS = "/_serverFn/";
 
-function menuLink(page: Page, name: string) {
-	return page
-		.getByRole("navigation", { name: "관리자 메뉴" })
-		.getByRole("link", { name, exact: true });
-}
-
-async function openConsole(page: Page, baseURL: string | undefined) {
-	await signInReadyAdmin(page.context(), baseURL ?? "");
-	await page.goto("/admin");
-	await page.waitForLoadState("networkidle");
-	await expect(
-		page.getByRole("heading", { name: "폼", exact: true }),
-	).toBeVisible();
-}
-
-/** 공개 VIP 폼으로 신청을 하나 제출한다 (목록 화면 확인용) */
-async function submitVipForm(
-	page: Page,
-	applicant: { isVip: boolean; name: string; phone: string },
-) {
-	await open(page, `/f/${E2E_VIP_FORM.slug}`);
-	await page
-		.getByRole("button", {
-			name: applicant.isVip ? "네, 초대받았어요" : "아니요",
-		})
-		.click();
-	if (applicant.isVip) {
-		await page.getByLabel("초대해 준 친구").fill("박친구");
-	}
-	await page.getByLabel("이름").fill(applicant.name);
-	await page.getByLabel("전화번호").fill(applicant.phone);
-	await page.getByRole("radio", { name: "전참", exact: true }).click();
-	await page.getByRole("button", { name: "다음" }).click();
-	await page.getByRole("button", { name: "제출하기" }).click();
-	await expect(page.getByText("신청이 완료되었습니다")).toBeVisible();
-}
-
 /**
  * 인증을 마친 관리자의 콘솔 동작. 허용 목록의 E2E 이메일이 하나라 같은 사용자를 쓰는 위 테스트와
  * 다른 파일로 나누면 병렬 worker끼리 사용자를 지우고 다시 넣어 서로 깨뜨린다. 그래서 이 파일에 둔다.
@@ -164,7 +135,7 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 	});
 
 	test.afterEach(() => {
-		executeE2ESql(deleteCreatedFormSql);
+		executeE2ESql(deleteTestFormsSql);
 	});
 
 	test("콘솔 화면 이동은 접근 확인을 다시 묻지 않고, 들어간 화면의 데이터만 읽는다", async ({
@@ -255,11 +226,19 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 			name: `회비${run}`,
 			phone: `011-${run.slice(0, 4)}-${run.slice(4)}`,
 		};
+		await mockBrowserPushSupport(page);
 		await submitVipForm(page, { ...vip, isVip: true });
+		await page.getByRole("button", { name: "메뉴 열기" }).click();
+		await page.getByRole("button", { name: "알림 켜기" }).click();
+		await expect(
+			page.getByText("이 기기에서 알림을 받고 있습니다"),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
 		await submitVipForm(page, { ...payer, isVip: false });
 
 		await openConsole(page, baseURL);
-		await open(page, `/admin/forms/${E2E_VIP_FORM.id}/submissions`);
+		await openPage(page, `/admin/forms/${E2E_VIP_FORM.id}/submissions`);
+		await assertAdminPushFlow(page);
 		const search = page.getByRole("searchbox", {
 			name: "이름, 연락처 등으로 검색",
 		});
@@ -273,7 +252,6 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		const payerRow = page.getByRole("row", {
 			name: new RegExp(payer.name, "u"),
 		});
-		// 진입 질문이 있어도 첫 열이 이름이라 납입 버튼 이름이 신청자 이름으로 붙는다
 		const toggle = payerRow.getByRole("button", {
 			name: `${payer.name} 납입 여부`,
 		});
@@ -281,7 +259,6 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		await toggle.click();
 		await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-		// 면제 필터로 VIP 응답만 걸러 볼 수 있다
 		await page.getByRole("button", { name: /^면제/u }).click();
 		await expect(vipRow).toBeVisible();
 		await expect(payerRow).toHaveCount(0);
@@ -290,43 +267,65 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		await expect(page.getByText("조건에 맞는 응답이 없습니다")).toBeVisible();
 	});
 
-	test("관리자 미리보기와 콘솔은 모바일·태블릿·데스크톱 전환에서 가로 오버플로 없이 표시된다", async ({
+	test("관리자 미리보기: 모바일·태블릿·데스크톱 툴바 깨짐 없이 전환되고 전체 화면으로 확인할 수 있다", async ({
 		page,
 		baseURL,
 	}) => {
-		const checkDevice = async (label: string) => {
-			await page.getByRole("radio", { name: label }).click();
-			await expect(page.locator(".ob-chat-shell")).toBeVisible();
-			// 헤더가 미리보기 카드 안쪽 좌우 끝까지 빈틈없이 밀착되는지 확인
-			const headerGap = await page.evaluate(() => {
-				const header = document.querySelector(".ob-header");
-				const frame = header?.closest(".overflow-y-auto");
-				if (!header || !frame) {
-					return 999;
-				}
-				const h = header.getBoundingClientRect();
-				const f = frame.getBoundingClientRect();
-				return Math.max(
-					Math.abs(h.left - (f.left + 1)),
-					Math.abs(h.right - (f.right - 1)),
-				);
-			});
-			expect(headerGap).toBeLessThanOrEqual(4);
-		};
-		const checkViewport = async (width: number, height: number) => {
-			await page.setViewportSize({ width, height });
-			const overflow = await page.evaluate(
-				() => document.documentElement.scrollWidth > window.innerWidth,
-			);
-			expect(overflow).toBe(false);
-		};
 		await openConsole(page, baseURL);
-		await open(page, `/admin/forms/${E2E_CHAT_FORM.id}/preview`);
-		await checkDevice("모바일");
-		await checkDevice("태블릿");
-		await checkDevice("데스크톱");
-		await checkViewport(390, 844);
-		await checkViewport(768, 1024);
-		await checkViewport(1280, 800);
+		await openPage(page, `/admin/forms/${E2E_CHAT_FORM.id}/preview`);
+		await assertPreviewHeaderFlush(page);
+		await assertPreviewResponsiveAndFullscreen(page, {
+			name: "초소형 모바일",
+			width: 320,
+			height: 568,
+		});
+		await assertPreviewResponsiveAndFullscreen(page, {
+			name: "모바일",
+			width: 390,
+			height: 844,
+		});
+		await assertPreviewResponsiveAndFullscreen(page, {
+			name: "태블릿",
+			width: 768,
+			height: 1024,
+		});
+		await assertPreviewResponsiveAndFullscreen(page, {
+			name: "데스크톱",
+			width: 1280,
+			height: 800,
+		});
+	});
+
+	test("폼 삭제: 설정과 목록에서 주소 재입력 확인 후 삭제하고 목록 갱신·감사 기록을 남긴다", async ({
+		page,
+		baseURL,
+	}) => {
+		await openConsole(page, baseURL);
+		await createFormFromConsole(page, {
+			slug: DELETE_SETTINGS_SLUG,
+			title: "설정 삭제 테스트",
+		});
+
+		await page.getByRole("link", { name: "설정" }).click();
+		await page.getByRole("button", { name: "폼 삭제" }).click();
+		await confirmDeleteDialog(page, DELETE_SETTINGS_SLUG);
+		await expect(page).toHaveURL(/\/admin\/?$/u);
+		await expect(page.getByText("설정 삭제 테스트")).toHaveCount(0);
+
+		await menuLink(page, "관리자").click();
+		await expect(
+			page.getByRole("cell", { name: "폼 삭제" }).first(),
+		).toBeVisible();
+
+		await menuLink(page, "폼").click();
+		await createFormFromConsole(page, {
+			slug: DELETE_LIST_SLUG,
+			title: "목록 삭제 테스트",
+		});
+		await menuLink(page, "폼").click();
+		await expect(page.getByText("목록 삭제 테스트")).toBeVisible();
+		await page.getByRole("button", { name: "목록 삭제 테스트 삭제" }).click();
+		await confirmDeleteDialog(page, DELETE_LIST_SLUG);
+		await expect(page.getByText("목록 삭제 테스트")).toHaveCount(0);
 	});
 });

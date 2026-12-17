@@ -117,7 +117,13 @@ test("모든 화면이 접수표 앱 아이콘과 manifest를 내려준다", asy
 	expect(icon.headers()["content-type"]).toContain("image/svg+xml");
 	const manifest = await page.request.get("/site.webmanifest");
 	expect(manifest.status()).toBe(200);
-	expect(await manifest.json()).toMatchObject({ name: "Formpass" });
+	expect(await manifest.json()).toMatchObject({
+		display: "standalone",
+		name: "Formpass",
+	});
+	const sw = await page.request.get("/sw.js");
+	expect(sw.status()).toBe(200);
+	expect(await sw.text()).toContain('addEventListener("push"');
 	const missing = await page.request.get("/no-such-icon.png");
 	expect(missing.status()).toBe(404);
 });

@@ -22,6 +22,8 @@ export function ShortTextField({
 	invalid,
 	onBlur,
 	onChange,
+	onCompositionEnd,
+	onKeyDown,
 	placeholder,
 }: FieldProps<FieldOf<"short_text">>) {
 	return (
@@ -33,6 +35,8 @@ export function ShortTextField({
 			maxLength={field.maxLength}
 			onBlur={onBlur}
 			onChange={(e) => onChange(e.target.value)}
+			onCompositionEnd={onCompositionEnd}
+			onKeyDown={onKeyDown}
 			placeholder={placeholder ?? field.placeholder}
 			value={textValue(value)}
 		/>
@@ -78,6 +82,8 @@ export function EmailField({
 	invalid,
 	onBlur,
 	onChange,
+	onCompositionEnd,
+	onKeyDown,
 	placeholder,
 }: FieldProps<FieldOf<"email">>) {
 	return (
@@ -90,6 +96,8 @@ export function EmailField({
 			inputMode="email"
 			onBlur={onBlur}
 			onChange={(e) => onChange(e.target.value)}
+			onCompositionEnd={onCompositionEnd}
+			onKeyDown={onKeyDown}
 			placeholder={placeholder ?? field.placeholder}
 			type="email"
 			value={textValue(value)}
@@ -107,6 +115,8 @@ export function PhoneField({
 	invalid,
 	onBlur,
 	onChange,
+	onCompositionEnd,
+	onKeyDown,
 	placeholder,
 }: FieldProps<FieldOf<"phone">>) {
 	return (
@@ -120,6 +130,8 @@ export function PhoneField({
 			maxLength={20}
 			onBlur={onBlur}
 			onChange={(e) => onChange(formatPhoneInput(e.target.value))}
+			onCompositionEnd={onCompositionEnd}
+			onKeyDown={onKeyDown}
 			placeholder={placeholder ?? field.placeholder ?? "010-0000-0000"}
 			type="tel"
 			value={formatPhoneInput(textValue(value))}
@@ -136,6 +148,8 @@ export function NumberField({
 	invalid,
 	onBlur,
 	onChange,
+	onCompositionEnd,
+	onKeyDown,
 	placeholder,
 }: FieldProps<FieldOf<"number">>) {
 	return (
@@ -151,6 +165,8 @@ export function NumberField({
 			onChange={(e) =>
 				onChange(e.target.value === "" ? undefined : Number(e.target.value))
 			}
+			onCompositionEnd={onCompositionEnd}
+			onKeyDown={onKeyDown}
 			placeholder={placeholder ?? field.placeholder}
 			step={field.integer ? 1 : "any"}
 			type="number"

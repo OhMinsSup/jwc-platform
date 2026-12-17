@@ -1,8 +1,9 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import type {
+	AnsweredTurn,
+	ConversationPageSummary,
 	ConversationState,
-	ConversationTurn,
 } from "@jwc/form-core/logic/conversation";
 import { Badge } from "@jwc/ui/components/badge";
 import { Button } from "@jwc/ui/components/button";
@@ -24,9 +25,6 @@ import {
 } from "lucide-react";
 
 import { VenueDirections } from "../components/map-directions";
-import { firstEditableFieldOfPage } from "./chat-session";
-
-type AnsweredTurn = Extract<ConversationTurn, { kind: "answered" }>;
 
 interface ChatNavDrawerProps {
 	assistantName: string;
@@ -39,44 +37,26 @@ interface ChatNavDrawerProps {
 	open: boolean;
 }
 
-function pageCompletionOf(
-	definition: FormDefinition,
-	answeredIds: ReadonlySet<string>,
-	pageId: string,
-) {
-	const page = definition.pages.find((item) => item.id === pageId);
-	if (!page) {
-		return { done: 0, total: 0 };
-	}
-	const editable = page.fieldIds.filter((id) => {
-		const field = definition.fields.find((item) => item.id === id);
-		return field && field.type !== "statement";
-	});
-	const done = editable.filter((id) => answeredIds.has(id)).length;
-	return { done, total: editable.length };
-}
-
 function PageNavList(props: {
 	activePageId: string | null;
-	answeredIds: ReadonlySet<string>;
-	definition: FormDefinition;
-	onSelectPage: (pageId: string) => void;
+	onSelectField: (fieldId: string) => void;
+	pages: readonly ConversationPageSummary[];
 }) {
 	return (
 		<nav aria-label="신청 단계" className="space-y-1">
-			{props.definition.pages.map((page, index) => {
-				const { done, total } = pageCompletionOf(
-					props.definition,
-					props.answeredIds,
-					page.id,
-				);
+			{props.pages.map((page, index) => {
 				const Icon = index === 0 ? MessageSquare : FileText;
 				return (
 					<Button
 						className="ob-drawer-item h-auto w-full justify-between rounded-2xl px-3.5 py-2.5 font-medium"
 						data-active={page.id === props.activePageId ? "true" : undefined}
+						disabled={page.firstFieldId === null}
 						key={page.id}
-						onClick={() => props.onSelectPage(page.id)}
+						onClick={() => {
+							if (page.firstFieldId) {
+								props.onSelectField(page.firstFieldId);
+							}
+						}}
 						type="button"
 						variant="ghost"
 					>
@@ -88,7 +68,7 @@ function PageNavList(props: {
 							/>
 							<span className="type-body2 truncate">{page.title}</span>
 						</span>
-						{total > 0 && done >= total ? (
+						{page.total > 0 && page.completed >= page.total ? (
 							<CheckCircle2
 								aria-label="완료"
 								className="text-success-ink size-4 shrink-0"
@@ -96,7 +76,7 @@ function PageNavList(props: {
 							/>
 						) : (
 							<span className="text-muted-foreground type-caption1 shrink-0 tabular-nums">
-								{done}/{total}
+								{page.completed}/{page.total}
 							</span>
 						)}
 					</Button>
@@ -187,17 +167,6 @@ function DrawerBottomBar({
 	);
 }
 
-function activePageIdOf(
-	definition: FormDefinition,
-	conversation: ConversationState,
-): string | null {
-	if (conversation.stage.kind !== "question") {
-		return null;
-	}
-	const { id } = conversation.stage.field;
-	return definition.pages.find((p) => p.fieldIds.includes(id))?.id ?? null;
-}
-
 function DrawerTopHeader({
 	assistantName,
 	completed,
@@ -224,28 +193,19 @@ function DrawerTopHeader({
 	);
 }
 
-function answeredTurnsOf(conversation: ConversationState): AnsweredTurn[] {
-	return conversation.transcript.filter(
-		(turn): turn is AnsweredTurn => turn.kind === "answered",
-	);
-}
-
 function DrawerBody(props: {
-	answeredTurns: readonly AnsweredTurn[];
 	conversation: ConversationState;
-	definition: FormDefinition;
 	onSelectField: (fieldId: string) => void;
-	onSelectPage: (pageId: string) => void;
 }) {
-	const { answeredTurns, conversation, definition } = props;
-	const answeredIds = new Set(answeredTurns.map((turn) => turn.field.id));
+	const { conversation } = props;
+	const activePageId =
+		conversation.stage.kind === "question" ? conversation.stage.pageId : null;
 	return (
 		<div className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
 			<PageNavList
-				activePageId={activePageIdOf(definition, conversation)}
-				answeredIds={answeredIds}
-				definition={definition}
-				onSelectPage={props.onSelectPage}
+				activePageId={activePageId}
+				onSelectField={props.onSelectField}
+				pages={conversation.visiblePages}
 			/>
 			<Separator decorative />
 			<VenueDirections variant="compact" />
@@ -256,7 +216,7 @@ function DrawerBody(props: {
 				</h3>
 				<AnsweredTurnList
 					onSelectField={props.onSelectField}
-					turns={answeredTurns}
+					turns={conversation.answeredTurns}
 				/>
 			</section>
 		</div>
@@ -266,16 +226,8 @@ function DrawerBody(props: {
 /** Naver Bird 스타일 왼쪽 슬라이드 내비게이션 드로어: 단계 이동 · 길찾기 · 답변 수정 · 초기화 */
 export function ChatNavDrawer(props: ChatNavDrawerProps) {
 	const { assistantName, conversation, definition, onOpenChange, open } = props;
-	const answeredTurns = answeredTurnsOf(conversation);
 	const closeAfter = (action: () => void) => () => {
 		action();
-		onOpenChange(false);
-	};
-	const selectPage = (pageId: string) => {
-		const target = firstEditableFieldOfPage(definition, pageId);
-		if (target) {
-			props.onEditField(target);
-		}
 		onOpenChange(false);
 	};
 	return (
@@ -288,11 +240,8 @@ export function ChatNavDrawer(props: ChatNavDrawerProps) {
 					total={conversation.progress.total}
 				/>
 				<DrawerBody
-					answeredTurns={answeredTurns}
 					conversation={conversation}
-					definition={definition}
 					onSelectField={(id) => closeAfter(() => props.onEditField(id))()}
-					onSelectPage={selectPage}
 				/>
 				<DrawerBottomBar
 					onOpenHub={props.onOpenHub}

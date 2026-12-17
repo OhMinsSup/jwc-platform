@@ -57,5 +57,5 @@ test/
 
 ## 검증
 
-- 타입: `pnpm typecheck` / `pnpm -C packages/ui typecheck:tsc`
+- 타입: `pnpm typecheck`
 - 포맷·린트·미사용: 루트에서 `pnpm check`, `pnpm check:unused`

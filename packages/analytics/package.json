@@ -9,8 +9,7 @@
 		"./catalog": "./src/catalog.ts"
 	},
 	"scripts": {
-		"test": "vp test run",
-		"typecheck:tsc": "tsc --noEmit"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"posthog-js": "1.463.0"

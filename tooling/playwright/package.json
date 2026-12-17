@@ -7,9 +7,6 @@
 	"exports": {
 		"./base": "./src/base.ts"
 	},
-	"scripts": {
-		"typecheck:tsc": "tsc --noEmit"
-	},
 	"dependencies": {
 		"@playwright/test": "catalog:",
 		"zod": "catalog:"

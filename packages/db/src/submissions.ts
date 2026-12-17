@@ -123,6 +123,40 @@ async function claimDelivery(
 	return rows.length === 1;
 }
 
+async function claimPaymentPushNotification(
+	db: Database,
+	id: string,
+	now: number,
+): Promise<boolean> {
+	const rows = await db
+		.update(submissionKeys)
+		.set({ paymentPushNotifiedAt: now })
+		.where(
+			and(
+				eq(submissionKeys.id, id),
+				isNull(submissionKeys.paymentPushNotifiedAt),
+			),
+		)
+		.returning({ id: submissionKeys.id });
+	return rows.length === 1;
+}
+
+async function releasePaymentPushNotification(
+	db: Database,
+	id: string,
+	claimedAt: number,
+): Promise<void> {
+	await db
+		.update(submissionKeys)
+		.set({ paymentPushNotifiedAt: null })
+		.where(
+			and(
+				eq(submissionKeys.id, id),
+				eq(submissionKeys.paymentPushNotifiedAt, claimedAt),
+			),
+		);
+}
+
 export function createSubmissionsRepository(db: Database) {
 	return {
 		claimKey: (input: {
@@ -162,5 +196,9 @@ export function createSubmissionsRepository(db: Database) {
 		releaseDeliveryClaim: async (id: string): Promise<void> => {
 			await db.delete(messageLog).where(eq(messageLog.id, id));
 		},
+		claimPaymentPushNotification: (id: string, now: number) =>
+			claimPaymentPushNotification(db, id, now),
+		releasePaymentPushNotification: (id: string, claimedAt: number) =>
+			releasePaymentPushNotification(db, id, claimedAt),
 	};
 }

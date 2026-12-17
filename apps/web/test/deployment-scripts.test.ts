@@ -26,13 +26,23 @@ function declaredEnvKeys() {
 	);
 }
 
-/** 예시 파일의 키 이름만 (값은 읽지 않는다) */
-function exampleKeys() {
-	const source = readFileSync(`${ROOT}${PRODUCTION_ENV}.example`, "utf-8");
+/** 예시·더미 파일의 키 이름만 (값은 읽지 않는다) */
+function envFileKeys(relativePath: string) {
+	const source = readFileSync(`${ROOT}${relativePath}`, "utf-8");
 	return [...source.matchAll(/^(?<key>[A-Z][A-Z0-9_]*)=/gmu)].map(
 		(m) => m.groups?.key,
 	);
 }
+
+const EXAMPLE_ENV_FILES = [
+	"config/env/development/.env.example",
+	`${PRODUCTION_ENV}.example`,
+] as const;
+
+const DUMMY_ENV_FILES = [
+	"config/env/test/defaults.env",
+	"config/env/performance/.dev.vars",
+] as const;
 
 describe("운영 비밀값 동기화와 배포 스크립트", () => {
 	it("env:sync는 운영 파일 하나만 Worker Secrets로 올린다", () => {
@@ -62,10 +72,22 @@ describe("운영 비밀값 동기화와 배포 스크립트", () => {
 		expect(ignored.status).toBe(0);
 	});
 
-	it("운영 예시의 모든 키가 env.ts에 선언돼 동기화에서 거절되지 않는다", () => {
+	it("개발·운영 예시 파일의 키 집합이 env.ts 선언과 정확히 일치한다", () => {
 		const declared = declaredEnvKeys();
-		const keys = exampleKeys();
-		expect(keys.length).toBeGreaterThan(0);
-		expect(keys.filter((key) => !declared.has(key))).toStrictEqual([]);
+		for (const file of EXAMPLE_ENV_FILES) {
+			const keys = envFileKeys(file);
+			const keySet = new Set(keys);
+			expect(keys.length).toBeGreaterThan(0);
+			expect(keys.filter((key) => !declared.has(key))).toStrictEqual([]);
+			expect([...declared].filter((key) => !keySet.has(key))).toStrictEqual([]);
+		}
+	});
+
+	it("E2E·성능 공개 더미 파일이 env.ts의 모든 키를 포함한다", () => {
+		const declared = declaredEnvKeys();
+		for (const file of DUMMY_ENV_FILES) {
+			const keySet = new Set(envFileKeys(file));
+			expect([...declared].filter((key) => !keySet.has(key))).toStrictEqual([]);
+		}
 	});
 });

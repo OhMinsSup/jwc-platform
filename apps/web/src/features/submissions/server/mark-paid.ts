@@ -7,6 +7,7 @@ import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { publishedFormById } from "../../forms/server/definitions";
 import { responseStore } from "../../forms/server/response-sheet";
+import { enqueuePaymentConfirmedPushBestEffort } from "../../push/server/push";
 
 const SHEET_ROW_MISSING_MESSAGE =
 	"시트에서 응답 행을 찾을 수 없습니다 (행이 삭제되었을 수 있습니다)";
@@ -46,4 +47,7 @@ export async function markPaid(
 		throw error;
 	}
 	log.info("submission.paid_changed", { paid });
+	if (paid && !record.paid) {
+		await enqueuePaymentConfirmedPushBestEffort(definition.title, submissionId);
+	}
 }

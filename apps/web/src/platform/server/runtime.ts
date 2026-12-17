@@ -7,6 +7,9 @@ import type { PostHogConfig } from "@jwc/observability/posthog";
 import type { SubmissionStore } from "@jwc/submission-store";
 import { createGoogleSheetsStore } from "@jwc/submission-store/google-sheets";
 import { createMemorySubmissionStore } from "@jwc/submission-store/memory";
+import type { VapidConfig } from "@jwc/web-push/crypto";
+import { createWebPushSender, loggingPushSender } from "@jwc/web-push/sender";
+import type { PushSender } from "@jwc/web-push/sender";
 import { env } from "void/env";
 
 import { DomainError } from "./errors/domain-error";
@@ -26,6 +29,7 @@ const memoryStores = new Map<string, SubmissionStore>();
 /** 서비스 계정 토큰은 스프레드시트와 무관하므로 저장소들이 함께 쓴다 */
 let googleToken: TokenProvider | null = null;
 let sender: SmsSender | null = null;
+let pushClient: PushSender | null = null;
 
 export function authRuntimeConfig() {
 	return {
@@ -163,4 +167,42 @@ export function turnstileConfig(): TurnstileConfig | null {
 	return TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY
 		? { siteKey: TURNSTILE_SITE_KEY, secretKey: TURNSTILE_SECRET_KEY }
 		: null;
+}
+
+/** 명시적으로 live일 때만 실제 웹푸시 발송 (실수로 알림이 나가지 않도록) */
+export function pushMode(): "live" | "log" {
+	return env.PUSH_MODE === "live" ? "live" : "log";
+}
+
+/** 웹푸시 VAPID 설정. 공개 키와 비밀 키가 모두 있을 때만 켠다 */
+export function webPushConfig(): VapidConfig | null {
+	const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
+	if (!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
+		return null;
+	}
+	const trimmedSubject = VAPID_SUBJECT?.trim();
+	return {
+		publicKey: VAPID_PUBLIC_KEY,
+		privateKey: VAPID_PRIVATE_KEY,
+		subject:
+			trimmedSubject && trimmedSubject !== "" ? trimmedSubject : siteUrl(),
+	};
+}
+
+export function webPushSender(): PushSender {
+	if (pushClient) {
+		return pushClient;
+	}
+	if (pushMode() !== "live") {
+		pushClient = loggingPushSender;
+		return pushClient;
+	}
+	const vapid = webPushConfig();
+	if (!vapid) {
+		throw new Error(
+			"PUSH_MODE=live 에는 VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY 가 필요합니다",
+		);
+	}
+	pushClient = createWebPushSender(vapid);
+	return pushClient;
 }

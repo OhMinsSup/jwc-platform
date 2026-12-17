@@ -49,17 +49,17 @@ pnpm -C apps/web with-env void db migrate
 
 ## 검사
 
-| 명령                      | 무엇                                                                 |
-| ------------------------- | -------------------------------------------------------------------- |
-| `pnpm check` / `pnpm fix` | 포맷 + 린트 + 타입 검사(Vite+ `vp check`), `fix`는 safe 자동 수정    |
-| `pnpm typecheck` / `:tsc` | Vite+ 번들 tsrs 타입 검사 / `tsc --noEmit` 교차 검사                 |
-| `pnpm check:deps`         | 의존성 버전·catalog 일관성 검사(syncpack)                            |
-| `pnpm check:unused`       | 미사용 파일·export·의존성 검사(knip)                                 |
-| `pnpm test`               | 전체 단위·계약 테스트(`vp test run`)                                 |
-| `pnpm verify`             | `check` + `check:deps` + `check:unused` + `test` (CI 기준)           |
-| `pnpm test:e2e`           | 공개 신청·관리자 인증 E2E(Playwright, 공개 더미 `test/defaults.env`) |
-| `pnpm test:performance`   | 전 페이지 프로덕션 모바일 Core Web Vitals 예산 검사(로컬 단독 실행)  |
-| `pnpm security`           | 로컬 보안 검사(audit · OSV · Semgrep CE · GuardDog)                  |
+| 명령                               | 무엇                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm check` / `pnpm fix`          | 포맷 + 린트 + 타입 검사(Vite+ `vp check`), `fix`는 safe 자동 수정       |
+| `pnpm typecheck`                   | Vite+ 번들 tsrs 타입 검사 단독 (`vp check --no-fmt --no-lint`)          |
+| `pnpm check:deps`                  | 의존성 버전·catalog 일관성 검사(syncpack)                               |
+| `pnpm check:unused`                | 미사용 파일·export·의존성 검사(knip)                                    |
+| `pnpm test`                        | 전체 단위·계약 테스트(`vp test run`)                                    |
+| `pnpm verify`                      | `check` + `check:deps` + `check:unused` + `test` (CI 기준)              |
+| `pnpm test:e2e`                    | 공개 신청·관리자 인증 E2E(Playwright, 공개 더미 `test/defaults.env`)    |
+| `pnpm test:performance`            | 전 페이지 프로덕션 모바일 Core Web Vitals 예산 검사(로컬 단독 실행)     |
+| `node scripts/security/cli.ts all` | 로컬 보안 검사([로컬 보안 검사 안내](docs/guides/security-scanning.md)) |
 
 ## 문서
 
