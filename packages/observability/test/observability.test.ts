@@ -5,8 +5,8 @@ import { allowedFields } from "../src/catalog";
 import type { EventCatalog } from "../src/catalog";
 import { createLogger } from "../src/logger";
 import { distinctIdFromCookie, flushToPostHog } from "../src/posthog";
-import { createScope, runInScope } from "../src/scope";
-import { observeTask } from "../src/worker";
+import { createScope, runAfterResponse, runInScope } from "../src/scope";
+import { observeFetch, observeTask } from "../src/worker";
 
 const CATALOG = {
 	"order.placed": { fields: ["orderId", "isNew"], analytics: true },
@@ -187,5 +187,38 @@ describe(observeTask, () => {
 			}),
 		).rejects.toThrow("x");
 		expect(pending).toHaveLength(1);
+	});
+});
+
+describe(runAfterResponse, () => {
+	it("요청 범위에서는 작업을 기다리지 않고 waitUntil에 맡기며, 실패도 응답으로 새지 않는다", async () => {
+		const pending: Promise<unknown>[] = [];
+		const ctx = {
+			waitUntil: (promise: Promise<unknown>) => pending.push(promise),
+		};
+		const task = vi.fn<() => Promise<never>>(() =>
+			Promise.reject(new Error("sms down")),
+		);
+		const handler = observeFetch(
+			() => {
+				runAfterResponse(task);
+				return Promise.resolve(new Response("ok"));
+			},
+			{ posthog: () => null },
+		);
+		const response = await handler(new Request("https://x/"), {}, ctx);
+		await expect(response.text()).resolves.toBe("ok");
+		expect(task).toHaveBeenCalledOnce();
+		// 작업 1건 + 관측 전송 1건. 작업 실패는 삼켜져 waitUntil이 거절되지 않는다
+		expect(pending).toHaveLength(2);
+		await expect(Promise.all(pending)).resolves.toHaveLength(2);
+	});
+
+	it("범위 밖(테스트·초기화)에서도 작업은 시작되고 실패는 삼킨다", () => {
+		const task = vi.fn<() => Promise<never>>(() =>
+			Promise.reject(new Error("x")),
+		);
+		expect(() => runAfterResponse(task)).not.toThrow();
+		expect(task).toHaveBeenCalledOnce();
 	});
 });

@@ -107,7 +107,8 @@ export const requestSubmissionLookupFn = createServerFn({ method: "POST" })
 				normalizePhone(data.phone),
 				now,
 			);
-			await requestSubmissionLookup({ name: data.name, phone: data.phone });
+			// 찾기·문자는 응답 뒤에 실행한다: 찾았는지가 응답 시간이나 실패로 드러나지 않게
+			requestSubmissionLookup({ name: data.name, phone: data.phone });
 			return { requested: true as const };
 		}),
 	);
