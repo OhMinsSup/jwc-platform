@@ -133,6 +133,7 @@ export function observeFetch<Env, Ctx extends WaitUntilContext>(
 				? distinctIdFromCookie(request.headers.get("cookie"), config.apiKey)
 				: null,
 		);
+		scope.waitUntil = (promise) => ctx.waitUntil(promise);
 		emitPostHogLog(config, serviceName, "worker.fetch_received");
 		const response = await runInScope(scope, () => inner(request, env, ctx));
 		emitPostHogLog(config, serviceName, "worker.fetch_responded");

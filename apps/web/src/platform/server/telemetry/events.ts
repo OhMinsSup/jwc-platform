@@ -23,6 +23,7 @@ export const SERVER_EVENTS = {
 		analytics: true,
 	},
 	"submission.lookup_read_failed": { fields: ["code", "error"] },
+	"submission.lookup_failed": { fields: ["code", "error"] },
 	"notification.enqueue_failed": {
 		fields: ["kind", "code", "error"],
 	},

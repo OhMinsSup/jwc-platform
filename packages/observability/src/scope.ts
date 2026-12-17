@@ -5,6 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * - requestId: 로그 상관관계 ID (Cloudflare cf-ray가 있으면 그 값, 없으면 생성). 큐 메시지에는 traceId로 실어 보낸다.
  * - distinctId: PostHog 사용자 ID (브라우저 PostHog 쿠키의 익명 ID, 관리자는 사용자 id). 없으면 null.
  * - captured: 응답 뒤에 한 번에 보낼 PostHog 이벤트 버퍼 (요청 지연을 늘리지 않는다).
+ * - waitUntil: 응답 뒤에도 워커가 끝까지 기다릴 작업을 맡기는 곳 (Workers ctx.waitUntil). 범위를 만든 진입점이 채운다.
  */
 
 export interface CapturedEvent {
@@ -17,6 +18,7 @@ export interface TelemetryScope {
 	captured: CapturedEvent[];
 	distinctId: string | null;
 	requestId: string;
+	waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 const storage = new AsyncLocalStorage<TelemetryScope>();
@@ -35,6 +37,18 @@ export function runInScope<T>(scope: TelemetryScope, run: () => T): T {
 /** 범위 밖(테스트, 모듈 초기화)이면 undefined */
 export function currentScope(): TelemetryScope | undefined {
 	return storage.getStore();
+}
+
+/**
+ * 작업을 응답과 떼어 실행한다: 시작만 하고 기다리지 않으며, 워커 범위면 ctx.waitUntil로 끝까지 살려 둔다.
+ * 결과·소요 시간이 응답에 드러나면 안 되는 일(예: 찾았을 때만 보내는 문자)에 쓴다.
+ * 실패는 여기서 삼키므로 작업 안에서 직접 기록해야 한다.
+ */
+export function runAfterResponse(task: () => Promise<unknown>): void {
+	const pending = task().catch(() => {
+		// 실패 기록은 작업 쪽 책임이다: 응답 뒤 작업이 워커를 오류로 끝내지 않게 여기서 멈춘다
+	});
+	storage.getStore()?.waitUntil?.(pending);
 }
 
 /** 인증이 확인된 뒤 현재 요청의 익명 ID를 안정적인 사용자 ID로 바꾼다. */
