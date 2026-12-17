@@ -10,7 +10,7 @@ import {
 
 /**
  * Workers는 fetch(request, env, ctx)로 부른다. TanStack Start 핸들러 타입은 (request, opts?)이지만
- * 기존 엔트리(`...handler`)와 같은 인자를 그대로 넘긴다.
+ * 런타임에는 Workers가 준 인자를 그대로 받는다.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 위 설명: 런타임 호출 형태를 바꾸지 않으려고 Workers 시그니처로 본다
 const startFetch = handler.fetch as unknown as WorkerFetch;

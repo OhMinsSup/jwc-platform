@@ -212,7 +212,7 @@ describe(createSmsDelivery, () => {
 		expect(h.complete).not.toHaveBeenCalled();
 	});
 
-	it("회귀: 외부 발송 성공 후 기록 갱신이 실패해도 선점 행을 지우지 않는다 (중복 SMS 방지)", async () => {
+	it("외부 발송 성공 후 기록 갱신이 실패해도 선점 행을 지우지 않는다 (중복 SMS 방지)", async () => {
 		const dataKeys = await h.keys();
 		const payload = await encryptJson(dataKeys.encryption, {
 			submissionId: QUEUED.submissionId,

@@ -1,5 +1,5 @@
 /*
- * UI 패턴(공통 컨트롤 · 폼 렌더러 · OpenBot 에이전트 채팅) 스타일과 Tailwind 스캔 경로.
+ * UI 패턴(공통 컨트롤 · 폼 렌더러 · 에이전트 채팅) 스타일과 Tailwind 스캔 경로.
  * 모든 시맨틱 색·타이포·엘리베이션 토큰은 @jwc/ui/globals.css 단일 소스에서 정의한다.
  */
 @import "../chat/chat.css";

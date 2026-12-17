@@ -283,7 +283,7 @@ const presets = mergePresets(core, react, tanstack, vitest);
 
 export default defineConfig({
 	fmt: {
-		// 기존 코드 스타일 유지 (탭, 큰따옴표, 80칸)
+		// 코드 스타일: 탭, 큰따옴표, 80칸
 		useTabs: true,
 		singleQuote: false,
 		semi: true,

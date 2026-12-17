@@ -1,11 +1,11 @@
 /*
- * OpenBot 에이전트 채팅 구조 × Montage v4.4.0 시맨틱 토큰.
+ * 에이전트 채팅 구조 × Montage v4.4.0 시맨틱 토큰.
  * 모든 색·선·면은 @jwc/ui/globals.css의 시맨틱 변수만 사용해 라이트/다크 자동 전환과 WCAG AA 대비를 유지한다.
  * 컨테이너 쿼리(@container ob-chat)를 사용해 실제 모바일·태블릿·데스크톱뿐 아니라 관리자 미리보기 폭 전환에서도 동일하게 반응한다.
  * 전환 모션은 새 말풍선의 CSS 등장 모션과 스크롤만 쓴다 (스크롤과 겹치면 잔상이 생기는 View Transition은 쓰지 않는다).
  */
 
-/* ── 0. 대화 컨테이너 루트 (OpenBot app-frame / conversation-panel 패턴) ── */
+/* ── 0. 대화 컨테이너 루트 ── */
 .ob-chat-shell {
 	--ob-stack-inset: 12px;
 
@@ -106,7 +106,7 @@
 	}
 }
 
-/* ── 2. Naver Bird 스타일 플로팅 대화 헤더 + 드로어 · 에이전트 허브 ── */
+/* ── 2. 플로팅 대화 헤더 + 드로어 · 에이전트 허브 ── */
 .ob-header {
 	/* 공개 신청서 화면에는 서비스 머리 줄이 없으므로 화면 맨 위에 붙는다 */
 	position: sticky;
@@ -171,7 +171,7 @@
 	background: color-mix(in srgb, var(--primary) 12%, var(--muted));
 }
 
-/* ── 2b. 대화 오프닝 (OpenBot AgentChatEmptyState 감성) ── */
+/* ── 2b. 대화 오프닝 ── */
 .ob-welcome {
 	display: flex;
 	flex-direction: column;
@@ -181,7 +181,7 @@
 	text-align: center;
 }
 
-/* ── 3. OpenBot 2열 메시지 그리드 (하단 정렬 아바타 + 말풍선) ── */
+/* ── 3. 2열 메시지 그리드 (하단 정렬 아바타 + 말풍선) ── */
 .ob-msg-agent {
 	display: grid;
 	min-width: 0;
@@ -339,7 +339,7 @@
 	}
 }
 
-/* ── 4. OpenBot QuestionPromptBubble (A/B/C 키캡 + 진행 도트 카드) ── */
+/* ── 4. 질문 카드 (A/B/C 키캡 + 진행 도트) ── */
 .ob-prompt-card {
 	width: min(540px, 100%);
 	min-width: 0;
@@ -432,7 +432,7 @@
 	padding-inline-start: 44px;
 }
 
-/* ── 5. OpenBot Composer + Stacked Drawer (50px 필 / 확장 카드) ── */
+/* ── 5. 입력창 + 겹쳐 열리는 드로어 (50px 필 / 확장 카드) ── */
 .ob-composer-dock {
 	position: sticky;
 	/* iOS처럼 화면을 줄이지 않고 키보드가 덮는 브라우저에서는 덮인 만큼 올린다 (@jwc/ui/lib/viewport) */
@@ -798,7 +798,7 @@
 	}
 }
 
-/* ── 7. 컨테이너 쿼리 반응형 (OpenBot 520px / 420px / 360px 브레이크포인트 대응) ── */
+/* ── 7. 컨테이너 쿼리 반응형 (520px / 420px / 360px) ── */
 @container ob-chat (min-width: 440px) {
 	.ob-header-subtitle {
 		display: inline;

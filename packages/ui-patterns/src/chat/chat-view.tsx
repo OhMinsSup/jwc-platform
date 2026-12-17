@@ -249,7 +249,7 @@ function ActiveComposer({
 }
 
 /**
- * OpenBot 구조의 제어형 에이전트 채팅 UI 모듈.
+ * 제어형 에이전트 채팅 UI 모듈.
  * 프레임리스 헤더 + 2열 아바타 스레드 + QuestionPromptBubble(선택/피커) + 50px 필 Composer(텍스트)로 구성한다.
  */
 export function ChatView(props: ChatViewProps) {

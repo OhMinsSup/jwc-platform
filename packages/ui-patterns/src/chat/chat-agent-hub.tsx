@@ -255,7 +255,7 @@ function HubTabContent(props: {
 	);
 }
 
-/** Naver Bird 스타일 에이전트 허브 오버레이: 대형 아바타 + 3분할 필 탭(확인할 항목 · 신청서 안내 · 대화 도구) */
+/** 에이전트 허브 오버레이: 대형 아바타 + 3분할 필 탭(확인할 항목 · 신청서 안내 · 대화 도구) */
 export function ChatAgentHub(props: ChatAgentHubProps) {
 	const { assistantName, conversation, definition, onOpenChange, open } = props;
 	const [tab, setTab] = useState<HubTab>("tasks");

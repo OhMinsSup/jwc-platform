@@ -63,7 +63,7 @@ for (const viewport of VIEWPORTS) {
 		await page.locator("#chat-field-name").fill("홍길동");
 		await page.getByRole("button", { name: "답변 보내기" }).click();
 
-		// 잘못된 전화번호로 OpenBot ComposerStack 오류 드로어가 깨지지 않는지 확인
+		// 잘못된 전화번호로 입력창 위 오류 드로어가 깨지지 않는지 확인
 		await page.locator("#chat-field-phone").fill("010-12");
 		await page.getByRole("button", { name: "답변 보내기" }).click();
 		await expect(page.getByRole("alert")).toBeVisible();
@@ -121,7 +121,7 @@ test("컨테이너 쿼리: 320px 초소형 화면과 1280px 데스크톱에서 �
 	await expect(page.locator(".ob-composer-icon-pill")).toBeVisible();
 });
 
-test("Bird 플로팅 헤더의 좌측 내비게이션 드로어·에이전트 허브·길찾기와 localStorage 새로고침 하이드레이션이 정상 동작한다", async ({
+test("플로팅 대화 헤더의 좌측 내비게이션 드로어·에이전트 허브·길찾기와 localStorage 새로고침 하이드레이션이 정상 동작한다", async ({
 	page,
 }) => {
 	const hydrationErrors: string[] = [];

@@ -83,7 +83,7 @@ function ReviewLeadBubble({
 	);
 }
 
-/** 모든 대화 문항이 끝났을 때 OpenBot 요약 스타일로 보여주는 최종 확인·제출 카드 */
+/** 모든 대화 문항이 끝났을 때 요약으로 보여주는 최종 확인·제출 카드 */
 export function ChatReviewTurn({
 	assistantName,
 	onEditPage,

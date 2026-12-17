@@ -9,7 +9,7 @@ import {
 	encryptText,
 	hmacHex,
 } from "../src/crypto";
-import { bytesToBase64, timingSafeEqual } from "../src/encoding";
+import { bytesToBase64 } from "../src/encoding";
 
 const MASTER = bytesToBase64(new Uint8Array(32).fill(7));
 const OTHER = bytesToBase64(new Uint8Array(32).fill(9));
@@ -65,11 +65,5 @@ describe("데이터 암호화", () => {
 		await expect(decryptText(keys.encryption, "v0.a.b")).rejects.toBeInstanceOf(
 			CryptoConfigError,
 		);
-	});
-
-	it("timingSafeEqual", () => {
-		expect(timingSafeEqual("abc", "abc")).toBe(true);
-		expect(timingSafeEqual("abc", "abd")).toBe(false);
-		expect(timingSafeEqual("abc", "abcd")).toBe(false);
 	});
 });

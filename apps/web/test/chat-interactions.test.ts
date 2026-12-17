@@ -118,7 +118,7 @@ function mustInput(container: HTMLElement, selector: string): HTMLInputElement {
 	return found;
 }
 
-describe("에이전트 모드 경계 상호작용 회귀 테스트", () => {
+describe("에이전트 모드 경계 상호작용", () => {
 	let root: ReturnType<typeof createRoot>;
 	let container: HTMLDivElement;
 

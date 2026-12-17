@@ -105,7 +105,7 @@ const PAID_FORM_DEFINITION: FormDefinition = {
 	payment: { account: "은행 123", amount: { kind: "fixed", value: 30_000 } },
 };
 
-describe("웹푸시 회귀 방어: VAPID 키 교체·SW 경로 검증·중복 입금 알림 차단", () => {
+describe("웹푸시 경계: VAPID 키 교체·SW 경로 검증·중복 입금 알림 차단", () => {
 	afterEach(() => {
 		mockEnqueuePaymentPush.mockClear();
 		vi.unstubAllGlobals();

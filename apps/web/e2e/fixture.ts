@@ -133,7 +133,7 @@ export const E2E_VIP_DEFINITION: FormDefinitionInput = {
 	},
 };
 
-/** OpenBot 에이전트 채팅 모드 E2E 폼: 선택지 키캡·필 컴포저·장문·확인·제출 반응형 검수용 */
+/** 에이전트 채팅 모드 E2E 폼: 선택지 키캡·필 컴포저·장문·확인·제출 반응형 검수용 */
 export const E2E_CHAT_FORM = {
 	id: "e2e-chat-form",
 	slug: "e2e-chat-form",

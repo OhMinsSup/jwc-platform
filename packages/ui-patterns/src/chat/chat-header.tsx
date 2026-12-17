@@ -131,7 +131,7 @@ function HeaderActionButtons({
 type HeaderOverlay = "none" | "drawer" | "hub";
 
 /**
- * Naver Bird 스타일 플로팅 대화 헤더.
+ * 플로팅 대화 헤더.
  * 좌측: 스쿼클 에이전트 아바타 + 에이전트 이름 필 버튼(허브 열기)
  * 우측: 진행 링 상태 원형 버튼(허브 열기) + 2줄 메뉴 원형 버튼(좌측 드로어 열기)
  */

@@ -154,7 +154,7 @@ describe(createSubmitter, () => {
 		]);
 	});
 
-	it("회귀: claimKey 당시 storedAt=null이어도 락 획득 시 최신 storedAt을 읽어 재제출로 처리한다", async () => {
+	it("claimKey 당시 storedAt=null이어도 락 획득 시 최신 storedAt을 읽어 재제출로 처리한다", async () => {
 		const h = makeHarness();
 		const first = await h.submit("retreat", RAW, OPEN_AT);
 		await h.store.setPaid(first.submissionId, true);
