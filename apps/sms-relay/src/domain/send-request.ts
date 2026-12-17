@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-/** Worker가 보내는 발송 요청. 번호는 숫자만(Worker가 이미 정규화한다) */
+/**
+ * 중계 서버의 요청·응답 계약 (순수: I/O 없음).
+ * Worker가 보내는 발송 요청. 번호는 숫자만(Worker가 이미 정규화한다).
+ */
 export const SendRequestSchema = z.object({
 	to: z.string().regex(/^0\d{8,10}$/u),
 	text: z.string().min(1).max(2000),
@@ -14,6 +17,7 @@ export const RelayReplyBodySchema = z.union([
 	z.object({ messageId: z.string() }),
 	z.object({ error: z.literal("upstream"), upstreamStatus: z.number() }),
 	z.object({ error: z.literal("upstream_unreachable") }),
+	z.object({ error: z.literal("upstream_timeout") }),
 ]);
 
 export interface RelayReply {

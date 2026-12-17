@@ -27,8 +27,16 @@ export interface SolapiClientDeps {
 	now?: () => Date;
 }
 
+export interface SolapiSendOptions {
+	/** 부르는 쪽 시간 제한·취소 (예: `AbortSignal.timeout(ms)`) */
+	signal?: AbortSignal;
+}
+
 export interface SolapiClient {
-	send: (message: SolapiMessage) => Promise<Response>;
+	send: (
+		message: SolapiMessage,
+		options?: SolapiSendOptions,
+	) => Promise<Response>;
 }
 
 /** 발송 성공(2xx) 응답에서 기록용 식별자만 꺼낸다 */
@@ -56,9 +64,10 @@ export function createSolapiClient(
 		return `HMAC-SHA256 apiKey=${credentials.apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 	}
 	return {
-		async send(message) {
+		async send(message, options = {}) {
 			return await fetchImpl(SOLAPI_SEND_URL, {
 				method: "POST",
+				signal: options.signal,
 				headers: {
 					authorization: await authorization(),
 					"content-type": "application/json",

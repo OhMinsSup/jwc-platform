@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { readConfig } from "../src/config";
+import { readConfig } from "../../src/platform/config";
 
 function configError(env: Record<string, string | undefined>): string {
 	try {

@@ -60,6 +60,14 @@ describe("Solapi 클라이언트", () => {
 		);
 		expect(salts[0]).not.toBe(salts[1]);
 	});
+
+	it("부르는 쪽의 중단 신호를 fetch에 넘긴다 (시간 제한용)", async () => {
+		const fake = recordingFetch([Response.json({})]);
+		const client = createSolapiClient(credentials, { fetch: fake.impl });
+		const controller = new AbortController();
+		await client.send(MESSAGE, { signal: controller.signal });
+		expect(fake.calls[0]?.init.signal).toBe(controller.signal);
+	});
 });
 
 describe("발송 응답 식별자", () => {

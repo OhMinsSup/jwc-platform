@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { IDEMPOTENCY_TTL_MS, openIdempotencyStore } from "../src/idempotency";
+import {
+	IDEMPOTENCY_TTL_MS,
+	openIdempotencyStore,
+} from "../../src/server/idempotency";
 
 const REPLY = { status: 200, body: { messageId: "M1" } };
 
@@ -35,5 +38,13 @@ describe("중복 요청 기억 (SQLite)", () => {
 		store.save("old", REPLY, 0);
 		store.save("new", REPLY, IDEMPOTENCY_TTL_MS + 1);
 		expect(store.size()).toBe(1);
+	});
+
+	it("상태 확인은 열려 있으면 true, 닫은 뒤에는 false", () => {
+		const store = openIdempotencyStore(":memory:");
+		expect(store.ping()).toBe(true);
+		store.close();
+		expect(store.ping()).toBe(false);
+		store.close();
 	});
 });
