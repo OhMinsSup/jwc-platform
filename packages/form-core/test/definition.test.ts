@@ -108,3 +108,22 @@ describe("이전 정의 호환성", () => {
 		});
 	});
 });
+
+describe("수련회 예시 정의", () => {
+	it("섬김 지원은 화면 이름만 바꾸고 시트 열 이름(TF팀)과 질문 id는 그대로 둔다", () => {
+		const field = retreat2026Definition.fields.find(
+			(item) => item.id === "tf_team",
+		);
+		expect(field).toMatchObject({ label: "섬김 지원", columnHeader: "TF팀" });
+		expect(
+			field?.type === "single_choice" && field.options.map((o) => o.label),
+		).toStrictEqual([
+			"없음",
+			"행정팀",
+			"프로그램팀",
+			"찬양팀",
+			"미디어팀",
+			"자막팀",
+		]);
+	});
+});

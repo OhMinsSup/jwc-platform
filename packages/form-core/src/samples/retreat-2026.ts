@@ -154,14 +154,16 @@ export const retreat2026Definition: FormDefinitionInput = {
 		{
 			id: "tf_team",
 			type: "single_choice",
-			label: "TF팀 지원",
+			label: "섬김 지원",
 			columnHeader: "TF팀",
 			display: "chips",
 			options: [
 				{ value: "none", label: "없음" },
-				{ value: "praise", label: "찬양팀" },
+				{ value: "admin", label: "행정팀" },
 				{ value: "program", label: "프로그램팀" },
+				{ value: "praise", label: "찬양팀" },
 				{ value: "media", label: "미디어팀" },
+				{ value: "caption", label: "자막팀" },
 			],
 		},
 		{
