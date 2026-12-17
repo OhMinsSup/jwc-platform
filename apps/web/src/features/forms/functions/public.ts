@@ -22,6 +22,7 @@ export const getPublicFormFn = createServerFn({ method: "GET" })
 			return {
 				slug: form.slug,
 				status: form.status,
+				listed: form.listed,
 				accepting: isAcceptingResponses(definition, form.status, Date.now()),
 				definition,
 			};

@@ -1,4 +1,4 @@
-import { count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { isUniqueViolation } from "./errors";
@@ -29,6 +29,7 @@ function listForms(db: Database) {
 			id: forms.id,
 			slug: forms.slug,
 			status: forms.status,
+			listed: forms.listed,
 			sheetName: forms.sheetName,
 			publishedVersionId: forms.publishedVersionId,
 			updatedAt: forms.updatedAt,
@@ -48,6 +49,7 @@ function findFormSummaryById(db: Database, id: string) {
 			id: forms.id,
 			slug: forms.slug,
 			status: forms.status,
+			listed: forms.listed,
 			publishedVersionId: forms.publishedVersionId,
 			spreadsheetId: forms.spreadsheetId,
 			sheetName: forms.sheetName,
@@ -58,12 +60,22 @@ function findFormSummaryById(db: Database, id: string) {
 		.get();
 }
 
+/** 공개 목록용: 접수 중이고 목록에 보이도록 둔 폼만 (링크 전용 폼은 빠진다) */
 function listOpenPublishedForms(db: Database): Promise<PublishedFormRow[]> {
 	return db
 		.select({ form: forms, version: formVersions })
 		.from(forms)
 		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
-		.where(eq(forms.status, "open"))
+		.where(and(eq(forms.status, "open"), eq(forms.listed, true)))
+		.orderBy(desc(forms.updatedAt));
+}
+
+/** 발행된 적 있는 모든 폼 (접수 상태·목록 표시와 무관). 신청 내역 찾기가 쓴다 */
+function listPublishedForms(db: Database): Promise<PublishedFormRow[]> {
+	return db
+		.select({ form: forms, version: formVersions })
+		.from(forms)
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
 		.orderBy(desc(forms.updatedAt));
 }
 
@@ -196,11 +208,25 @@ async function deleteForm(
 	return deleted;
 }
 
+/** 다시 발행하지 않고 바로 바꾸는 운영 상태 (접수 상태·목록 표시) */
+async function updateFormState(
+	db: Database,
+	id: string,
+	patch: Partial<Pick<FormRow, "status" | "listed">>,
+	now: number,
+): Promise<void> {
+	await db
+		.update(forms)
+		.set({ ...patch, updatedAt: now })
+		.where(eq(forms.id, id));
+}
+
 export function createFormsRepository(db: Database) {
 	return {
 		listForms: () => listForms(db),
 		findFormSummaryById: (id: string) => findFormSummaryById(db, id),
 		listOpenPublishedForms: () => listOpenPublishedForms(db),
+		listPublishedForms: () => listPublishedForms(db),
 		findPublishedFormById: (id: string) => findPublishedFormById(db, id),
 		findPublishedFormBySlug: (slug: string) =>
 			findPublishedFormBySlug(db, slug),
@@ -222,16 +248,10 @@ export function createFormsRepository(db: Database) {
 				.set({ draftDefinition, updatedAt: now })
 				.where(eq(forms.id, id));
 		},
-		updateStatus: async (
-			id: string,
-			status: FormRow["status"],
-			now: number,
-		): Promise<void> => {
-			await db
-				.update(forms)
-				.set({ status, updatedAt: now })
-				.where(eq(forms.id, id));
-		},
+		updateStatus: (id: string, status: FormRow["status"], now: number) =>
+			updateFormState(db, id, { status }, now),
+		updateListed: (id: string, listed: boolean, now: number) =>
+			updateFormState(db, id, { listed }, now),
 		publishVersion: (version: FormVersionInsertRow, now: number) =>
 			publishVersion(db, version, now),
 		listFormsBySheetName: (sheetName: string) =>

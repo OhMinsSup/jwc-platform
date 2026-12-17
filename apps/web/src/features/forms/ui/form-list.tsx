@@ -20,11 +20,13 @@ import { DateTimeText } from "../../../platform/ui/date-time-text";
 import { FORM_STATUS_META } from "../domain/form-status";
 import { DeleteFormDialog } from "./delete-form-dialog";
 import { FormStatusBadge } from "./form-status-badge";
+import { ListingBadge } from "./listing-section";
 
 export interface FormSummary {
 	id: string;
 	slug: string;
 	status: FormStatus;
+	listed: boolean;
 	submissionCount: number;
 	title: string;
 	updatedAt: number;
@@ -100,6 +102,10 @@ function FormRow({
 					<CopyButton
 						label={`${form.title} 신청 링크 복사`}
 						text={`${origin}${publicPath}`}
+					/>
+					<ListingBadge
+						className="relative z-10 shrink-0"
+						listed={form.listed}
 					/>
 				</span>
 			</div>

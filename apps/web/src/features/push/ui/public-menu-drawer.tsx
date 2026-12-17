@@ -9,7 +9,14 @@ import {
 import { Separator } from "@jwc/ui/components/separator";
 import { cn } from "@jwc/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, FileText, Menu, ReceiptText } from "lucide-react";
+import {
+	ChevronRight,
+	FileText,
+	Menu,
+	ReceiptText,
+	UserRound,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import { BRAND_NAME } from "../../../platform/brand";
@@ -159,6 +166,43 @@ function MenuTriggerButton({
 	);
 }
 
+/** 서랍 위쪽 이동 메뉴 (표 한 줄 = 링크 하나) */
+const MENU_LINKS: readonly {
+	icon: LucideIcon;
+	label: string;
+	to: "/" | "/me";
+}[] = [
+	{ icon: FileText, label: "신청서 목록", to: "/" },
+	{ icon: UserRound, label: "내 신청 내역", to: "/me" },
+];
+
+function MenuLinks({ onNavigate }: { onNavigate: () => void }) {
+	return (
+		<nav aria-label="공개 메뉴" className="space-y-1">
+			{MENU_LINKS.map((item) => (
+				<Link
+					className="hover:bg-muted focus-visible:ring-ring-halo flex items-center justify-between rounded-xl px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+					key={item.to}
+					onClick={onNavigate}
+					to={item.to}
+				>
+					<span className="flex items-center gap-2.5">
+						<item.icon
+							aria-hidden
+							className="text-muted-foreground size-4 shrink-0"
+						/>
+						<span className="type-body2 font-medium">{item.label}</span>
+					</span>
+					<ChevronRight
+						aria-hidden
+						className="text-faint-foreground size-4 shrink-0"
+					/>
+				</Link>
+			))}
+		</nav>
+	);
+}
+
 function MenuDrawerBody(props: {
 	currentSubmissionId: string | null | undefined;
 	hydrated: boolean;
@@ -170,25 +214,7 @@ function MenuDrawerBody(props: {
 }) {
 	return (
 		<div className="flex-1 space-y-5 overflow-y-auto px-4 pt-1 pb-5">
-			<nav aria-label="공개 메뉴" className="space-y-1">
-				<Link
-					className="hover:bg-muted focus-visible:ring-ring-halo flex items-center justify-between rounded-xl px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
-					onClick={props.onClose}
-					to="/"
-				>
-					<span className="flex items-center gap-2.5">
-						<FileText
-							aria-hidden
-							className="text-muted-foreground size-4 shrink-0"
-						/>
-						<span className="type-body2 font-medium">신청서 목록</span>
-					</span>
-					<ChevronRight
-						aria-hidden
-						className="text-faint-foreground size-4 shrink-0"
-					/>
-				</Link>
-			</nav>
+			<MenuLinks onNavigate={props.onClose} />
 
 			<RecentSubmissionsList
 				currentSubmissionId={props.currentSubmissionId}

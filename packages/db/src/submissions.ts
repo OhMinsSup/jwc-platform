@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { messageLog, submissionKeys } from "./schema/submissions";
@@ -157,6 +157,25 @@ async function releasePaymentPushNotification(
 		);
 }
 
+/** 저장된 키 중 식별 해시가 목록에 있는 것 (해시에 formId가 들어 있어 폼을 넘나들어 찾는다) */
+async function listStoredKeysByIdentity(
+	db: Database,
+	identityHashes: readonly string[],
+): Promise<SubmissionKeyRow[]> {
+	if (identityHashes.length === 0) {
+		return [];
+	}
+	return await db
+		.select()
+		.from(submissionKeys)
+		.where(
+			and(
+				inArray(submissionKeys.identityHash, [...identityHashes]),
+				isNotNull(submissionKeys.storedAt),
+			),
+		);
+}
+
 export function createSubmissionsRepository(db: Database) {
 	return {
 		claimKey: (input: {
@@ -177,6 +196,8 @@ export function createSubmissionsRepository(db: Database) {
 						isNotNull(submissionKeys.storedAt),
 					),
 				),
+		listStoredKeysByIdentity: (identityHashes: readonly string[]) =>
+			listStoredKeysByIdentity(db, identityHashes),
 		acquireWriteLock: (id: string, now: number, ttlMs: number) =>
 			acquireWriteLock(db, id, now, ttlMs),
 		markStored: (id: string, now: number, leaseUntil: number) =>

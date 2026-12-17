@@ -208,3 +208,16 @@ export const E2E_CHAT_DEFINITION: FormDefinitionInput = {
 		},
 	],
 };
+
+/** 목록에 보이지 않고 링크로만 들어오는 폼 (질문은 기본 E2E 폼과 같다) */
+export const E2E_LINK_ONLY_FORM = {
+	id: "e2e-link-only-form",
+	slug: "e2e-link-only-form",
+	versionId: "e2e-link-only-form-v1",
+	sheetName: "e2e-link-only-form",
+} as const;
+
+export const E2E_LINK_ONLY_DEFINITION: FormDefinitionInput = {
+	...E2E_DEFINITION,
+	title: "E2E 링크 전용 신청서",
+};

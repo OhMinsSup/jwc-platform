@@ -23,6 +23,7 @@ import {
 	FORM_TEMPLATES,
 	publishDraft,
 	saveDraft,
+	setFormListed,
 	setFormStatus,
 } from "../server/admin-forms";
 import { requireForm } from "../server/definitions";
@@ -61,6 +62,7 @@ export const listFormsFn = createServerFn({ method: "GET" })
 			id: row.id,
 			slug: row.slug,
 			status: row.status,
+			listed: row.listed,
 			published: row.publishedVersionId !== null,
 			submissionCount: row.submissionCount,
 			updatedAt: row.updatedAt,
@@ -106,6 +108,7 @@ export const getFormSummaryFn = createServerFn({ method: "GET" })
 				id: form.id,
 				slug: form.slug,
 				status: form.status,
+				listed: form.listed,
 				published: form.publishedVersionId !== null,
 				title: draftTitleText(form.draftTitle) ?? form.slug,
 				spreadsheetUrl: spreadsheetEditUrl(responseSheetOf(form).spreadsheetId),
@@ -186,6 +189,24 @@ export const setFormStatusFn = createServerFn({ method: "POST" })
 					detail: { status: data.status },
 				}),
 				() => setFormStatus(data.formId, data.status, Date.now()),
+			),
+		),
+	);
+
+export const setFormListedFn = createServerFn({ method: "POST" })
+	.middleware([adminOnly])
+	.validator(z.object({ formId: ID, listed: z.boolean() }))
+	.handler(({ data, context }) =>
+		toResult("admin.setListed", () =>
+			audited(
+				context.admin,
+				() => ({
+					action: "form.listing_changed",
+					targetType: "form",
+					targetId: data.formId,
+					detail: { listed: data.listed },
+				}),
+				() => setFormListed(data.formId, data.listed, Date.now()),
 			),
 		),
 	);

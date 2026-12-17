@@ -17,12 +17,19 @@ export const SERVER_EVENTS = {
 		fields: ["paid"],
 		analytics: true,
 	},
+	/** 신청 내역 찾기: 폼 수와 찾은 수만 (이름·번호는 남기지 않는다) */
+	"submission.lookup_requested": {
+		fields: ["formsChecked", "matched"],
+		analytics: true,
+	},
+	"submission.lookup_read_failed": { fields: ["code", "error"] },
 	"notification.enqueue_failed": {
 		fields: ["kind", "code", "error"],
 	},
 	"form.created": { fields: ["formId", "template"], analytics: true },
 	"form.published": { fields: ["formId", "version"], analytics: true },
 	"form.status_changed": { fields: ["formId", "status"], analytics: true },
+	"form.listing_changed": { fields: ["formId", "listed"], analytics: true },
 	"form.sheet_changed": {
 		fields: ["formId", "customSpreadsheet"],
 		analytics: true,

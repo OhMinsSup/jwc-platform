@@ -81,7 +81,14 @@ function PublicFooter() {
 					<span className="text-faint-foreground">{BRAND_TAGLINE}</span>
 				</p>
 				<p className="text-faint-foreground">
-					신청 내역은 신청 후 받은 문자의 링크에서 확인할 수 있습니다.
+					신청 내역은 받은 문자의 링크나{" "}
+					<Link
+						className="hover:text-foreground underline underline-offset-2"
+						to="/me"
+					>
+						내 신청 내역
+					</Link>
+					에서 확인할 수 있습니다.
 				</p>
 			</div>
 		</footer>

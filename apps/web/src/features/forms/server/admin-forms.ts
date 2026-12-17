@@ -120,6 +120,17 @@ export async function setFormStatus(
 	log.info("form.status_changed", { formId, status });
 }
 
+/** 공개 목록 표시 여부. 끄면 공유한 링크로만 들어온다 (발행·접수 상태와 무관하게 바로 반영) */
+export async function setFormListed(
+	formId: string,
+	listed: boolean,
+	now: number,
+): Promise<void> {
+	await requireForm(formId);
+	await formsRepo.updateListed(formId, listed, now);
+	log.info("form.listing_changed", { formId, listed });
+}
+
 export interface DeletedFormSummary {
 	id: string;
 	published: boolean;

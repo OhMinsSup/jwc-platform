@@ -11,11 +11,15 @@ const MINUTE_MS = 60_000;
  * 요청 수 제한 규칙. 대상(subject)은 IP 등이고 원문 대신 HMAC으로 저장한다.
  * - submit: 폼 + IP당. 정상 사용(수정 재제출 포함)보다 넉넉하게, 자동 제출 공격은 막는다
  * - submission_view: 신청 내역 링크 추측 시도 방지 (IP당)
+ * - submission_lookup: 이름·번호로 신청 내역 찾기 (IP당). 찾으면 문자가 나가므로 좁게 잡는다
+ * - submission_lookup_phone: 같은 번호로 문자가 반복해 가지 않게 (번호당, 1시간)
  * - admin_auth: 로그인/가입 무차별 대입 방지 (IP당)
  */
 export const RATE_LIMITS = {
 	submit: { max: 10, windowMs: 10 * MINUTE_MS },
 	submission_view: { max: 60, windowMs: 10 * MINUTE_MS },
+	submission_lookup: { max: 5, windowMs: 10 * MINUTE_MS },
+	submission_lookup_phone: { max: 3, windowMs: 60 * MINUTE_MS },
 	push_subscribe: { max: 30, windowMs: 10 * MINUTE_MS },
 	admin_auth: { max: 10, windowMs: 10 * MINUTE_MS },
 	admin_sms: { max: 3, windowMs: 10 * MINUTE_MS },
@@ -160,6 +164,7 @@ export function cspDirectives(sources: CspSources): CspDirectives {
 /** 개인정보가 보이는 화면 (no-store, noindex) */
 export const PRIVATE_PATHS: readonly RegExp[] = [
 	/^\/r\//u,
+	/^\/me(?:\/|$)/u,
 	/^\/admin(?:\/|$)/u,
 	/^\/_serverFn(?:\/|$)/u,
 	/^\/api\/auth(?:\/|$)/u,

@@ -71,6 +71,13 @@
       "when": 1797474454550,
       "tag": "20261217022734_pale_sentry",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797488445459,
+      "tag": "20261217062045_polite_mauler",
+      "breakpoints": true
     }
   ]
 }
