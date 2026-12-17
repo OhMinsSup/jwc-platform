@@ -75,6 +75,7 @@ interface PageFormProps {
 	definition: FormDefinition;
 	errors: Record<string, string>;
 	fields: readonly FieldDef[];
+	layout: FormLayout;
 	next: PageStep;
 	onBack: (() => void) | undefined;
 	onClearError: (fieldId: string) => void;
@@ -85,7 +86,7 @@ interface PageFormProps {
 }
 
 function usePageHandlers(props: PageFormProps, inputs: readonly FieldDef[]) {
-	const { answers, definition, errors, fields, next, page } = props;
+	const { answers, definition, errors, fields, layout, next, page } = props;
 	const handleSetAnswer = (fieldId: string, value: AnswerValue | undefined) => {
 		props.onSetAnswer(fieldId, value);
 		const field = inputs.find((item) => item.id === fieldId);
@@ -103,7 +104,7 @@ function usePageHandlers(props: PageFormProps, inputs: readonly FieldDef[]) {
 		if (value === undefined || value === "") {
 			return;
 		}
-		const checked = validateField(definition, answers, fieldId);
+		const checked = validateField(definition, answers, fieldId, layout);
 		const fieldError = checked.ok ? undefined : checked.errors[fieldId];
 		if (fieldError) {
 			props.onErrors({ ...errors, [fieldId]: fieldError });
@@ -112,7 +113,7 @@ function usePageHandlers(props: PageFormProps, inputs: readonly FieldDef[]) {
 		}
 	};
 	const goNext = () => {
-		const result = validatePage(definition, answers, page.id);
+		const result = validatePage(definition, answers, page.id, layout);
 		props.onErrors(result.ok ? {} : result.errors);
 		if (result.ok) {
 			props.onStepChange(next);
@@ -131,7 +132,7 @@ function PageForm(props: PageFormProps) {
 		inputs,
 	);
 	return (
-		<form action={goNext} className="space-y-8">
+		<form action={goNext} className="space-y-8" noValidate>
 			<StepHeader description={page.description} title={page.title} />
 			{inputs.length < fields.length && (
 				<EntryAnswer
@@ -182,11 +183,13 @@ function useStepTransition(
 }
 
 function StepStage({
+	layout,
 	navigateStep,
 	previous,
 	props,
 	view,
 }: {
+	layout: FormLayout;
 	navigateStep: (next: PageStep) => void;
 	previous: string | null;
 	props: FormStepViewProps;
@@ -215,6 +218,7 @@ function StepStage({
 			answers={props.answers}
 			definition={props.definition}
 			errors={props.errors}
+			layout={layout}
 			onBack={previous ? goBack : undefined}
 			onClearError={props.onClearError}
 			onErrors={props.onErrors}
@@ -255,6 +259,7 @@ export function FormStepView(props: FormStepViewProps) {
 				key={step.kind === "review" ? "review" : step.pageId}
 			>
 				<StepStage
+					layout={layout}
 					navigateStep={navigateStep}
 					previous={previous}
 					props={props}

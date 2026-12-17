@@ -201,6 +201,45 @@ describe(resolveConversation, () => {
 				requiredSkipped.stage.field.id,
 		).toBe("phone");
 	});
+
+	it("조건부 숨김 필드는 페이지 요약·남은 필수 항목에서 제외되고, 수정 중에도 전체 답변 요약이 유지된다", () => {
+		const review = resolveConversation(
+			definition,
+			{ is_vip: false, phone: "01012345678", note: "감사합니다" },
+			{},
+		);
+		expect(review.remainingRequired).toStrictEqual([]);
+		expect(review.visiblePages).toStrictEqual([
+			{
+				id: "page_intro",
+				title: "기본 정보",
+				completed: 2,
+				total: 2,
+				firstFieldId: "is_vip",
+			},
+			{
+				id: "page_extra",
+				title: "추가 정보",
+				completed: 1,
+				total: 1,
+				firstFieldId: "note",
+			},
+		]);
+
+		const editingFirst = resolveConversation(
+			definition,
+			{ is_vip: false, phone: "01012345678", note: "감사합니다" },
+			{ editingFieldId: "is_vip" },
+		);
+		expect(
+			editingFirst.stage.kind === "question" &&
+				editingFirst.stage.questionIndex,
+		).toBe(0);
+		expect(
+			editingFirst.answeredTurns.map((turn) => turn.field.id),
+		).toStrictEqual(["is_vip", "phone", "note"]);
+		expect(editingFirst.remainingRequired).toStrictEqual([]);
+	});
 });
 
 describe(validateField, () => {

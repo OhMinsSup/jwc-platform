@@ -119,3 +119,33 @@ export async function setFormStatus(
 	await formsRepo.updateStatus(formId, status, now);
 	log.info("form.status_changed", { formId, status });
 }
+
+export interface DeletedFormSummary {
+	id: string;
+	published: boolean;
+	slug: string;
+	status: "draft" | "open" | "closed";
+}
+
+/**
+ * 폼과 D1 외래키로 연결된 기록(버전·응답 키·발송 이력·웹 알림 구독)을 한 쿼리로 삭제한다.
+ * Google Sheets 응답 탭은 원본 보호를 위해 유지하고, 감사 기록(audit_log)은 외래키 없이 남긴다.
+ */
+export async function deleteForm(formId: string): Promise<DeletedFormSummary> {
+	const deleted = await formsRepo.deleteForm(formId);
+	if (!deleted) {
+		throw domainError("not_found", "폼을 찾을 수 없습니다");
+	}
+	const summary: DeletedFormSummary = {
+		id: deleted.id,
+		slug: deleted.slug,
+		status: deleted.status,
+		published: deleted.publishedVersionId !== null,
+	};
+	log.info("form.deleted", {
+		formId: summary.id,
+		status: summary.status,
+		published: summary.published,
+	});
+	return summary;
+}

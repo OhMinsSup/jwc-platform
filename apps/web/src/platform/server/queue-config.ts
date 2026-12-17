@@ -10,4 +10,11 @@ export const QUEUES = {
 		maxRetries: 5,
 		retryDelay: 60,
 	},
+	push: {
+		name: "jwc-form-push",
+		binding: "QUEUE_PUSH",
+		maxBatchSize: 20,
+		maxRetries: 3,
+		retryDelay: 30,
+	},
 } as const;

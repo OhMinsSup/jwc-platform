@@ -11,6 +11,7 @@ interface Segment<V extends string> {
 }
 
 interface SegmentedControlProps<V extends string> {
+	className?: string;
 	label: string;
 	onChange: (value: V) => void;
 	segments: readonly Segment<V>[];
@@ -21,6 +22,7 @@ interface SegmentedControlProps<V extends string> {
  * 필터/보기 전환. @ui-sdk/react SegmentedControl 기반이라 화살표 키 이동과 단일 선택 불변식이 기본 제공된다.
  */
 export function SegmentedControl<V extends string>({
+	className,
 	label,
 	segments,
 	value,
@@ -29,6 +31,7 @@ export function SegmentedControl<V extends string>({
 	return (
 		<SegmentedControlRoot
 			aria-label={label}
+			className={className}
 			onValueChange={(next) => {
 				if (next !== null) {
 					onChange(next);

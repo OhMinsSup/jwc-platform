@@ -12,4 +12,8 @@ export {
 	auditLog,
 	rateLimitBuckets,
 } from "@jwc/db/schema/security";
-export { messageLog, submissionKeys } from "@jwc/db/schema/submissions";
+export {
+	messageLog,
+	pushSubscriptions,
+	submissionKeys,
+} from "@jwc/db/schema/submissions";

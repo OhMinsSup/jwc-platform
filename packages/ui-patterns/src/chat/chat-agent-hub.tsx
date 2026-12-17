@@ -1,7 +1,8 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
-import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { isDisplayOnly } from "@jwc/form-core/definition/fields";
-import type { ConversationState } from "@jwc/form-core/logic/conversation";
+import type {
+	ConversationPageSummary,
+	ConversationState,
+} from "@jwc/form-core/logic/conversation";
 import { Badge } from "@jwc/ui/components/badge";
 import { Button } from "@jwc/ui/components/button";
 import {
@@ -36,31 +37,14 @@ interface ChatAgentHubProps {
 	open: boolean;
 }
 
-function remainingRequiredFields(
-	definition: FormDefinition,
-	conversation: ConversationState,
-): FieldDef[] {
-	const answeredIds = new Set(
-		conversation.transcript
-			.filter((turn) => turn.kind === "answered")
-			.map((turn) => turn.field.id),
-	);
-	return definition.fields.filter(
-		(field) =>
-			!isDisplayOnly(field) && field.required && !answeredIds.has(field.id),
-	);
-}
-
 function HubTasksPanel({
 	assistantName,
 	conversation,
-	definition,
 }: {
 	assistantName: string;
 	conversation: ConversationState;
-	definition: FormDefinition;
 }) {
-	const remaining = remainingRequiredFields(definition, conversation);
+	const remaining = conversation.remainingRequired;
 	const { completed, total } = conversation.progress;
 	return (
 		<div className="space-y-4">
@@ -101,7 +85,13 @@ function HubTasksPanel({
 	);
 }
 
-function HubInfoPanel({ definition }: { definition: FormDefinition }) {
+function HubInfoPanel({
+	definition,
+	visiblePages,
+}: {
+	definition: FormDefinition;
+	visiblePages: readonly ConversationPageSummary[];
+}) {
 	return (
 		<div className="space-y-4">
 			<h3 className="type-headline2 font-semibold">신청서 안내</h3>
@@ -115,10 +105,10 @@ function HubInfoPanel({ definition }: { definition: FormDefinition }) {
 			</div>
 			<div className="space-y-1.5">
 				<p className="text-muted-foreground type-caption1 font-semibold">
-					구성 단계 ({definition.pages.length}개)
+					구성 단계 ({visiblePages.length}개)
 				</p>
 				<div className="flex flex-wrap gap-1.5">
-					{definition.pages.map((page) => (
+					{visiblePages.map((page) => (
 						<Badge className="rounded-full" key={page.id} variant="outline">
 							{page.title}
 						</Badge>
@@ -241,7 +231,12 @@ function HubTabContent(props: {
 	tab: HubTab;
 }) {
 	if (props.tab === "info") {
-		return <HubInfoPanel definition={props.definition} />;
+		return (
+			<HubInfoPanel
+				definition={props.definition}
+				visiblePages={props.conversation.visiblePages}
+			/>
+		);
 	}
 	if (props.tab === "tools") {
 		return (
@@ -256,7 +251,6 @@ function HubTabContent(props: {
 		<HubTasksPanel
 			assistantName={props.assistantName}
 			conversation={props.conversation}
-			definition={props.definition}
 		/>
 	);
 }

@@ -1,9 +1,10 @@
 import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { DevicePushCard } from "../../features/push/ui/device-push-card";
 import { paymentStateOf } from "../../features/submissions/domain/submission-view";
 import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
@@ -77,9 +78,49 @@ function AnswerList({
 	);
 }
 
+const rootApi = getRouteApi("__root__");
+
+function PaymentNotice({
+	account,
+	amount,
+	exemption,
+	payment,
+}: {
+	account: string | null;
+	amount: number | null;
+	exemption: string | null;
+	payment: SubmissionPaymentState | null;
+}) {
+	return (
+		<>
+			{exemption && (
+				<p className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
+					회비 면제 대상({exemption})이에요. 따로 입금하지 않으셔도 됩니다.
+				</p>
+			)}
+			{payment === "unpaid" && amount !== null && (
+				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
+					<p className="flex flex-wrap items-baseline justify-between gap-2">
+						<span className="text-muted-foreground">납부 금액</span>
+						<strong className="text-lg font-bold tabular-nums">
+							{formatWon(amount)}
+						</strong>
+					</p>
+					{account && (
+						<p className="mt-2 font-semibold [overflow-wrap:anywhere] tabular-nums">
+							{account}
+						</p>
+					)}
+				</section>
+			)}
+		</>
+	);
+}
+
 function SubmissionPage() {
 	const { id } = Route.useParams();
 	const fallback = Route.useLoaderData();
+	const { vapidPublicKey } = rootApi.useLoaderData();
 	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
 	const view = result.ok ? result.data : fallback;
 	const payment = paymentStateOf(view);
@@ -103,31 +144,18 @@ function SubmissionPage() {
 					<StatusBadge className="shrink-0" {...PAYMENT_BADGE[payment]} />
 				)}
 			</div>
-
 			<AnswerList items={view.items} />
-
-			{view.exemption && (
-				<p className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
-					회비 면제 대상({view.exemption})이에요. 따로 입금하지 않으셔도 됩니다.
-				</p>
-			)}
-
-			{payment === "unpaid" && view.amount !== null && (
-				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
-					<p className="flex flex-wrap items-baseline justify-between gap-2">
-						<span className="text-muted-foreground">납부 금액</span>
-						<strong className="text-lg font-bold tabular-nums">
-							{formatWon(view.amount)}
-						</strong>
-					</p>
-					{view.account && (
-						<p className="mt-2 font-semibold [overflow-wrap:anywhere] tabular-nums">
-							{view.account}
-						</p>
-					)}
-				</section>
-			)}
-
+			<PaymentNotice
+				account={view.account}
+				amount={view.amount}
+				exemption={view.exemption}
+				payment={payment}
+			/>
+			<DevicePushCard
+				className="mt-4"
+				submissionId={id}
+				vapidPublicKey={vapidPublicKey}
+			/>
 			<VenueDirections className="mt-4" variant="card" />
 		</PublicShell>
 	);

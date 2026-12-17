@@ -176,6 +176,26 @@ async function updateSheetLocation(
 	}
 }
 
+export interface DeletedFormRow {
+	id: string;
+	publishedVersionId: string | null;
+	slug: string;
+	status: FormRow["status"];
+}
+
+async function deleteForm(
+	db: Database,
+	id: string,
+): Promise<DeletedFormRow | undefined> {
+	const [deleted] = await db.delete(forms).where(eq(forms.id, id)).returning({
+		id: forms.id,
+		publishedVersionId: forms.publishedVersionId,
+		slug: forms.slug,
+		status: forms.status,
+	});
+	return deleted;
+}
+
 export function createFormsRepository(db: Database) {
 	return {
 		listForms: () => listForms(db),
@@ -221,5 +241,6 @@ export function createFormsRepository(db: Database) {
 			location: Pick<FormRow, "spreadsheetId" | "sheetName">,
 			now: number,
 		) => updateSheetLocation(db, id, location, now),
+		deleteForm: (id: string) => deleteForm(db, id),
 	};
 }

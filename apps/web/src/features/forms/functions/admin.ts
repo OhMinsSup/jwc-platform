@@ -19,6 +19,7 @@ import { adminOnly } from "../../admin-access/server/admin-only";
 import { audited } from "../../admin-access/server/audit";
 import {
 	createForm,
+	deleteForm,
 	FORM_TEMPLATES,
 	publishDraft,
 	saveDraft,
@@ -247,6 +248,28 @@ export const updateSheetLocationFn = createServerFn({ method: "POST" })
 					},
 				}),
 				() => changeSheetLocation(data.formId, data, Date.now()),
+			),
+		),
+	);
+
+export const deleteFormFn = createServerFn({ method: "POST" })
+	.middleware([adminOnly])
+	.validator(z.object({ formId: ID }))
+	.handler(({ data, context }) =>
+		toResult("admin.deleteForm", () =>
+			audited(
+				context.admin,
+				(deleted) => ({
+					action: "form.deleted",
+					targetType: "form",
+					targetId: deleted.id,
+					detail: {
+						slug: deleted.slug,
+						status: deleted.status,
+						published: deleted.published,
+					},
+				}),
+				() => deleteForm(data.formId),
 			),
 		),
 	);

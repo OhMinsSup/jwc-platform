@@ -27,12 +27,23 @@ export function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
 }
 
 const BASE64_PADDING = /[=]+$/u;
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/u;
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
 	return bytesToBase64(bytes)
 		.replaceAll("+", "-")
 		.replaceAll("/", "_")
 		.replace(BASE64_PADDING, "");
+}
+
+export function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
+	if (!BASE64URL_PATTERN.test(input)) {
+		throw new Error("올바른 base64url 형식이 아닙니다");
+	}
+	const remainder = input.length % 4;
+	const padding = remainder === 0 ? "" : "=".repeat(4 - remainder);
+	const base64 = input.replaceAll("-", "+").replaceAll("_", "/") + padding;
+	return base64ToBytes(base64);
 }
 
 export function bytesToHex(bytes: Uint8Array): string {

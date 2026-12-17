@@ -10,6 +10,7 @@
 		"./client": "./src/client.ts",
 		"./errors": "./src/errors.ts",
 		"./forms": "./src/forms.ts",
+		"./push-subscriptions": "./src/push-subscriptions.ts",
 		"./rate-limit": "./src/rate-limit.ts",
 		"./schema/auth": "./src/schema/auth.ts",
 		"./schema/forms": "./src/schema/forms.ts",

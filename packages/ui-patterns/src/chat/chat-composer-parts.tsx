@@ -155,6 +155,12 @@ export interface SingleLineComposerBodyProps {
 	isEditing: boolean;
 	onBlur?: () => void;
 	onChangeValue: (next: AnswerValue | undefined) => void;
+	onCompositionEnd: (
+		event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>,
+	) => void;
+	onKeyDown: (
+		event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+	) => void;
 	onSkip: () => void;
 	value: AnswerValue | undefined;
 }
@@ -177,6 +183,8 @@ export function SingleLineComposerBody(props: SingleLineComposerBodyProps) {
 					invalid={invalid}
 					onBlur={props.onBlur}
 					onChange={props.onChangeValue}
+					onCompositionEnd={props.onCompositionEnd}
+					onKeyDown={props.onKeyDown}
 					placeholder={field.placeholder ?? DEFAULT_PLACEHOLDERS[field.type]}
 					value={value}
 				/>

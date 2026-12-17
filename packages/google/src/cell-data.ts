@@ -25,7 +25,7 @@ function toCellData(cell: CellValue) {
 
 /**
  * 표 본문 끝(첫 빈 행)에 행을 더하는 batchUpdate 요청.
- * sheetId도 함께 보낸다: 빼면 실제 API는 tableId 대신 기본값 0(첫 탭)에 붙인다 (2026-11 확인)
+ * sheetId를 생략하면 Sheets API가 기본값 0(첫 탭)에 행을 붙이므로 함께 전달한다.
  */
 export function appendTableRowsRequest(
 	{ sheetId, tableId }: TableTarget,

@@ -111,6 +111,7 @@ const IO_MODULES = [
 	"@jwc/analytics",
 	"@jwc/ui/*",
 	"@jwc/ui-patterns/*",
+	"@jwc/web-push/sender",
 ];
 
 const LAYER_RULES: OxlintOverride[] = [
@@ -303,6 +304,7 @@ export default defineConfig({
 			"packages/submission-store",
 			"packages/ui",
 			"packages/ui-patterns",
+			"packages/web-push",
 		],
 	},
 });

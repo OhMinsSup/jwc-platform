@@ -36,6 +36,15 @@ export default defineEnv({
 	SOLAPI_API_SECRET: string().optional(),
 	SOLAPI_SENDER: string().optional(),
 
+	/** 웹푸시(VAPID): live면 실제 푸시 발송, log면 로그만 남김 (개발 안전장치) */
+	PUSH_MODE: oneOf(["live", "log"]).default("log"),
+	/** 웹푸시 공개 키(base64url P-256). 공개·비밀 키가 모두 있어야 웹푸시 UI와 발송이 켜진다 */
+	VAPID_PUBLIC_KEY: string().optional(),
+	/** 웹푸시 비밀 키(base64url P-256 32바이트). 운영 Secret으로만 주입 */
+	VAPID_PRIVATE_KEY: string().optional(),
+	/** VAPID 연락처(mailto:… 또는 https://…). 비우면 SITE_URL을 사용한다 */
+	VAPID_SUBJECT: string().optional(),
+
 	/** PostHog 프로젝트 키(phc_…, 공개 키). 없으면 분석/오류 추적/리플레이를 보내지 않는다 */
 	POSTHOG_KEY: string().optional(),
 	/** PostHog 수집 주소 (예: https://us.i.posthog.com, EU는 https://eu.i.posthog.com) */

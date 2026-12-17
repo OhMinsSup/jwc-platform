@@ -58,7 +58,7 @@ function useImeEnterSubmit() {
 	) => {
 		lastCompositionEndRef.current = event.timeStamp;
 	};
-	const handleTextareaKeyDown = (
+	const handleEnterKeyDown = (
 		event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
 	) => {
 		if (event.key !== "Enter" || event.shiftKey) {
@@ -69,7 +69,7 @@ function useImeEnterSubmit() {
 			formRef.current?.requestSubmit();
 		}
 	};
-	return { formRef, handleCompositionEnd, handleTextareaKeyDown };
+	return { formRef, handleCompositionEnd, handleEnterKeyDown };
 }
 
 interface ComposerFieldBodyProps {
@@ -103,6 +103,8 @@ function ComposerFieldBody(props: ComposerFieldBodyProps) {
 			isEditing={props.isEditing}
 			onBlur={props.onBlur}
 			onChangeValue={props.onChangeValue}
+			onCompositionEnd={props.onCompositionEnd}
+			onKeyDown={props.onKeyDown}
 			onSkip={props.onSkip}
 			value={props.value}
 		/>
@@ -186,6 +188,7 @@ export function ChatComposer(props: ChatComposerProps) {
 				}}
 				className="ob-composer"
 				data-compact={field.type === "long_text" ? undefined : "true"}
+				noValidate
 				ref={ime.formRef}
 			>
 				<Label className="sr-only" htmlFor={inputId}>
@@ -200,7 +203,7 @@ export function ChatComposer(props: ChatComposerProps) {
 					onBlur={state.handleBlur}
 					onChangeValue={state.handleValueChange}
 					onCompositionEnd={ime.handleCompositionEnd}
-					onKeyDown={ime.handleTextareaKeyDown}
+					onKeyDown={ime.handleEnterKeyDown}
 					onSkip={props.onSkip}
 					value={state.draft}
 				/>

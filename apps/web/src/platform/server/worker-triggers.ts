@@ -3,6 +3,7 @@ import type { CloudEnv, QueueBatch } from "void";
 import maintenance, {
 	cron as maintenanceCron,
 } from "../../../crons/maintenance";
+import pushConsumer from "../../../queues/push";
 import smsConsumer from "../../../queues/sms";
 import { log } from "./log";
 import { QUEUES } from "./queue-config";
@@ -36,6 +37,7 @@ const CRON_JOBS: { cron: string; run: ScheduledHandler }[] = [
 /** Cloudflare 큐 이름 → 소비자 */
 const QUEUE_CONSUMERS: Record<string, QueueHandler> = {
 	[QUEUES.sms.name]: smsConsumer,
+	[QUEUES.push.name]: pushConsumer,
 };
 
 export async function dispatchScheduled(

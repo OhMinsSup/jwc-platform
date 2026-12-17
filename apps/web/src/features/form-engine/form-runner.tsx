@@ -8,7 +8,13 @@ import { useCallback, useState } from "react";
 
 import { BRAND_NAME } from "../../platform/brand";
 import { useHumanCheck } from "./human-check";
-import { clearDraft, setDraftAnswer, useDraft } from "./store";
+import {
+	clearDraft,
+	setDraftAnswer,
+	setDraftSkipped,
+	useDraft,
+	useDraftSkipped,
+} from "./store";
 import { useSubmit } from "./use-submit";
 
 interface FormRunnerProps {
@@ -78,6 +84,7 @@ function useSubmitHandlers(args: {
 function useRunnerBindings(props: FormRunnerProps) {
 	const { definition, onStepChange, preview = false, slug } = props;
 	const answers = useDraft(slug);
+	const skipped = useDraftSkipped(slug);
 	const human = useHumanCheck(
 		preview ? null : (props.turnstileSiteKey ?? null),
 	);
@@ -99,6 +106,10 @@ function useRunnerBindings(props: FormRunnerProps) {
 			setDraftAnswer(slug, fieldId, value),
 		[slug],
 	);
+	const handleSetSkipped = useCallback(
+		(next: readonly string[]) => setDraftSkipped(slug, next),
+		[slug],
+	);
 	const handleReset = useCallback(() => clearDraft(slug), [slug]);
 	return {
 		answers,
@@ -109,6 +120,7 @@ function useRunnerBindings(props: FormRunnerProps) {
 		handleFormSubmit,
 		handleReset,
 		handleSetAnswer,
+		skipped: { onChange: handleSetSkipped, value: skipped },
 		submitState: {
 			error: submit.error,
 			humanWidget: human.widget,
@@ -147,6 +159,7 @@ export function FormRunner(props: FormRunnerProps) {
 					onSetAnswer={state.handleSetAnswer}
 					onSubmit={state.handleChatSubmit}
 					preview={preview}
+					skipped={state.skipped}
 					submitState={state.submitState}
 				/>
 			</div>

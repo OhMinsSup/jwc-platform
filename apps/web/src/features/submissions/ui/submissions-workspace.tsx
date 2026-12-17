@@ -6,7 +6,6 @@ import { Inbox } from "lucide-react";
 import { useDeferredValue, useState, useTransition } from "react";
 
 import { formatCount } from "../../../platform/format";
-import { summarizePayment } from "../domain/payment";
 import type { PaymentSummary } from "../domain/payment";
 import { filterSubmissionRows, PAID_FILTERS } from "../domain/submission-table";
 import type { PaidFilter, SubmissionTable } from "../domain/submission-table";
@@ -25,6 +24,7 @@ interface SubmissionsWorkspaceProps {
 	onTogglePaid: (submissionId: string, paid: boolean) => Promise<void>;
 	payment: PaymentViewConfig | null;
 	pendingId: string | null;
+	summary: PaymentSummary;
 	table: SubmissionTable;
 	toggleError: string | null;
 }
@@ -152,8 +152,7 @@ export function SubmissionsWorkspace(props: SubmissionsWorkspaceProps) {
 	if (props.table.ids.length === 0) {
 		return <EmptySubmissions />;
 	}
-	// 집계 한 번으로 PaymentTrack과 필터 개수를 함께 파생한다 (중복 행 스캔 방지)
-	const summary = summarizePayment(props.table);
+	const { summary } = props;
 	const options = buildFilterOptions(
 		summary,
 		props.payment?.hasExemption ?? false,

@@ -21,11 +21,8 @@ import {
 } from "./chat-messages";
 import { ChatReplyPanel } from "./chat-reply-panel";
 import { ChatReviewTurn } from "./chat-review-turn";
-import {
-	defaultWelcome,
-	firstEditableFieldOfPage,
-	useChatSession,
-} from "./chat-session";
+import { defaultWelcome, useChatSession } from "./chat-session";
+import type { ChatSkippedBinding } from "./chat-session";
 import { scrollActiveTurnIntoView } from "./scroll-to-turn";
 
 export interface ChatViewProps {
@@ -41,23 +38,22 @@ export interface ChatViewProps {
 		onFieldError: (fieldId: string, message: string) => void,
 	) => Promise<void> | void;
 	preview?: boolean;
+	skipped?: ChatSkippedBinding;
 	submitState: FormSubmitUiState;
-}
-
-function noopCleanup() {
-	// 첫 마운트에서는 스크롤을 정리할 대상이 없다
 }
 
 function useTurnScrollRef() {
 	const mountedRef = useRef(false);
 	return useCallback((node: HTMLDivElement | null) => {
-		if (!node || !mountedRef.current) {
-			if (node) {
-				mountedRef.current = true;
-			}
-			return noopCleanup;
+		if (node && mountedRef.current) {
+			return scrollActiveTurnIntoView(node);
 		}
-		return scrollActiveTurnIntoView(node);
+		if (node) {
+			mountedRef.current = true;
+		}
+		return () => {
+			// 첫 마운트에서는 스크롤을 정리할 대상이 없다
+		};
 	}, []);
 }
 
@@ -129,12 +125,13 @@ function ActiveQuestionTurn({
 					field={stage.field}
 					initialValue={answers[stage.field.id]}
 					isEditing={stage.isEditing}
-					key={stage.field.id}
+					key={`${stage.field.id}:${session.resetVersion}`}
 					onCancelEdit={() => session.cancelEdit()}
 					onClearError={() => session.clearError()}
 					onSkip={() => session.skipField(stage.field)}
 					onSubmitValue={(value) => session.commitAnswer(stage.field, value)}
 					progress={progress}
+					questionIndex={stage.questionIndex}
 					responding={session.hasInteracted}
 				/>
 			)}
@@ -173,9 +170,9 @@ function StageTurn(props: ChatThreadProps & { showPageDividers: boolean }) {
 			assistantName={assistantName}
 			definition={definition}
 			onEditPage={(pageId) => {
-				const fieldId = firstEditableFieldOfPage(definition, pageId);
-				if (fieldId) {
-					session.startEdit(fieldId);
+				const target = conversation.visiblePages.find((p) => p.id === pageId);
+				if (target?.firstFieldId) {
+					session.startEdit(target.firstFieldId);
 				}
 			}}
 			onSubmit={() =>
@@ -249,7 +246,7 @@ function ActiveComposer({
 			field={field}
 			initialValue={answers[field.id]}
 			isEditing={isEditing}
-			key={field.id}
+			key={`${field.id}:${session.resetVersion}`}
 			onCancelEdit={() => session.cancelEdit()}
 			onClearError={() => session.clearError()}
 			onSkip={() => session.skipField(field)}
@@ -279,6 +276,7 @@ export function ChatView(props: ChatViewProps) {
 		answers,
 		props.onSetAnswer,
 		runTransition,
+		props.skipped,
 	);
 	const conversation = resolveConversation(definition, answers, {
 		editingFieldId: session.editingFieldId,

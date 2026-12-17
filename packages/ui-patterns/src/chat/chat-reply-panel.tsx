@@ -27,6 +27,13 @@ const CONFIRM_TYPES = new Set<FieldDef["type"]>([
 	"datetime",
 ]);
 
+function needsExplicitConfirm(field: FieldDef): boolean {
+	return (
+		CONFIRM_TYPES.has(field.type) ||
+		(field.type === "single_choice" && field.display === "dropdown")
+	);
+}
+
 function confirmTextOf(
 	needsConfirm: boolean,
 	isEditing: boolean,
@@ -84,7 +91,6 @@ function ChoiceReplyBody(props: ReplyBodyProps) {
 				current={initialValue}
 				field={field}
 				invalid={invalid}
-				onConfirm={() => props.onSubmitValue(buffered)}
 				onPick={props.onSubmitValue}
 				onSelectLocal={props.onUpdateBuffered}
 				selected={typeof buffered === "string" ? buffered : undefined}
@@ -148,6 +154,7 @@ interface ChatReplyPanelProps {
 	onSkip: () => void;
 	onSubmitValue: (value: AnswerValue | undefined) => void;
 	progress: ConversationProgress;
+	questionIndex: number;
 	responding?: boolean;
 }
 
@@ -180,7 +187,7 @@ export function ChatReplyPanel(props: ChatReplyPanelProps) {
 			props.onClearError();
 		}
 	};
-	const needsConfirm = CONFIRM_TYPES.has(field.type);
+	const needsConfirm = needsExplicitConfirm(field);
 	return (
 		<PromptAgentShell
 			assistantName={props.assistantName}
@@ -209,6 +216,7 @@ export function ChatReplyPanel(props: ChatReplyPanelProps) {
 				}
 				onSkip={props.onSkip}
 				progress={props.progress}
+				questionIndex={props.questionIndex}
 				required={field.required}
 			/>
 		</PromptAgentShell>

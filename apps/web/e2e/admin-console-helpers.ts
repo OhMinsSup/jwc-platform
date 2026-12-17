@@ -1,0 +1,230 @@
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { E2E_ADMIN, signInReadyAdmin } from "./auth-fixture";
+import { E2E_CHAT_DEFINITION, E2E_VIP_FORM } from "./fixture";
+
+export async function openPage(page: Page, path: string) {
+	await page.goto(path);
+	await page.waitForLoadState("networkidle");
+}
+
+export async function loginAdmin(page: Page, email = E2E_ADMIN.email) {
+	await openPage(page, "/admin/login");
+	await page.getByLabel("이메일", { exact: true }).fill(email);
+	await page.getByLabel("비밀번호", { exact: true }).fill(E2E_ADMIN.password);
+	await page.getByRole("button", { name: "로그인", exact: true }).click();
+}
+
+export function menuLink(page: Page, name: string) {
+	return page
+		.getByRole("navigation", { name: "관리자 메뉴" })
+		.getByRole("link", { name, exact: true });
+}
+
+export async function openConsole(page: Page, baseURL: string | undefined) {
+	await signInReadyAdmin(page.context(), baseURL ?? "");
+	await page.goto("/admin");
+	await page.waitForLoadState("networkidle");
+	await expect(
+		page.getByRole("heading", { name: "폼", exact: true }),
+	).toBeVisible();
+}
+
+export async function createFormFromConsole(
+	page: Page,
+	input: { slug: string; title: string },
+) {
+	await page.getByRole("button", { name: "새 폼", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "새 폼 만들기" });
+	await dialog.getByLabel("제목", { exact: true }).fill(input.title);
+	await dialog.getByLabel("주소", { exact: true }).fill(input.slug);
+	await dialog.getByRole("button", { name: "만들고 편집하기" }).click();
+	await expect(page).toHaveURL(/\/admin\/forms\/[^/]+$/u);
+}
+
+/** 공개 VIP 폼으로 신청을 하나 제출한다 (목록 화면 확인용) */
+export async function submitVipForm(
+	page: Page,
+	applicant: { isVip: boolean; name: string; phone: string },
+) {
+	await openPage(page, `/f/${E2E_VIP_FORM.slug}`);
+	await page
+		.getByRole("button", {
+			name: applicant.isVip ? "네, 초대받았어요" : "아니요",
+		})
+		.click();
+	if (applicant.isVip) {
+		await page.getByLabel("초대해 준 친구").fill("박친구");
+	}
+	await page.getByLabel("이름").fill(applicant.name);
+	await page.getByLabel("전화번호").fill(applicant.phone);
+	await page.getByRole("radio", { name: "전참", exact: true }).click();
+	await page.getByRole("button", { name: "다음" }).click();
+	await page.getByRole("button", { name: "제출하기" }).click();
+	await expect(page.getByText("신청이 완료되었습니다")).toBeVisible();
+}
+
+async function assertNoHorizontalOverflow(page: Page, label: string) {
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth,
+	);
+	expect(overflow, `${label}: 가로 오버플로가 없어야 합니다`).toBe(false);
+}
+
+async function assertDeviceSegment(
+	page: Page,
+	viewport: { name: string; width: number },
+	label: string,
+) {
+	const radio = page.getByRole("radio", { name: label });
+	await radio.click();
+	const box = await radio.boundingBox();
+	expect(box).not.toBeNull();
+	if (box) {
+		expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+		// 세그먼트 텍스트가 2줄로 깨지지 않는지 확인 (h-8 = 32px)
+		expect(box.height).toBeLessThanOrEqual(36);
+	}
+	await assertNoHorizontalOverflow(page, `${viewport.name} device-${label}`);
+}
+
+export async function assertPreviewHeaderFlush(page: Page) {
+	const headerGap = await page.evaluate(() => {
+		const header = document.querySelector(".ob-header");
+		const frame = header?.closest(".overflow-y-auto");
+		if (!header || !frame) {
+			return 999;
+		}
+		const h = header.getBoundingClientRect();
+		const f = frame.getBoundingClientRect();
+		return Math.max(
+			Math.abs(h.left - (f.left + 1)),
+			Math.abs(h.right - (f.right - 1)),
+		);
+	});
+	expect(headerGap).toBeLessThanOrEqual(4);
+}
+
+export async function assertPreviewResponsiveAndFullscreen(
+	page: Page,
+	viewport: { height: number; name: string; width: number },
+) {
+	await page.setViewportSize({
+		height: viewport.height,
+		width: viewport.width,
+	});
+	await assertNoHorizontalOverflow(page, `${viewport.name} preview-initial`);
+	await assertDeviceSegment(page, viewport, "모바일");
+	await assertDeviceSegment(page, viewport, "태블릿");
+	await assertDeviceSegment(page, viewport, "데스크톱");
+
+	await page.getByRole("button", { name: "전체 화면" }).click();
+	const dialog = page.getByRole("dialog", { name: E2E_CHAT_DEFINITION.title });
+	await expect(dialog).toBeVisible();
+	const dialogBox = await dialog.boundingBox();
+	expect(dialogBox).not.toBeNull();
+	if (dialogBox) {
+		expect(dialogBox.width).toBeGreaterThanOrEqual(viewport.width - 2);
+		expect(dialogBox.height).toBeGreaterThanOrEqual(viewport.height - 2);
+	}
+	await expect(dialog.locator(".ob-chat-shell")).toBeVisible();
+	await assertNoHorizontalOverflow(page, `${viewport.name} fullscreen`);
+
+	// 전체 화면 안의 중첩 드로어(대화 메뉴)가 가려지거나 막히지 않고 정상 동작하는지 확인
+	await dialog.getByRole("button", { name: "대화 메뉴 열기" }).click();
+	const nav = page.getByRole("navigation", { name: "신청 단계" });
+	await expect(nav).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(nav).toBeHidden();
+	await expect(dialog).toBeVisible();
+
+	await dialog.getByRole("button", { name: "전체 화면 닫기" }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.locator(".ob-chat-shell")).toBeVisible();
+}
+
+export async function confirmDeleteDialog(page: Page, slug: string) {
+	const dialog = page.getByRole("dialog", { name: "폼을 삭제할까요?" });
+	const confirmBtn = dialog.getByRole("button", { name: "영구 삭제" });
+	const slugInput = dialog.getByPlaceholder(slug);
+	await expect(confirmBtn).toBeDisabled();
+	await slugInput.fill("wrong-slug");
+	await expect(confirmBtn).toBeDisabled();
+	await slugInput.fill(slug);
+	await expect(confirmBtn).toBeEnabled();
+	await confirmBtn.click();
+	await expect(dialog).toHaveCount(0);
+}
+
+/** E2E 브라우저에 가짜 PushManager·Notification·ServiceWorker를 주입해 실제 구독 흐름을 검증한다 */
+export async function mockBrowserPushSupport(page: Page) {
+	// 65바이트 비압축 P-256 공개키(0x04...)와 16바이트 auth 더미 값 (E2E 전용)
+	const dummyP256dh =
+		"BB_eqr0Bh49gaioVpqJJpjHelx2eWM9psecGUflYCKyr2FM7Mfe9oiE4hssTe26qKqrp5JyqGZ18wPtsqyLUEv4";
+	const dummyAuth = "AAAAAAAAAAAAAAAAAAAAAA";
+	await page.addInitScript(
+		({ auth, p256dh }) => {
+			let activeSub: {
+				endpoint: string;
+				toJSON: () => {
+					endpoint: string;
+					keys: { auth: string; p256dh: string };
+				};
+				unsubscribe: () => Promise<boolean>;
+			} | null = null;
+			const createSub = () => ({
+				endpoint: "https://fcm.googleapis.com/fcm/send/e2e-mock-device",
+				toJSON: () => ({
+					endpoint: "https://fcm.googleapis.com/fcm/send/e2e-mock-device",
+					keys: { auth, p256dh },
+				}),
+				unsubscribe: () => {
+					activeSub = null;
+					return Promise.resolve(true);
+				},
+			});
+			const registration = {
+				pushManager: {
+					getSubscription: () => Promise.resolve(activeSub),
+					subscribe: () => {
+						activeSub = createSub();
+						return Promise.resolve(activeSub);
+					},
+				},
+			};
+			Object.defineProperty(window, "PushManager", {
+				configurable: true,
+				value: {},
+			});
+			Object.defineProperty(window, "Notification", {
+				configurable: true,
+				value: {
+					permission: "default",
+					requestPermission: () => Promise.resolve("granted"),
+				},
+			});
+			Object.defineProperty(navigator, "serviceWorker", {
+				configurable: true,
+				value: {
+					getRegistration: () => Promise.resolve(registration),
+					ready: Promise.resolve(registration),
+					register: () => Promise.resolve(registration),
+				},
+			});
+		},
+		{ auth: dummyAuth, p256dh: dummyP256dh },
+	);
+}
+
+export async function assertAdminPushFlow(page: Page) {
+	await expect(page.getByText(/웹 알림 구독 기기 [1-9]\d*대/u)).toBeVisible();
+	await page.getByRole("button", { name: "웹푸시 보내기" }).click();
+	const dialog = page.getByRole("dialog", { name: "웹푸시 알림 보내기" });
+	await dialog.getByLabel("알림 내용").fill("수련회 집결 안내입니다.");
+	await dialog.getByRole("button", { name: "발송 예약" }).click();
+	await expect(dialog.getByRole("status")).toContainText(
+		"웹푸시 발송을 예약했습니다",
+	);
+	await page.keyboard.press("Escape");
+}

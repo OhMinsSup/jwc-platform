@@ -2,6 +2,7 @@ import { causeChain, databaseErrorCode } from "@jwc/db/errors";
 import { RateLimitExceededError } from "@jwc/security/rate-limit";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import type { StoreFailure } from "@jwc/submission-store";
+import { PushSendError } from "@jwc/web-push/sender";
 import { z } from "zod";
 
 import { SmsSendError } from "../solapi";
@@ -45,6 +46,9 @@ function codeOf(error: unknown): ErrorCode {
 	if (error instanceof SmsSendError) {
 		return error.retryable ? "upstream_unavailable" : "upstream_rejected";
 	}
+	if (error instanceof PushSendError) {
+		return error.retryable ? "upstream_unavailable" : "upstream_rejected";
+	}
 	if (error instanceof z.ZodError) {
 		return "invalid_payload";
 	}
@@ -69,6 +73,9 @@ function describe(error: unknown): string {
 	}
 	if (error instanceof SmsSendError) {
 		return `SmsSendError:${error.retryable ? "retryable" : "rejected"}`;
+	}
+	if (error instanceof PushSendError) {
+		return `PushSendError:${error.retryable ? "retryable" : "rejected"}`;
 	}
 	if (!(error instanceof Error)) {
 		return "NonError";

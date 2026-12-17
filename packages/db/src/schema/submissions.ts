@@ -58,3 +58,33 @@ export const messageLog = sqliteTable(
 		index("message_log_submission_kind_idx").on(table.submissionId, table.kind),
 	],
 );
+
+/** 신청자 기기 웹푸시 구독. 개인정보 없이 submission_id + 익명 device_id + 암호화된 구독 정보만 보관한다. */
+export const pushSubscriptions = sqliteTable(
+	"push_subscriptions",
+	{
+		id: text("id").primaryKey(),
+		submissionId: text("submission_id")
+			.notNull()
+			.references(() => submissionKeys.id, { onDelete: "cascade" }),
+		/** 브라우저가 생성한 128비트 무작위 기기 식별자. 같은 기기에서 재구독하면 덮어쓴다 */
+		deviceId: text("device_id").notNull(),
+		/** endpoint의 HMAC 해시 (평문 URL을 인덱스에 남기지 않고 중복 판별) */
+		endpointHash: text("endpoint_hash").notNull(),
+		/** DATA_KEY(HKDF)로 AES-GCM 암호화한 { endpoint, keys: { p256dh, auth } } */
+		encryptedSubscription: text("encrypted_subscription").notNull(),
+		createdAt: integer("created_at").notNull(),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(table) => [
+		uniqueIndex("push_subscriptions_submission_device_uq").on(
+			table.submissionId,
+			table.deviceId,
+		),
+		uniqueIndex("push_subscriptions_submission_endpoint_uq").on(
+			table.submissionId,
+			table.endpointHash,
+		),
+		index("push_subscriptions_submission_idx").on(table.submissionId),
+	],
+);

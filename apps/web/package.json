@@ -34,6 +34,7 @@
 		"@jwc/submission-store": "workspace:*",
 		"@jwc/ui": "workspace:*",
 		"@jwc/ui-patterns": "workspace:*",
+		"@jwc/web-push": "workspace:*",
 		"@tanstack/react-form": "^1.33.6",
 		"@tanstack/react-query": "^5.108.7",
 		"@tanstack/react-router": "^1.171.0",

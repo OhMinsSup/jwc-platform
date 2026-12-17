@@ -94,6 +94,7 @@ sequenceDiagram
 | `packages/analytics`        | `@jwc/analytics`         | 브라우저 PostHog 동적 로더, 카탈로그 필터, URL 정리, Web Vitals 수집                           | [web](rules/web.md)                            |
 | `packages/ui`               | `@jwc/ui`                | `@ui-sdk/react` 어댑터 + Montage v4.4.0 시맨틱 토큰·타이포 스케일                              | [web](rules/web.md)                            |
 | `packages/ui-patterns`      | `@jwc/ui-patterns`       | `@jwc/ui`·`@jwc/form-core` 기반 재사용 UI 패턴(공통 컨트롤·폼 렌더러·OpenBot 에이전트 채팅 UI) | [web](rules/web.md)                            |
+| `packages/web-push`         | `@jwc/web-push`          | Web Crypto 기반 Web Push(VAPID·aes128gcm) 암호화, 구독 검증, HTTP 발송 어댑터                  | [server](rules/server.md)                      |
 | `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트                        | [testing](rules/testing.md)                    |
 | `tooling/playwright`        | `@jwc/playwright-config` | 워크스페이스 공용 Playwright 베이스 설정(`ko-KR`, `Asia/Seoul`, CI)                            | [testing](rules/testing.md)                    |
 | `tooling/lint-plugins`      | —                        | Oxlint 전용 규칙(`jwc/no-reexport`, `jwc/no-arbitrary-design-tokens`)                          | [workflow](rules/workflow.md)                  |
@@ -114,6 +115,7 @@ flowchart LR
   google --> submission-store
   form-core --> ui-patterns
   ui --> ui-patterns
+  common --> web-push
   analytics --> web
   common --> web
   db --> web
@@ -125,6 +127,7 @@ flowchart LR
   submission-store --> web
   ui --> web
   ui-patterns --> web
+  web-push --> web
 ```
 
 앱 내부 층 방향(`vite.config.ts` `LAYER_RULES`가 강제):

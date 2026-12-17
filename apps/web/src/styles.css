@@ -14,3 +14,18 @@
 html {
 	scroll-padding-block-start: 7.5rem;
 }
+
+/* 전체 화면 미리보기: 스크롤 전파를 막고 채팅 모드가 화면 높이를 채워 하단 입력창을 바닥에 붙인다 */
+.jwc-preview-fullscreen {
+	overscroll-behavior: contain;
+}
+
+.jwc-preview-fullscreen .jwc-mode-stage {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+}
+
+.jwc-preview-fullscreen .ob-chat-shell[data-preview="true"] {
+	min-height: 100%;
+}

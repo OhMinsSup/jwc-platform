@@ -1,9 +1,10 @@
 import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { Button } from "@jwc/ui/components/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { z } from "zod";
 
+import { DevicePushCard } from "../../../features/push/ui/device-push-card";
 import { pageMeta } from "../../../platform/metadata";
 import { PublicShell } from "../../../platform/ui/public-shell";
 
@@ -22,9 +23,12 @@ export const Route = createFileRoute("/f/$slug/done")({
 	component: DonePage,
 });
 
+const rootApi = getRouteApi("__root__");
+
 /** 완료 화면: 가운데 큰 제목 하나 + 다음 할 일(신청 내역 보기) 한 개. 초록은 "완료" 상태에만 쓴다 */
 function DonePage() {
 	const { id, updated } = Route.useSearch();
+	const { vapidPublicKey } = rootApi.useLoaderData();
 	return (
 		<PublicShell>
 			<div className="flex flex-col items-center py-16 text-center sm:py-24">
@@ -42,7 +46,12 @@ function DonePage() {
 				>
 					신청 내역 보기
 				</Button>
-				<VenueDirections className="mt-8 w-full max-w-md" variant="card" />
+				<DevicePushCard
+					className="mt-8 w-full max-w-md"
+					submissionId={id}
+					vapidPublicKey={vapidPublicKey}
+				/>
+				<VenueDirections className="mt-4 w-full max-w-md" variant="card" />
 			</div>
 		</PublicShell>
 	);
