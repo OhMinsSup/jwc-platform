@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import {
 	assertAdminPushFlow,
+	assertPreviewAcrossViewports,
 	assertPreviewHeaderFlush,
-	assertPreviewResponsiveAndFullscreen,
 	confirmDeleteDialog,
 	createFormFromConsole,
 	loginAdmin,
@@ -274,26 +274,7 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		await openConsole(page, baseURL);
 		await openPage(page, `/admin/forms/${E2E_CHAT_FORM.id}/preview`);
 		await assertPreviewHeaderFlush(page);
-		await assertPreviewResponsiveAndFullscreen(page, {
-			name: "초소형 모바일",
-			width: 320,
-			height: 568,
-		});
-		await assertPreviewResponsiveAndFullscreen(page, {
-			name: "모바일",
-			width: 390,
-			height: 844,
-		});
-		await assertPreviewResponsiveAndFullscreen(page, {
-			name: "태블릿",
-			width: 768,
-			height: 1024,
-		});
-		await assertPreviewResponsiveAndFullscreen(page, {
-			name: "데스크톱",
-			width: 1280,
-			height: 800,
-		});
+		await assertPreviewAcrossViewports(page);
 	});
 
 	test("폼 삭제: 설정과 목록에서 주소 재입력 확인 후 삭제하고 목록 갱신·감사 기록을 남긴다", async ({

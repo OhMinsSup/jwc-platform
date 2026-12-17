@@ -1,3 +1,4 @@
+import { useDocumentViewport } from "@jwc/ui/lib/viewport";
 /// <reference types="vite/client" />
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -26,9 +27,11 @@ export const Route = createRootRouteWithContext<{
 	head: ({ loaderData }) => ({
 		meta: [
 			{ charSet: "utf-8" },
+			// resizes-content: Android Chrome도 키보드가 열리면 레이아웃(dvh)을 줄여 하단 입력창이 가려지지 않는다
 			{
 				name: "viewport",
-				content: "width=device-width, initial-scale=1, viewport-fit=cover",
+				content:
+					"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
 			},
 			// 기본은 비노출. 홈·접수 중인 공개 폼만 하위 화면에서 index로 덮는다
 			{ name: "robots", content: NOINDEX_ROBOTS },
@@ -57,6 +60,8 @@ export const Route = createRootRouteWithContext<{
 
 function RootComponent() {
 	const { analytics } = Route.useLoaderData();
+	// 화면 키보드·보이는 영역을 CSS 변수로 알려 iOS처럼 화면을 줄이지 않는 브라우저에서도 입력창을 키보드 위에 둔다
+	useDocumentViewport();
 	return (
 		<RootDocument>
 			<AnalyticsBridge config={analytics} />

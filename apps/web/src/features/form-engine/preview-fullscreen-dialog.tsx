@@ -98,8 +98,9 @@ export function FullscreenPreviewDialog({
 			open={open}
 			presentation="dialog"
 		>
+			{/* 키보드가 열린 동안에는 창 자체를 보이는 영역(visual viewport)에 맞춘다: iOS는 화면을 줄이지 않고 위로 밀어 올린다 */}
 			<DialogContent
-				className="bg-background fixed inset-0 top-0 left-0 flex h-dvh w-dvw max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 shadow-none data-closed:animate-none data-open:animate-none sm:max-w-none"
+				className="bg-background fixed inset-0 top-0 left-0 flex h-dvh w-dvw max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 shadow-none transition-none in-data-keyboard:top-(--visual-viewport-top) in-data-keyboard:h-(--visual-viewport-height) data-closed:animate-none data-open:animate-none sm:max-w-none"
 				showCloseButton={false}
 			>
 				<FullscreenPreviewHeader
@@ -108,7 +109,9 @@ export function FullscreenPreviewDialog({
 					resetLabel={resetLabel}
 					title={title}
 				/>
-				<div className="jwc-preview-fullscreen flex-1 overflow-x-hidden overflow-y-auto">
+				{/* 창이 이미 키보드 위로 줄었으므로 안쪽 입력창을 한 번 더 올리지 않는다.
+				    Dialog가 창에 인라인으로 쓰는 --keyboard-inset을 이 스크롤 영역에서 0으로 덮는다 */}
+				<div className="jwc-preview-fullscreen flex-1 overflow-x-hidden overflow-y-auto [--keyboard-inset:0px]">
 					{open && (
 						<FullscreenPreviewBody isChat={isChat} title={title}>
 							{children}

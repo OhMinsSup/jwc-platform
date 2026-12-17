@@ -23,7 +23,7 @@ import { ChatReplyPanel } from "./chat-reply-panel";
 import { ChatReviewTurn } from "./chat-review-turn";
 import { defaultWelcome, useChatSession } from "./chat-session";
 import type { ChatSkippedBinding } from "./chat-session";
-import { scrollActiveTurnIntoView } from "./scroll-to-turn";
+import { useTurnScrollRef } from "./use-turn-scroll-ref";
 
 export interface ChatViewProps {
 	answers: Answers;
@@ -40,21 +40,6 @@ export interface ChatViewProps {
 	preview?: boolean;
 	skipped?: ChatSkippedBinding;
 	submitState: FormSubmitUiState;
-}
-
-function useTurnScrollRef() {
-	const mountedRef = useRef(false);
-	return useCallback((node: HTMLDivElement | null) => {
-		if (node && mountedRef.current) {
-			return scrollActiveTurnIntoView(node);
-		}
-		if (node) {
-			mountedRef.current = true;
-		}
-		return () => {
-			// 첫 마운트에서는 스크롤을 정리할 대상이 없다
-		};
-	}, []);
 }
 
 function TranscriptItem({

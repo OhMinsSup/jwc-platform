@@ -40,16 +40,17 @@ flowchart LR
   pat --> web
 ```
 
-| 항목               | 규칙                                                                                             | 자리                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| 시맨틱 토큰·타이포 | `type-*` 스케일과 시맨틱 색 토큰만 사용 (`text-[15px]`·`bg-[#…]` 린트 차단)                      | `packages/ui/src/styles/{globals,typography}.css` |
-| 모바일 오버레이    | `Dialog`·`Select`·`DropdownMenu`·`DatePickerRoot`는 기본 `presentation="auto"`(모바일 바텀 시트) | `packages/ui/src/lib/presentation.ts`             |
-| 아이콘             | `lucide-react`만 사용, UI 텍스트에 이모지 금지                                                   | `packages/ui`, `apps/web`                         |
-| 안내·상태·입력     | `Callout`, `StatusBadge`, `DatePicker`/`TimePicker`/`DateTimePicker`, `DateTimeText` 사용        | `packages/ui-patterns/src/components/`            |
-| 폼·채팅 UI 모듈    | 제어형 `FormStepView`·`ChatView`(OpenBot 구조)·`chat.css`를 `@jwc/ui-patterns`가 소유            | `packages/ui-patterns/src/{form,chat}/`           |
-| 상태·서버 데이터   | 클라이언트 상태는 TanStack Store(`createStore`/`useSelector`), 서버 데이터·변경은 TanStack Query | `apps/web/src/{router.tsx,features/*/queries.ts}` |
-| 관리자 정적 폼     | TanStack Form(`@tanstack/react-form`)으로 필드 상태·오류 처리                                    | `apps/web/src/features/*/ui/`                     |
-| 라이브 카탈로그    | 비노출 경로 `/design-system`에서 토큰·오버레이·패턴 확인                                         | `apps/web/src/routes/design-system.tsx`           |
+| 항목               | 규칙                                                                                                                                                                                                                                                               | 자리                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| 시맨틱 토큰·타이포 | `type-*` 스케일과 시맨틱 색 토큰만 사용 (`text-[15px]`·`bg-[#…]` 린트 차단)                                                                                                                                                                                        | `packages/ui/src/styles/{globals,typography}.css`                            |
+| 모바일 오버레이    | `Dialog`·`Select`·`DropdownMenu`·`DatePickerRoot`는 기본 `presentation="auto"`(모바일 바텀 시트)                                                                                                                                                                   | `packages/ui/src/lib/presentation.ts`                                        |
+| 화면 키보드        | viewport `interactive-widget=resizes-content`(Android) + 루트 `useDocumentViewport`가 `<html>`에 `--keyboard-inset`·`--visual-viewport-*`·`data-keyboard`를 씀(iOS). 하단 고정 입력은 `bottom: var(--keyboard-inset)`, 입력 글자는 모바일 16px 이상(iOS 확대 방지) | `packages/ui/src/lib/viewport.ts`, `chat.css`, `e2e/mobile-keyboard.spec.ts` |
+| 아이콘             | `lucide-react`만 사용, UI 텍스트에 이모지 금지                                                                                                                                                                                                                     | `packages/ui`, `apps/web`                                                    |
+| 안내·상태·입력     | `Callout`, `StatusBadge`, `DatePicker`/`TimePicker`/`DateTimePicker`, `DateTimeText` 사용                                                                                                                                                                          | `packages/ui-patterns/src/components/`                                       |
+| 폼·채팅 UI 모듈    | 제어형 `FormStepView`·`ChatView`(OpenBot 구조)·`chat.css`를 `@jwc/ui-patterns`가 소유                                                                                                                                                                              | `packages/ui-patterns/src/{form,chat}/`                                      |
+| 상태·서버 데이터   | 클라이언트 상태는 TanStack Store(`createStore`/`useSelector`), 서버 데이터·변경은 TanStack Query                                                                                                                                                                   | `apps/web/src/{router.tsx,features/*/queries.ts}`                            |
+| 관리자 정적 폼     | TanStack Form(`@tanstack/react-form`)으로 필드 상태·오류 처리                                                                                                                                                                                                      | `apps/web/src/features/*/ui/`                                                |
+| 라이브 카탈로그    | 비노출 경로 `/design-system`에서 토큰·오버레이·패턴 확인                                                                                                                                                                                                           | `apps/web/src/routes/design-system.tsx`                                      |
 
 ## 검색 노출 · 브랜드 · 분석
 

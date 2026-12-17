@@ -438,7 +438,8 @@
 /* ── 5. OpenBot Composer + Stacked Drawer (50px 필 / 확장 카드) ── */
 .ob-composer-dock {
 	position: sticky;
-	bottom: 0;
+	/* iOS처럼 화면을 줄이지 않고 키보드가 덮는 브라우저에서는 덮인 만큼 올린다 (@jwc/ui/lib/viewport) */
+	bottom: var(--keyboard-inset, 0px);
 	z-index: 20;
 	padding-top: 12px;
 	padding-bottom: max(12px, env(safe-area-inset-bottom));
@@ -532,6 +533,23 @@
 .ob-send-btn:disabled {
 	opacity: 0.32;
 	cursor: default;
+}
+
+/* 화면 키보드가 열린 동안 (<html data-keyboard>, @jwc/ui/lib/viewport)
+ * - 키보드가 홈 인디케이터를 덮으므로 safe area 아래 여백을 뺀다 (iOS는 키보드가 열려도 inset을 그대로 알린다)
+ * - 키보드가 덮는 만큼 아래 공간을 더하고, 상단 대화 머리를 고정하지 않아 좁은 화면에서도 지금 질문이 보일 자리를 남긴다 */
+:root[data-keyboard] .ob-composer-dock {
+	padding-bottom: 12px;
+}
+
+:root[data-keyboard] .ob-chat-shell {
+	/* 키보드가 덮는 만큼 아래 공간을 더해 마지막 질문과 입력창을 키보드 위까지 스크롤할 수 있게 한다 */
+	padding-bottom: var(--keyboard-inset, 0px);
+}
+
+:root[data-keyboard] .ob-header {
+	position: relative;
+	top: auto;
 }
 
 /* 장문 자동 확장 (Modern Web Guidance: field-sizing 점진적 향상) */

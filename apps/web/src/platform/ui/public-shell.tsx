@@ -38,7 +38,8 @@ export function PublicShell({
 
 function PublicHeader({ headerEnd }: { headerEnd?: ReactNode }) {
 	return (
-		<header className="bg-background/85 border-rule sticky top-0 z-30 border-b backdrop-blur">
+		// 화면 키보드가 열린 동안(<html data-keyboard>)은 고정을 풀어 입력 중인 질문이 보일 자리를 남긴다
+		<header className="bg-background/85 border-rule sticky top-0 z-30 border-b backdrop-blur in-data-keyboard:static">
 			<div
 				className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-5 ${FRAME_WIDTH}`}
 			>

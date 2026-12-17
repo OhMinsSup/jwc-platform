@@ -106,7 +106,7 @@ export async function assertPreviewHeaderFlush(page: Page) {
 	expect(headerGap).toBeLessThanOrEqual(4);
 }
 
-export async function assertPreviewResponsiveAndFullscreen(
+async function assertPreviewResponsiveAndFullscreen(
 	page: Page,
 	viewport: { height: number; name: string; width: number },
 ) {
@@ -233,4 +233,74 @@ export async function assertAdminPushFlow(page: Page) {
 		"웹푸시 발송을 예약했습니다",
 	);
 	await page.keyboard.press("Escape");
+}
+
+/** 키보드 높이(CSS px). 실제 키보드는 띄울 수 없어 resizes-content처럼 화면 높이를 이만큼 줄여 흉내 낸다 */
+const SOFT_KEYBOARD_PX = 300;
+
+/** 전체 화면 미리보기에서 입력창에 포커스 후 키보드가 열려도 입력창과 현재 질문이 키보드 위에 보이는지 확인 */
+async function assertPreviewComposerAboveKeyboard(page: Page) {
+	const viewport = { width: 390, height: 844 };
+	await page.setViewportSize(viewport);
+	await page.getByRole("button", { name: "전체 화면" }).click();
+	const dialog = page.getByRole("dialog", { name: E2E_CHAT_DEFINITION.title });
+	await dialog.getByRole("radio", { name: /전 일정 참석/u }).click();
+	const input = dialog.locator("#chat-field-name");
+	await input.focus();
+
+	await page.setViewportSize({
+		width: viewport.width,
+		height: viewport.height - SOFT_KEYBOARD_PX,
+	});
+	const keyboardTop = viewport.height - SOFT_KEYBOARD_PX;
+	await expect(dialog.locator(".ob-composer")).toBeInViewport({ ratio: 1 });
+	// 현재 질문이 입력창 영역에 가려지지 않고 바로 위에 보여야 한다
+	await expect(async () => {
+		const gap = await page.evaluate(() => {
+			const turn = document.querySelector('[role="dialog"] .ob-turn-enter');
+			const dock = document.querySelector('[role="dialog"] .ob-composer-dock');
+			if (!turn || !dock) {
+				return -1;
+			}
+			return (
+				dock.getBoundingClientRect().top - turn.getBoundingClientRect().bottom
+			);
+		});
+		expect(gap).toBeGreaterThanOrEqual(0);
+	}).toPass();
+	const dockBottom = await dialog
+		.locator(".ob-composer-dock")
+		.evaluate((el) => el.getBoundingClientRect().bottom);
+	// 소수점 렌더링 차이(1px 미만)는 허용한다
+	expect(dockBottom).toBeLessThanOrEqual(keyboardTop + 1);
+
+	await page.setViewportSize(viewport);
+	await dialog.getByRole("button", { name: "전체 화면 닫기" }).click();
+	await expect(dialog).toHaveCount(0);
+}
+
+/** 미리보기를 기기 폭마다 전체 화면까지 확인하고, 모바일 키보드가 열렸을 때 입력창 배치를 확인한다 */
+export async function assertPreviewAcrossViewports(page: Page) {
+	// 같은 화면을 크기만 바꿔 차례로 확인하므로 순서대로 실행한다
+	await assertPreviewResponsiveAndFullscreen(page, {
+		name: "초소형 모바일",
+		width: 320,
+		height: 568,
+	});
+	await assertPreviewResponsiveAndFullscreen(page, {
+		name: "모바일",
+		width: 390,
+		height: 844,
+	});
+	await assertPreviewResponsiveAndFullscreen(page, {
+		name: "태블릿",
+		width: 768,
+		height: 1024,
+	});
+	await assertPreviewResponsiveAndFullscreen(page, {
+		name: "데스크톱",
+		width: 1280,
+		height: 800,
+	});
+	await assertPreviewComposerAboveKeyboard(page);
 }

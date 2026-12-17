@@ -40,11 +40,12 @@ const FIELD_ICONS = {
 	number: Hash,
 } as const;
 
+/** 모바일은 16px(type-body1): iOS Safari는 16px보다 작은 입력창에 포커스하면 화면을 확대해 배치가 어긋난다 */
 const SINGLE_LINE_INPUT_CLASS =
-	"h-9 border-0 bg-transparent px-0.5 py-0 shadow-none focus-visible:ring-0 aria-invalid:ring-0 type-body2 md:type-body2";
+	"h-9 border-0 bg-transparent px-0.5 py-0 shadow-none focus-visible:ring-0 aria-invalid:ring-0 type-body1 md:type-body2";
 
 const LONG_TEXT_AREA_CLASS =
-	"ob-autogrow min-h-11 resize-none border-0 bg-transparent px-1 py-1 shadow-none focus-visible:ring-0 aria-invalid:ring-0 type-body2 md:type-body2";
+	"ob-autogrow min-h-11 resize-none border-0 bg-transparent px-1 py-1 shadow-none focus-visible:ring-0 aria-invalid:ring-0 type-body1 md:type-body2";
 
 function StackStatusMessage({
 	error,
