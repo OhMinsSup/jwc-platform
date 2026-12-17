@@ -80,9 +80,10 @@ pnpm -C apps/web exec void project status
 최초 배포 후 확인:
 
 1. `ADMIN_EMAILS`·`ADMIN_PHONES`·`SMS_MODE=live`·Solapi 키를 확인합니다.
-2. 계정이 0개이고 `ADMIN_SIGNUP_ENABLED=true`인 상태에서 `/admin/signup`으로 최초 관리자를 가입하고 TOTP를 등록합니다.
-3. 완료 후 `ADMIN_SIGNUP_ENABLED=false`로 닫고, 이후 관리자는 초대 코드로 가입시킵니다.
-4. 확인용 폼 생성·발행 후 공개 제출·수정·납입 변경·SMS 수신·로그(개인정보 미노출)를 점검합니다.
+2. 웹푸시를 사용할 경우 `npx web-push generate-vapid-keys`로 생성한 `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`와 `PUSH_MODE=live`가 등록됐는지 확인합니다([비밀값 관리 안내](secrets.md#웹푸시-vapid-키-생성)).
+3. 계정이 0개이고 `ADMIN_SIGNUP_ENABLED=true`인 상태에서 `/admin/signup`으로 최초 관리자를 가입하고 TOTP를 등록합니다.
+4. 완료 후 `ADMIN_SIGNUP_ENABLED=false`로 닫고, 이후 관리자는 초대 코드로 가입시킵니다.
+5. 확인용 폼 생성·발행 후 공개 제출·수정·납입 변경·SMS·웹푸시 수신·로그(개인정보 미노출)를 점검합니다.
 
 ## 5. 일상 운영·장애 대응·롤백
 

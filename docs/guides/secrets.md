@@ -67,6 +67,19 @@ pnpm deploy:production   # env:sync 성공 후 void deploy
 - `DATA_KEY` 등 운영 키의 복구 사본은 안전한 외부 저장소에 별도 보관합니다.
 - `config/env/archive/`에 보관된 과거 암호화 파일은 현재 스크립트가 읽지 않습니다.
 
+## 웹푸시 VAPID 키 생성
+
+웹푸시 알림을 켜려면 P-256 VAPID 키 쌍(`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`)을 생성해 환경 파일에 채웁니다.
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+- 출력된 `Public Key`는 `VAPID_PUBLIC_KEY`, `Private Key`는 `VAPID_PRIVATE_KEY`에 넣습니다.
+- `VAPID_SUBJECT`는 `mailto:…` 또는 `https://…` 형식이며 비우면 `SITE_URL`을 사용합니다.
+- 개발 환경은 `PUSH_MODE=log`(로그만 기록), 운영 환경은 `PUSH_MODE=live`로 설정한 뒤 `pnpm env:sync`로 Worker Secrets에 올립니다.
+- 공개 키·비밀 키 중 하나라도 비어 있으면 웹푸시 알림 카드와 발송 기능이 자동으로 비활성화됩니다.
+
 ## 관련 파일
 
 | 파일                                                                                     | 무엇                  |

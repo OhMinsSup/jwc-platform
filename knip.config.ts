@@ -12,8 +12,9 @@ const config: KnipConfig = {
 	ignore: [".agents/**"],
 	workspaces: {
 		".": {
-			// 에이전트가 `pnpm exec intent list/load`로만 부르는 CLI (AGENTS.md의 intent-skills 안내). import하지 않는다
-			ignoreDependencies: ["@tanstack/intent"],
+			// 문서·에이전트 안내에서 CLI로만 부르는 진입점·도구 (정적 import 없음)
+			entry: ["scripts/security/cli.ts"],
+			ignoreDependencies: ["@tanstack/intent", "sfw"],
 		},
 		"apps/web": {
 			entry: [
