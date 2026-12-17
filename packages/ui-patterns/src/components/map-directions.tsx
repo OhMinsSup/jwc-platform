@@ -103,8 +103,8 @@ function MapLinkButton({
 	return (
 		<Button
 			className={cn(
-				"justify-between rounded-xl px-3 font-medium",
-				compact ? "h-10" : "h-11",
+				"justify-between font-medium",
+				compact ? "h-10 rounded-full px-3.5" : "h-11 rounded-xl px-3",
 			)}
 			render={
 				// oxlint-disable-next-line jsx-a11y/anchor-has-content -- Button children이 링크 텍스트를 제공한다

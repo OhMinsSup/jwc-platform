@@ -50,7 +50,7 @@ function PageNavList(props: {
 				const Icon = index === 0 ? MessageSquare : FileText;
 				return (
 					<Button
-						className="ob-drawer-item h-auto w-full justify-between rounded-2xl px-3.5 py-2.5 font-medium"
+						className="ob-drawer-item h-auto w-full justify-between rounded-full px-4 py-2.5 font-medium"
 						data-active={page.id === props.activePageId ? "true" : undefined}
 						disabled={page.firstFieldId === null}
 						key={page.id}
@@ -111,7 +111,7 @@ function AnsweredTurnList({
 						: formatFieldValue(turn.field, turn.value);
 				return (
 					<Button
-						className="h-auto w-full flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-start font-normal"
+						className="h-auto w-full flex-col items-start gap-0.5 rounded-2xl px-3.5 py-2.5 text-start font-normal"
 						key={turn.field.id}
 						onClick={() => onSelectField(turn.field.id)}
 						type="button"
@@ -210,7 +210,7 @@ function DrawerBody(props: {
 				pages={conversation.visiblePages}
 			/>
 			<Separator decorative />
-			<VenueDirections variant="compact" />
+			<VenueDirections className="rounded-3xl" variant="compact" />
 			<Separator decorative />
 			<section aria-label="입력한 답변" className="space-y-2">
 				<h3 className="text-muted-foreground type-caption1 px-3 font-semibold">

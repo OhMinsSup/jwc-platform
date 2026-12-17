@@ -87,7 +87,7 @@ function DrawerContent({
 						data-slot="drawer-close"
 						render={
 							<Button
-								className="absolute top-3 right-3"
+								className="absolute top-3 right-3 rounded-full"
 								size="icon-sm"
 								variant="ghost"
 							/>

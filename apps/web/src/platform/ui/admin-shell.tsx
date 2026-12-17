@@ -71,7 +71,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 						<Link
 							activeOptions={{ exact: true }}
 							aria-current={current === to ? "page" : undefined}
-							className="text-muted-foreground hover:bg-muted hover:text-foreground data-[current=true]:bg-primary-subtle data-[current=true]:text-primary group/nav type-label1 flex h-9 items-center gap-2.5 rounded-lg px-3 font-medium transition-colors data-[current=true]:font-semibold"
+							className="text-muted-foreground hover:bg-muted hover:text-foreground data-[current=true]:bg-primary-subtle data-[current=true]:text-primary group/nav type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors data-[current=true]:font-semibold"
 							data-current={current === to}
 							onClick={onNavigate}
 							to={to}
@@ -86,7 +86,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 				))}
 				<li>
 					<a
-						className="text-muted-foreground hover:bg-muted hover:text-foreground type-label1 flex h-9 items-center gap-2.5 rounded-lg px-3 font-medium transition-colors"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors"
 						href="/"
 						rel="noreferrer"
 						target="_blank"
@@ -127,6 +127,7 @@ function AccountFooter({ admin }: { admin: AdminUser }) {
 			</span>
 			<Button
 				aria-label="로그아웃"
+				className="rounded-full"
 				onClick={signOut}
 				size="icon"
 				title="로그아웃"
