@@ -30,6 +30,8 @@
 
 배포는 `pnpm deploy:production`(동기화 후 배포)을 사용한다. 비밀값 변경 없이 배포만 할 때는 `pnpm run deploy`를 쓴다(루트에서도 `pnpm deploy`는 pnpm 내장 명령). 세 명령 모두 Vite+ 작업(`vp run -F web --no-cache`)으로 돈다. 대상과 등록 절차는 [개발·배포·운영 안내](../../docs/guides/deploy.md#4-최초-운영-배포와-반복-배포)를 따른다.
 
+중계 서버 운영 값은 `production/sms-relay/.env.example`을 같은 폴더의 `.env`로 복사해 채우고 권한을 `600`으로 둔다. `infra/sms-relay/deploy.sh`가 이 파일을 SSH로 VM에 올린다. `SMS_RELAY_SECRET`은 Worker 운영 값과 같아야 한다. 절차는 [개발·배포·운영 안내](../../docs/guides/deploy.md#6-문자-중계-서버-배포와-운영)를 따른다.
+
 ## 값 추가와 보관
 
 - 변수 이름·타입을 `apps/web/env.ts`에 추가하고 해당 환경의 예시·더미 파일을 갱신한다.

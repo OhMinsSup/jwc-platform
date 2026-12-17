@@ -23,7 +23,7 @@ read_when: 배포 설정, Worker 이름·도메인·큐·크론, CI 워크플로
 ## 요약
 
 - 운영 배포는 **Void CLI(`void deploy`)** 로 Cloudflare Workers에 직접 배포합니다. 현재 CI(`.github/workflows/ci.yml`)는 검증(`pnpm verify` · `build` · `test:e2e`)만 수행하며 자동 배포는 하지 않습니다.
-- 문자 중계 서버는 Worker와 따로 배포합니다([ADR-0039](../adr/0039-sms-relay-domestic-egress.md)). 인프라는 `infra/sms-relay`(Terraform), 이미지는 `.github/workflows/sms-relay.yml`이 main에서 GHCR에 올립니다. `terraform apply`와 `infra/sms-relay/deploy.sh`는 배포 담당자가 로컬에서 실행하고, CI는 Terraform 검사·시험과 이미지 빌드만 합니다.
+- 문자 중계 서버는 Worker와 따로 배포합니다([ADR-0039](../adr/0039-sms-relay-domestic-egress.md)). 인프라는 `infra/sms-relay`(Terraform), 이미지는 `.github/workflows/sms-relay.yml`이 main에서 GHCR에 올립니다. `terraform apply`와 `infra/sms-relay/deploy.sh`는 배포 담당자가 로컬에서 실행하고, CI는 Terraform 검사·시험과 이미지 빌드만 합니다. 절차는 [개발·배포·운영 안내](../guides/deploy.md#6-문자-중계-서버-배포와-운영)를 따릅니다.
 - Worker 이름(`jwc-form`), 엔트리(`./server.ts`), Custom Domain(`veloss-todo.uk`), `workers_dev: false`, `preview_urls: true`, SMS 큐 바인딩은 `apps/web/void.config.ts`에 코드로 고정합니다.
 - 운영 비밀값은 `pnpm env:sync`(`void secret sync`)로만 올리며, 개발용 `development/.env`를 운영에 올리는 스크립트는 두지 않습니다.
 - `void deploy`는 마이그레이션이 없는 Drizzle 스키마 드리프트를 감지하면 배포를 중단합니다.

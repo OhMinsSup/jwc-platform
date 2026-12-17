@@ -1,6 +1,6 @@
 # infra/sms-relay
 
-문자 중계 서버([`apps/sms-relay`](../../apps/sms-relay/README.md))를 돌리는 국내 고정 IP 서버를 Terraform으로 관리합니다. 결정 배경은 [ADR-0039](../../docs/adr/0039-sms-relay-domestic-egress.md)에 있습니다.
+문자 중계 서버([`apps/sms-relay`](../../apps/sms-relay/README.md))를 돌리는 국내 고정 IP 서버를 Terraform으로 관리합니다. 결정 배경은 [ADR-0039](../../docs/adr/0039-sms-relay-domestic-egress.md)에 있습니다. 처음 준비부터 장애 대응까지의 절차는 [개발·배포·운영 안내](../../docs/guides/deploy.md#6-문자-중계-서버-배포와-운영)에 있습니다.
 
 ```mermaid
 flowchart LR
