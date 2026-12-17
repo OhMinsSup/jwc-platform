@@ -56,18 +56,24 @@ async function finalizeSubmitted(args: {
 	});
 }
 
+interface SubmitOptions {
+	/** 신청 내역 → 수정하기로 연 신청 id (없으면 일반 제출) */
+	editId?: string;
+	vapidPublicKey?: string | null;
+}
+
 /** 폼 제출 TanStack Query 뮤테이션: 검증 오류면 해당 페이지/필드로 되돌리고, 성공하면 초안을 비우고 완료 화면으로 이동한다 */
 export function useSubmit(
 	slug: string,
 	definition: FormDefinition,
-	vapidPublicKey: string | null = null,
+	{ editId, vapidPublicKey = null }: SubmitOptions = {},
 ) {
 	const navigate = useNavigate();
 	const [error, setError] = useState<string | null>(null);
 
 	const mutation = useMutation({
 		mutationFn: ({ answers, turnstileToken }: SubmitVariables) =>
-			submitFormFn({ data: { slug, answers, turnstileToken } }),
+			submitFormFn({ data: { slug, answers, turnstileToken, editId } }),
 		onMutate: () => setError(null),
 		onSuccess: async (result, variables) => {
 			if (!result.ok) {

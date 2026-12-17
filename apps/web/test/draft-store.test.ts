@@ -76,4 +76,45 @@ describe("draftStore unstorage(localStorageDriver) 동기화 및 SSR 하이드�
 		await flushMicrotasks();
 		expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
 	});
+
+	it("seedDraft는 기존 초안과 건너뛴 질문을 저장된 답으로 바꾸고 localStorage에도 남긴다", async () => {
+		const store = await import("../src/features/form-engine/store");
+		store.setDraftAnswer("retreat", "name", "작성 중");
+		store.setDraftSkipped("retreat", ["memo"]);
+		const edit = {
+			submissionId: "sub_1234567890",
+			masked: { phone: "010-****-5678" },
+		};
+		store.seedDraft("retreat", { name: "홍길동" }, edit);
+		await flushMicrotasks();
+
+		expect(store.draftStore.get().drafts.retreat).toStrictEqual({
+			name: "홍길동",
+		});
+		expect(store.draftStore.get()).toMatchObject({
+			edits: { retreat: edit },
+			skipped: {},
+		});
+		expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}")).toStrictEqual({
+			name: "홍길동",
+		});
+		expect(
+			JSON.parse(localStorage.getItem(`${DRAFT_KEY}:edit`) ?? "{}"),
+		).toStrictEqual(edit);
+		expect(localStorage.getItem(`${DRAFT_KEY}:skipped`)).toBeNull();
+	});
+
+	it("clearDraft는 수정 연결도 함께 끊는다 (다음 제출은 새 신청)", async () => {
+		const store = await import("../src/features/form-engine/store");
+		store.seedDraft(
+			"retreat",
+			{ name: "홍길동" },
+			{ submissionId: "sub_1234567890", masked: {} },
+		);
+		await flushMicrotasks();
+		store.clearDraft("retreat");
+		await flushMicrotasks();
+		expect(store.draftStore.get().edits.retreat).toBeUndefined();
+		expect(localStorage.getItem(`${DRAFT_KEY}:edit`)).toBeNull();
+	});
 });

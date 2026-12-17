@@ -9,13 +9,35 @@ const STORAGE_BASE = "jwc-form-drafts";
 const EMPTY: Answers = {};
 const EMPTY_SKIPPED: readonly string[] = [];
 
+/** 신청 내역 → 수정하기로 연 초안: 어느 신청을 고치는지와 잠긴 질문의 가린 값 */
+export interface DraftEdit {
+	masked: Record<string, string>;
+	submissionId: string;
+}
+
 interface DraftState {
 	drafts: Record<string, Answers>;
+	edits: Record<string, DraftEdit>;
 	skipped: Record<string, readonly string[]>;
 }
 
 function skippedStorageKey(slug: string): string {
 	return `${slug}:skipped`;
+}
+
+function editStorageKey(slug: string): string {
+	return `${slug}:edit`;
+}
+
+function isDraftEdit(value: unknown): value is DraftEdit {
+	if (!isRecord(value) || typeof value.submissionId !== "string") {
+		return false;
+	}
+	const { masked } = value;
+	return (
+		isRecord(masked) &&
+		Object.values(masked).every((item) => typeof item === "string")
+	);
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -73,6 +95,7 @@ const dirtySlugs = new Set<string>();
  */
 export const draftStore = createStore<DraftState>({
 	drafts: {},
+	edits: {},
 	skipped: {},
 });
 
@@ -117,10 +140,30 @@ async function removeSlug(slug: string): Promise<void> {
 		await Promise.all([
 			storage.removeItem(slug),
 			storage.removeItem(skippedStorageKey(slug)),
+			storage.removeItem(editStorageKey(slug)),
 		]);
 	} catch {
 		// 저장소 제한 환경에서는 메모리 초기화만 유지한다
 	}
+}
+
+/** localStorage에서 읽은 값을 모양별로 검사해 상태에 합친다 (손상된 값은 버린다) */
+function applyStored(
+	slug: string,
+	[stored, storedSkipped, storedEdit]: readonly unknown[],
+): void {
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- localStorage 초안은 form-core 검증기를 다시 거친다
+	const answers = isRecord(stored) ? (stored as Answers) : null;
+	const skipped = isStringArray(storedSkipped) ? storedSkipped : null;
+	const edit = isDraftEdit(storedEdit) ? storedEdit : null;
+	if (!(answers || skipped || edit)) {
+		return;
+	}
+	draftStore.setState((state) => ({
+		drafts: answers ? { ...state.drafts, [slug]: answers } : state.drafts,
+		edits: edit ? { ...state.edits, [slug]: edit } : state.edits,
+		skipped: skipped ? { ...state.skipped, [slug]: skipped } : state.skipped,
+	}));
 }
 
 async function hydrateSlug(slug: string): Promise<void> {
@@ -133,23 +176,14 @@ async function hydrateSlug(slug: string): Promise<void> {
 	}
 	hydratedSlugs.add(slug);
 	try {
-		const [stored, storedSkipped] = await Promise.all([
+		const values = await Promise.all([
 			storage.getItem<unknown>(slug),
 			storage.getItem<unknown>(skippedStorageKey(slug)),
+			storage.getItem<unknown>(editStorageKey(slug)),
 		]);
-		if (dirtySlugs.has(slug)) {
-			return;
+		if (!dirtySlugs.has(slug)) {
+			applyStored(slug, values);
 		}
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- localStorage 초안은 form-core 검증기를 다시 거친다
-		const answers = isRecord(stored) ? (stored as Answers) : null;
-		const skipped = isStringArray(storedSkipped) ? storedSkipped : null;
-		if (!(answers || skipped)) {
-			return;
-		}
-		draftStore.setState((state) => ({
-			drafts: answers ? { ...state.drafts, [slug]: answers } : state.drafts,
-			skipped: skipped ? { ...state.skipped, [slug]: skipped } : state.skipped,
-		}));
 	} catch {
 		// 손상된 로컬 데이터는 빈 초안으로 복구한다
 	}
@@ -186,10 +220,55 @@ export function clearDraft(slug: string): void {
 	dirtySlugs.add(slug);
 	draftStore.setState((state) => {
 		const { [slug]: _removedDraft, ...drafts } = state.drafts;
+		const { [slug]: _removedEdit, ...edits } = state.edits;
 		const { [slug]: _removedSkipped, ...skipped } = state.skipped;
-		return { drafts, skipped };
+		return { drafts, edits, skipped };
 	});
 	void removeSlug(slug);
+}
+
+async function writeEdit(slug: string, edit: DraftEdit): Promise<void> {
+	const storage = getDraftStorage();
+	if (!storage) {
+		return;
+	}
+	try {
+		await storage.setItem(editStorageKey(slug), edit);
+	} catch {
+		// 용량 초과·제한 환경에서는 메모리 상태만 유지한다
+	}
+}
+
+/**
+ * 신청 내역 → 수정하기: 저장된 답(잠긴 질문 제외)으로 초안을 통째로 바꾸고 어느 신청을 고치는지 기억한다.
+ * 건너뛴 질문 기록은 지운다. 초안을 비우면(clearDraft) 수정 연결도 함께 끊긴다.
+ */
+export function seedDraft(
+	slug: string,
+	answers: Answers,
+	edit: DraftEdit,
+): void {
+	dirtySlugs.add(slug);
+	const next = { ...answers };
+	draftStore.setState((state) => {
+		const { [slug]: _removedSkipped, ...skipped } = state.skipped;
+		return {
+			drafts: { ...state.drafts, [slug]: next },
+			edits: { ...state.edits, [slug]: edit },
+			skipped,
+		};
+	});
+	void writeSlug(slug, next);
+	void writeSkipped(slug, []);
+	void writeEdit(slug, edit);
+}
+
+/** 이 신청서 초안이 수정하기로 열렸으면 그 연결, 아니면 null */
+export function useDraftEdit(slug: string): DraftEdit | null {
+	useEffect(() => {
+		void hydrateSlug(slug);
+	}, [slug]);
+	return useSelector(draftStore, (state) => state.edits[slug] ?? null);
 }
 
 export function useDraft(slug: string): Answers {

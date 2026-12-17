@@ -64,6 +64,8 @@ describe(buildSubmissionView, () => {
 			answers: { ...validated.answers, inviter: "누출방지" },
 			paid: false,
 			createdAt: SUBMITTED_AT,
+			slug: "retreat",
+			accepting: true,
 		});
 		expect(view.amount).toBe(65_000);
 		expect(view.exemption).toBeNull();
@@ -73,6 +75,27 @@ describe(buildSubmissionView, () => {
 		expect(view.items.some((item) => item.label === "초대해 준 친구")).toBe(
 			false,
 		);
+	});
+});
+
+function viewOf(accepting: boolean) {
+	return buildSubmissionView({
+		definition: retreatDefinition(),
+		answers: {},
+		paid: false,
+		createdAt: SUBMITTED_AT,
+		slug: "retreat",
+		accepting,
+	});
+}
+
+describe("buildSubmissionView 수정 진입점", () => {
+	it("접수 중이면 신청서 주소(slug)를 돌려 수정하기 버튼을 보이게 한다", () => {
+		expect(viewOf(true).editSlug).toBe("retreat");
+	});
+
+	it("마감·접수 전이면 수정할 수 없으므로 null", () => {
+		expect(viewOf(false).editSlug).toBeNull();
 	});
 });
 

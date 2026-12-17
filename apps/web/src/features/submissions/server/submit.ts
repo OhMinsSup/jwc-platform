@@ -29,6 +29,7 @@ export function submitAnswers(
 	slug: string,
 	raw: Record<string, unknown>,
 	now: number,
+	editId?: string,
 ): Promise<SubmitResult> {
-	return defaultSubmit(slug, raw, now);
+	return defaultSubmit(slug, raw, now, editId);
 }

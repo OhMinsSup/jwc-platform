@@ -9,6 +9,7 @@ import type { BoundSubmissionStore } from "@jwc/submission-store/bound";
 import { classifyError } from "../../../platform/server/errors/classify";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { captureException, log } from "../../../platform/server/log";
+import { withLockedAnswers } from "../domain/edit-lock";
 import {
 	admitSubmission,
 	planSubmissionWrite,
@@ -146,6 +147,41 @@ async function storeUnderLock(
 	}
 }
 
+/** 수정하기: 이 신청서 저장소에 있는 신청이어야 하고, 잠긴 질문(식별·전화번호)은 저장된 값을 쓴다 */
+async function resolveRawAnswers(
+	definition: FormDefinition,
+	store: BoundSubmissionStore,
+	raw: Record<string, unknown>,
+	editId: string | undefined,
+): Promise<Record<string, unknown>> {
+	if (editId === undefined) {
+		return raw;
+	}
+	const stored = await store.get(editId);
+	if (!stored) {
+		throw domainError("not_found", "수정할 신청 내역을 찾을 수 없습니다");
+	}
+	return withLockedAnswers(definition, raw, stored.answers);
+}
+
+/** 접수 판단: 수정이면 잠긴 질문을 저장된 값으로 채운 뒤 검증한다. 거절이면 던진다 */
+async function admitOrReject(input: {
+	definition: FormDefinition;
+	editId: string | undefined;
+	form: { status: FormStatus };
+	now: number;
+	raw: Record<string, unknown>;
+	store: BoundSubmissionStore;
+}): Promise<Extract<Admission, { ok: true }>> {
+	const { definition, editId, form, now, raw, store } = input;
+	const resolved = await resolveRawAnswers(definition, store, raw, editId);
+	const admission = admitSubmission(definition, form.status, resolved, now);
+	if (!admission.ok) {
+		throw rejectionOf(admission);
+	}
+	return admission;
+}
+
 /**
  * 제출 처리 (해석기): 판단은 domain/submission-plan의 순수 함수가 하고, 여기서는 그 결과를 실행한다.
  * 검증 → D1 키 claim(유니크) → 쓰기 락(최신 storedAt 포함) → 저장소 저장(주 DB) → 저장 완료 기록 → 알림 큐.
@@ -156,12 +192,11 @@ export function createSubmitter(deps: SubmitDeps) {
 		slug: string,
 		raw: Record<string, unknown>,
 		now: number,
+		editId?: string,
 	): Promise<SubmitResult> {
-		const { form, definition, store } = await deps.loadForm(slug);
-		const admission = admitSubmission(definition, form.status, raw, now);
-		if (!admission.ok) {
-			throw rejectionOf(admission);
-		}
+		const loaded = await deps.loadForm(slug);
+		const { form, definition, store } = loaded;
+		const admission = await admitOrReject({ ...loaded, editId, now, raw });
 		const keys = await deps.dataKeys();
 		const claimed = await deps.claimKey({
 			id: randomId(),

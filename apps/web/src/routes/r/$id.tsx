@@ -9,6 +9,7 @@ import { PublicMenuDrawer } from "../../features/push/ui/public-menu-drawer";
 import { paymentStateOf } from "../../features/submissions/domain/submission-view";
 import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
+import { EditSubmissionButton } from "../../features/submissions/ui/edit-submission-button";
 import { track } from "../../platform/analytics/client";
 import { formatWon } from "../../platform/format";
 import { pageMeta } from "../../platform/metadata";
@@ -155,6 +156,9 @@ function SubmissionPage() {
 				)}
 			</div>
 			<AnswerList items={view.items} />
+			{view.editSlug && (
+				<EditSubmissionButton className="mt-4" submissionId={id} />
+			)}
 			<PaymentNotice
 				account={view.account}
 				amount={view.amount}
