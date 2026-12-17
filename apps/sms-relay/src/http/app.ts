@@ -22,7 +22,7 @@ export interface AppDeps {
 	now: () => number;
 	relay: Pick<Relay, "send">;
 	/** 상태 확인: 저장소에 질의할 수 있는가 */
-	ready: () => boolean;
+	ready: () => Promise<boolean>;
 }
 
 function parseJson(text: string): unknown {
@@ -37,8 +37,8 @@ export function createApp(deps: AppDeps): Hono<RelayEnv> {
 	const app = new Hono<RelayEnv>();
 	app.use(requestIdMiddleware);
 
-	app.get("/health", () => {
-		const ok = deps.ready();
+	app.get("/health", async () => {
+		const ok = await deps.ready();
 		return Response.json({ ok }, { status: ok ? 200 : 503 });
 	});
 

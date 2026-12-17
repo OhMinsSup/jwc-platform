@@ -4,5 +4,5 @@
 		"lib": ["ES2023"],
 		"types": ["node"]
 	},
-	"include": ["src", "test", "vite.config.ts"]
+	"include": ["src", "test", "vite.config.ts", "drizzle.config.ts"]
 }

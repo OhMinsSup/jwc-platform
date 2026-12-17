@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # 문자 중계 서버 이미지. 저장소 루트를 빌드 문맥으로 쓴다:
 #   docker build -f apps/sms-relay/Dockerfile -t sms-relay .
-# 크기: 실행 단계에는 alpine + strip한 node 실행 파일 + main.js 하나만 둔다
+# 크기: 실행 단계에는 alpine + strip한 node 실행 파일 + main.js 하나 + SQLite 마이그레이션(drizzle/)만 둔다
 # (npm·yarn·corepack·node_modules 없음). 빌드 도구는 앞 단계에만 있다.
 
 ARG NODE_VERSION=24
@@ -30,6 +30,7 @@ FROM node:${NODE_VERSION}-alpine AS node
 RUN apk add --no-cache binutils && strip /usr/local/bin/node
 
 # 3) 실행: root가 아닌 사용자, 쓰기는 /data(SQLite)만
+#    main.js는 ../drizzle에서 마이그레이션을 읽으므로 저장소와 같은 배치(dist/, drizzle/)로 둔다
 FROM alpine:${ALPINE_VERSION} AS runtime
 RUN apk add --no-cache libstdc++ \
 	&& addgroup -S -g 10001 relay \
@@ -38,7 +39,8 @@ RUN apk add --no-cache libstdc++ \
 	&& chown relay:relay /data
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
-COPY --from=build /repo/apps/sms-relay/dist/main.js ./main.js
+COPY --from=build /repo/apps/sms-relay/dist/main.js ./dist/main.js
+COPY --from=build /repo/apps/sms-relay/drizzle ./drizzle
 
 ENV NODE_ENV=production \
 	PORT=8787 \
@@ -51,4 +53,4 @@ STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
-CMD ["node", "main.js"]
+CMD ["node", "dist/main.js"]

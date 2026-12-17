@@ -24,6 +24,7 @@ catalog:
   knip: ^6.56.2
   syncpack: ^15.5.0
   zod: ^4.6.7
+  drizzle-orm: ^0.45.4
   lucide-react: ^1.93.0
   "@playwright/test": ^1.66.0
   dotenv-cli: 11.1.0

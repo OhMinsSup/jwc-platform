@@ -8,6 +8,8 @@ scope:
     "packages/google/**",
     "apps/web/db/**",
     "apps/web/src/platform/server/db.ts",
+    "apps/sms-relay/src/server/db/**",
+    "apps/sms-relay/drizzle/**",
   ]
 read_when: D1 테이블·쿼리·마이그레이션·응답 시트 저장소 어댑터를 바꿀 때
 ---
@@ -67,6 +69,12 @@ flowchart LR
 2. `pnpm -C apps/web with-env:test void db generate`로 SQL 마이그레이션을 생성합니다.
 3. `apps/web/db/migrations/` SQL의 삭제·데이터 복사·인덱스·이전 코드 호환성을 검토합니다.
 4. `pnpm verify`와 `pnpm test:e2e`로 마이그레이션 호환성을 확인합니다. 운영 적용은 `void deploy`가 수행합니다.
+
+## 문자 중계 서버 SQLite (`apps/sms-relay`)
+
+- D1이 아니라 중계 서버 VM의 SQLite 파일 하나(`/data/relay.sqlite`)이고, 24시간 중복 막기 기록(`replies`)만 둡니다. 번호·내용은 저장하지 않습니다.
+- 스키마는 `apps/sms-relay/src/server/db/schema.ts`(Drizzle), 연결은 `src/server/db/sqlite.ts`(`node:sqlite` + `drizzle-orm/sqlite-proxy`) 한 곳입니다. 네이티브 SQLite 모듈은 쓰지 않습니다.
+- 스키마를 바꾸면 `pnpm -C apps/sms-relay db:generate --name <이름>`으로 `apps/sms-relay/drizzle/`에 마이그레이션을 만듭니다. 서버가 시작할 때 적용하지 않은 것만 트랜잭션 하나로 적용합니다. 스키마와 마지막 마이그레이션이 다르면 `test/server/idempotency.test.ts`가 실패합니다.
 
 ## `SubmissionStore`와 `@jwc/google` 규칙
 

@@ -21,18 +21,21 @@ flowchart LR
   http --> domain
 ```
 
-| 파일                          | 하는 일                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `src/main.ts`                 | 조립 지점: 환경 변수 읽기, 부품 연결, 서버 시작, 신호 처리                |
-| `src/domain/upstream.ts`      | Solapi 결과 → 중계 응답·기억 여부 판단 표                                 |
-| `src/server/relay.ts`         | 유스케이스: 기억한 결과 → 진행 중인 같은 요청 합치기 → 호출 → 기억 → 기록 |
-| `src/server/upstream-call.ts` | Solapi 한 번 부르기 (10초 시간 제한, 실패 본문 버리기)                    |
-| `src/server/idempotency.ts`   | `node:sqlite` 결과 기억(24시간, WAL, 상태 확인용 `ping`)                  |
-| `src/http/app.ts`             | 라우트, 오류 경계(500 한 문장 + 오류 이름만 기록)                         |
-| `src/http/middleware.ts`      | 요청 id, 읽는 도중 차단하는 크기 제한(8KB), 서명 확인                     |
-| `src/platform/config.ts`      | 환경 변수 검증 (틀린 이름만 알려 줌)                                      |
-| `src/platform/log.ts`         | 로그 이벤트 카탈로그 (이벤트별 허용 필드를 타입으로 고정, 한 줄 JSON)     |
-| `src/platform/lifecycle.ts`   | 정상 종료: 새 연결 막기 → 진행 중 발송 기다리기(최대 15초) → DB 닫기      |
+| 파일                          | 하는 일                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `src/main.ts`                 | 조립 지점: 환경 변수 읽기, 부품 연결, 서버 시작, 신호 처리                     |
+| `src/domain/upstream.ts`      | Solapi 결과 → 중계 응답·기억 여부 판단 표                                      |
+| `src/server/relay.ts`         | 유스케이스: 기억한 결과 → 진행 중인 같은 요청 합치기 → 호출 → 기억 → 기록      |
+| `src/server/upstream-call.ts` | Solapi 한 번 부르기 (10초 시간 제한, 실패 본문 버리기)                         |
+| `src/server/idempotency.ts`   | 결과 기억(24시간, Drizzle 질의, 상태 확인용 `ping`)                            |
+| `src/server/db/schema.ts`     | SQLite 스키마(Drizzle): `replies` 표 하나                                      |
+| `src/server/db/sqlite.ts`     | `node:sqlite` 파일을 `drizzle-orm/sqlite-proxy`로 연결, WAL, 마이그레이션 적용 |
+| `drizzle/`                    | `drizzle-kit generate`로 만든 SQL 마이그레이션 (이미지에 함께 담음)            |
+| `src/http/app.ts`             | 라우트, 오류 경계(500 한 문장 + 오류 이름만 기록)                              |
+| `src/http/middleware.ts`      | 요청 id, 읽는 도중 차단하는 크기 제한(8KB), 서명 확인                          |
+| `src/platform/config.ts`      | 환경 변수 검증 (틀린 이름만 알려 줌)                                           |
+| `src/platform/log.ts`         | 로그 이벤트 카탈로그 (이벤트별 허용 필드를 타입으로 고정, 한 줄 JSON)          |
+| `src/platform/lifecycle.ts`   | 정상 종료: 새 연결 막기 → 진행 중 발송 기다리기(최대 15초) → DB 닫기           |
 
 ## API
 
@@ -72,11 +75,11 @@ flowchart LR
 docker build -f apps/sms-relay/Dockerfile -t sms-relay .
 ```
 
-| 단계      | 기반             | 남기는 것                                                   |
-| --------- | ---------------- | ----------------------------------------------------------- |
-| `build`   | `node:24-slim`   | 이 앱과 의존 워크스페이스만 설치 → `dist/main.js` 파일 하나 |
-| `node`    | `node:24-alpine` | `strip`한 `node` 실행 파일                                  |
-| `runtime` | `alpine:3.22`    | `node` + `libstdc++` + `main.js`, 사용자 `relay`(10001)     |
+| 단계      | 기반             | 남기는 것                                                                 |
+| --------- | ---------------- | ------------------------------------------------------------------------- |
+| `build`   | `node:24-slim`   | 이 앱과 의존 워크스페이스만 설치 → `dist/main.js` 파일 하나               |
+| `node`    | `node:24-alpine` | `strip`한 `node` 실행 파일                                                |
+| `runtime` | `alpine:3.22`    | `node` + `libstdc++` + `dist/main.js` + `drizzle/`, 사용자 `relay`(10001) |
 
 이미지 크기(arm64): 압축 안 함 173MB, gzip 49MB.
 
@@ -90,7 +93,8 @@ docker run --read-only -v relay-data:/data --env-file config/env/production/sms-
 
 ## 명령
 
-| 할 일 | 명령                                                          |
-| ----- | ------------------------------------------------------------- |
-| 시험  | `pnpm test` (루트)                                            |
-| 빌드  | `pnpm -C apps/sms-relay build` → `dist/main.js` (로컬 확인용) |
+| 할 일               | 명령                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| 시험                | `pnpm test` (루트)                                                  |
+| 빌드                | `pnpm -C apps/sms-relay build` → `dist/main.js` (로컬 확인용)       |
+| 마이그레이션 만들기 | 스키마를 바꾼 뒤 `pnpm -C apps/sms-relay db:generate --name <이름>` |

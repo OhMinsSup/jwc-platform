@@ -15,6 +15,9 @@ catalogs:
     dotenv-cli:
       specifier: 11.1.0
       version: 11.1.0
+    drizzle-orm:
+      specifier: ^0.45.4
+      version: 0.45.4
     jsdom:
       specifier: ^31.3.0
       version: 31.3.0
@@ -130,6 +133,9 @@ importers:
       '@jwc/solapi':
         specifier: workspace:*
         version: link:../../packages/solapi
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@cloudflare/workers-types@5.20261214.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(kysely@0.29.9)(mysql2@3.27.0(@types/node@26.6.12))(pg@8.23.1)
       hono:
         specifier: ^5.0.3
         version: 5.0.3
@@ -140,6 +146,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      drizzle-kit:
+        specifier: ^0.31.11
+        version: 0.31.11
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -296,7 +305,7 @@ importers:
   packages/db:
     dependencies:
       drizzle-orm:
-        specifier: ^0.45.4
+        specifier: 'catalog:'
         version: 0.45.4(@cloudflare/workers-types@5.20261214.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(kysely@0.29.9)(mysql2@3.27.0(@types/node@26.6.12))(pg@8.23.1)
     devDependencies:
       '@types/node':

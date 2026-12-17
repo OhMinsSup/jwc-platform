@@ -32,7 +32,7 @@ async function setup(options: SetupOptions = {}) {
 		key: await importHmacKey(SECRET),
 		now: () => NOW,
 		log: (event, fields) => logs.push({ event, fields }),
-		ready: () => options.ready ?? true,
+		ready: () => Promise.resolve(options.ready ?? true),
 	});
 	return { app, received, logs };
 }

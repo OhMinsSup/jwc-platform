@@ -23,7 +23,7 @@
 		"test": "vp test run"
 	},
 	"dependencies": {
-		"drizzle-orm": "^0.45.4"
+		"drizzle-orm": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",

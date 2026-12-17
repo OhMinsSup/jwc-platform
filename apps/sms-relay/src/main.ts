@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { serve } from "@hono/node-server";
 import { importHmacKey } from "@jwc/common/crypto";
 import { createSolapiClient } from "@jwc/solapi/client";
@@ -6,7 +8,8 @@ import { createApp } from "./http/app";
 import { readConfig } from "./platform/config";
 import { createShutdown } from "./platform/lifecycle";
 import { createJsonLogger } from "./platform/log";
-import { openIdempotencyStore } from "./server/idempotency";
+import { openRelaySqlite } from "./server/db/sqlite";
+import { createIdempotencyStore } from "./server/idempotency";
 import { createRelay } from "./server/relay";
 
 /**
@@ -15,7 +18,11 @@ import { createRelay } from "./server/relay";
  */
 const config = readConfig(process.env);
 const log = createJsonLogger();
-const store = openIdempotencyStore(config.databasePath);
+// src/main.ts와 이미지의 dist/main.js 모두 앱 폴더 바로 아래라 마이그레이션은 ../drizzle에 있다
+const migrationsFolder = path.resolve(import.meta.dirname, "../drizzle");
+const store = createIdempotencyStore(
+	await openRelaySqlite(config.databasePath, migrationsFolder),
+);
 const relay = createRelay({
 	solapi: createSolapiClient(config.solapi),
 	sender: config.sender,
