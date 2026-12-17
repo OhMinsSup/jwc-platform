@@ -7,8 +7,8 @@ import { FormStepView } from "@jwc/ui-patterns/form/form-view";
 import { useCallback, useMemo, useState } from "react";
 
 import { BRAND_NAME } from "../../platform/brand";
+import { useHumanCheck } from "../../platform/ui/human-check";
 import { lockedEditDefinition } from "../submissions/domain/edit-lock";
-import { useHumanCheck } from "./human-check";
 import {
 	clearDraft,
 	setDraftAnswer,

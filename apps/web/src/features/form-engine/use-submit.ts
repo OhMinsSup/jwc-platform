@@ -6,11 +6,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { track } from "../../platform/analytics/client";
-import {
-	autoBindDevicePush,
-	recordDeviceSubmission,
-} from "../push/ui/device-submissions";
+import { autoBindDevicePush } from "../push/ui/device-push-preference";
 import { submitFormFn } from "../submissions/functions";
+import { recordDeviceSubmission } from "../submissions/ui/device-submissions";
 import { clearDraft } from "./store";
 
 /** 서버가 돌려준 필드 오류가 있으면 그 필드가 속한 페이지로 되돌린다 */

@@ -9,8 +9,8 @@ import { toResult } from "../../../platform/server/server-fn";
 import { ID } from "../../../platform/server/validation";
 import { adminOnly } from "../../admin-access/server/admin-only";
 import { audited } from "../../admin-access/server/audit";
-import { listSubmissionTable } from "../../submissions/server/admin-submissions";
 import { filterPushTargetIds, PUSH_AUDIENCES } from "../domain/push-policy";
+import { readPaymentColumns } from "../server/payment-columns";
 import { enqueueAnnouncementPush } from "../server/push";
 
 /**
@@ -65,8 +65,10 @@ export const sendFormPushFn = createServerFn({ method: "POST" })
 							"웹푸시 VAPID 키가 설정되지 않았습니다",
 						);
 					}
-					const { table } = await listSubmissionTable(data.formId);
-					const targetIds = filterPushTargetIds(table, data.audience);
+					const targetIds = filterPushTargetIds(
+						await readPaymentColumns(data.formId),
+						data.audience,
+					);
 					const queuedCount = await enqueueAnnouncementPush(
 						targetIds,
 						data.title,

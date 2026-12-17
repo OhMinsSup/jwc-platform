@@ -73,6 +73,19 @@ export function paymentDueFor(
 	};
 }
 
+/** 응답의 납입 상태: 낼 돈이 없으면 free, 있으면 납입 여부로 paid / unpaid */
+export type PaymentState = "paid" | "unpaid" | "free";
+
+export function paymentStateOf(
+	amount: number | null,
+	paid: boolean,
+): PaymentState {
+	if (!owesPayment(amount)) {
+		return "free";
+	}
+	return paid ? "paid" : "unpaid";
+}
+
 /** 낼 돈이 있는 금액인지. 0원(면제 등)은 납입을 기다리지 않는다. 금액을 모르면(null) 낼 돈이 있다고 본다 */
 export function owesPayment(amount: number | null): boolean {
 	return amount !== 0;

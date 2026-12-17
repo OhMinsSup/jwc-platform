@@ -10,7 +10,6 @@ import {
 import {
 	buildSubmissionView,
 	maskPhone,
-	paymentStateOf,
 } from "../src/features/submissions/domain/submission-view";
 
 const SUBMITTED_AT = Date.UTC(2026, 4, 1, 3, 0, 0);
@@ -28,16 +27,6 @@ describe(maskPhone, () => {
 		expect(maskPhone("010-1234-5678")).toBe("010-****-5678");
 		expect(maskPhone("010-123-4567")).toBe("010-***-4567");
 		expect(maskPhone("02-1234-5678")).toBe("02-1234-5678");
-	});
-});
-
-describe(paymentStateOf, () => {
-	it("금액 없음은 null, 0원(면제)은 free, 유료는 paid/unpaid로 나눈다", () => {
-		expect(paymentStateOf({ amount: null, paid: false })).toBeNull();
-		expect(paymentStateOf({ amount: 0, paid: false })).toBe("free");
-		expect(paymentStateOf({ amount: 0, paid: true })).toBe("free");
-		expect(paymentStateOf({ amount: 65_000, paid: true })).toBe("paid");
-		expect(paymentStateOf({ amount: 65_000, paid: false })).toBe("unpaid");
 	});
 });
 

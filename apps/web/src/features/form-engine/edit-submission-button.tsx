@@ -4,8 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { PencilLine } from "lucide-react";
 import { useState } from "react";
 
-import { seedDraft } from "../../form-engine/store";
-import { getSubmissionEditDraftFn } from "../functions";
+import { getSubmissionEditDraftFn } from "../submissions/functions";
+import { seedDraft } from "./store";
 
 const NETWORK_MESSAGE =
 	"신청 내용을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";

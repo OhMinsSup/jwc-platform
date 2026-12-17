@@ -7,11 +7,7 @@ import {
 	resolveVisibility,
 	visibleFields,
 } from "@jwc/form-core/logic/visibility";
-import {
-	computeAmount,
-	exemptionOf,
-	owesPayment,
-} from "@jwc/form-core/payment";
+import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
 import { createZoneClock } from "@jwc/form-core/time";
 
 /**
@@ -39,22 +35,6 @@ export interface SubmissionView {
 	items: { label: string; value: string }[];
 	paid: boolean;
 	submittedAt: string;
-}
-
-export type SubmissionPaymentState = "paid" | "unpaid" | "free";
-
-/** 회비 설정이 없으면 null. 0원(면제)은 입금을 기다리지 않는다 */
-export function paymentStateOf(view: {
-	amount: number | null;
-	paid: boolean;
-}): SubmissionPaymentState | null {
-	if (view.amount === null) {
-		return null;
-	}
-	if (!owesPayment(view.amount)) {
-		return "free";
-	}
-	return view.paid ? "paid" : "unpaid";
 }
 
 /** 보이는 질문의 답변만 표시용 문자열로 바꾼다 (숨겨진 조건부 답변은 제외, 전화번호는 마스킹) */

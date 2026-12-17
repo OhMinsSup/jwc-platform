@@ -1,8 +1,8 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
-import { DeviceSubmissionList } from "../features/push/ui/device-submission-list";
-import { PublicMenuDrawer } from "../features/push/ui/public-menu-drawer";
+import { DeviceSubmissionList } from "../features/submissions/ui/device-submission-list";
 import { SubmissionLookupForm } from "../features/submissions/ui/lookup-form";
+import { PublicMenuDrawer } from "../features/submissions/ui/public-menu-drawer";
 import { pageMeta } from "../platform/metadata";
 import { PublicShell } from "../platform/ui/public-shell";
 

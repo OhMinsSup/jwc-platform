@@ -1,15 +1,15 @@
+import { paymentStateOf } from "@jwc/form-core/payment";
+import type { PaymentState } from "@jwc/form-core/payment";
 import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { recordDeviceSubmission } from "../../features/push/ui/device-submissions";
-import { PublicMenuDrawer } from "../../features/push/ui/public-menu-drawer";
-import { paymentStateOf } from "../../features/submissions/domain/submission-view";
-import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
+import { EditSubmissionButton } from "../../features/form-engine/edit-submission-button";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
-import { EditSubmissionButton } from "../../features/submissions/ui/edit-submission-button";
+import { recordDeviceSubmission } from "../../features/submissions/ui/device-submissions";
+import { PublicMenuDrawer } from "../../features/submissions/ui/public-menu-drawer";
 import { track } from "../../platform/analytics/client";
 import { formatWon } from "../../platform/format";
 import { pageMeta } from "../../platform/metadata";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/r/$id")({
 
 /** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary, 낼 돈이 없으면(면제) brand (색 + 점 + 글자) */
 const PAYMENT_BADGE: Record<
-	SubmissionPaymentState,
+	PaymentState,
 	{ label: string; tone: "positive" | "cautionary" | "brand" }
 > = {
 	paid: {
@@ -91,7 +91,7 @@ function PaymentNotice({
 	account: string | null;
 	amount: number | null;
 	exemption: string | null;
-	payment: SubmissionPaymentState | null;
+	payment: PaymentState | null;
 }) {
 	return (
 		<>
@@ -125,7 +125,8 @@ function SubmissionPage() {
 	const { vapidPublicKey } = rootApi.useLoaderData();
 	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
 	const view = result.ok ? result.data : fallback;
-	const payment = paymentStateOf(view);
+	const payment =
+		view.amount === null ? null : paymentStateOf(view.amount, view.paid);
 	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
 	useEffect(() => {
 		track("submission_viewed");

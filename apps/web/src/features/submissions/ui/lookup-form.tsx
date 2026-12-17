@@ -10,7 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Loader2, Send } from "lucide-react";
 import { useState } from "react";
 
-import { useHumanCheck } from "../../form-engine/human-check";
+import { useHumanCheck } from "../../../platform/ui/human-check";
 import { requestSubmissionLookupFn } from "../functions";
 
 const INVALID_PHONE = "올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";

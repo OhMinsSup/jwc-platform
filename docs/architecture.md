@@ -137,18 +137,25 @@ flowchart LR
   packages["packages/*"] --> platform["apps/web/src/platform/*"] --> features["apps/web/src/features/*"] --> routes["apps/web/src/routes/*"]
 ```
 
+기능끼리는 `FEATURE_ORDER`에서 앞선 기능만 import합니다(순환 금지):
+
+```mermaid
+flowchart LR
+  ds[design-system] --> aa[admin-access] --> forms --> fb[form-builder] --> push --> sub[submissions] --> fe[form-engine]
+```
+
 ## 불변 규칙(어기면 시험·린트가 실패)
 
-| 규칙                                                                    | 지키는 곳                                                        |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **배럴 파일과 재노출 금지** (`export * from`, `export { x } from`)      | `tooling/lint-plugins/jwc.ts` (`jwc/no-reexport`)                |
-| **임의 글꼴 크기·자간·HEX 색상 유틸리티 금지**                          | `tooling/lint-plugins/jwc.ts` (`jwc/no-arbitrary-design-tokens`) |
-| **의존 방향 고정** (패키지→앱, platform→features, domain→I/O 금지)      | `vite.config.ts` (`LAYER_RULES`)                                 |
-| **크기·복잡도 상한** (파일 ≤ 300, 함수 ≤ 50, 매개변수 ≤ 5, 복잡도 ≤ 10) | `vite.config.ts` (`PROJECT_LIMITS`)                              |
-| **공유 의존성은 `pnpm-workspace.yaml` catalog 단일 관리**               | `pnpm check:deps` (`syncpack.config.ts`)                         |
-| **미사용 파일·export·의존성 0건**                                       | `pnpm check:unused` (`knip.config.ts`)                           |
-| **실제 `.env`는 테스트에서 읽지 않음** (공개 더미만 주입)               | `apps/web/test/development-environment.test.ts`                  |
-| **문서 틀·상대 링크·패키지 의존 그림 일치**                             | [apps/web/test/docs.test.ts](../apps/web/test/docs.test.ts)      |
+| 규칙                                                                          | 지키는 곳                                                        |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **배럴 파일과 재노출 금지** (`export * from`, `export { x } from`)            | `tooling/lint-plugins/jwc.ts` (`jwc/no-reexport`)                |
+| **임의 글꼴 크기·자간·HEX 색상 유틸리티 금지**                                | `tooling/lint-plugins/jwc.ts` (`jwc/no-arbitrary-design-tokens`) |
+| **의존 방향 고정** (패키지→앱, platform→features, 기능 순서, domain→I/O 금지) | `vite.config.ts` (`LAYER_RULES`, `FEATURE_ORDER`)                |
+| **크기·복잡도 상한** (파일 ≤ 300, 함수 ≤ 50, 매개변수 ≤ 5, 복잡도 ≤ 10)       | `vite.config.ts` (`PROJECT_LIMITS`)                              |
+| **공유 의존성은 `pnpm-workspace.yaml` catalog 단일 관리**                     | `pnpm check:deps` (`syncpack.config.ts`)                         |
+| **미사용 파일·export·의존성 0건**                                             | `pnpm check:unused` (`knip.config.ts`)                           |
+| **실제 `.env`는 테스트에서 읽지 않음** (공개 더미만 주입)                     | `apps/web/test/development-environment.test.ts`                  |
+| **문서 틀·상대 링크·패키지 의존 그림 일치**                                   | [apps/web/test/docs.test.ts](../apps/web/test/docs.test.ts)      |
 
 ## 관련 파일
 
