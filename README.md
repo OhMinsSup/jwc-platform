@@ -52,7 +52,7 @@ pnpm -C apps/web with-env void db migrate
 | 명령                               | 무엇                                                                    |
 | ---------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm check` / `pnpm fix`          | 포맷 + 린트 + 타입 검사(Vite+ `vp check`), `fix`는 safe 자동 수정       |
-| `pnpm typecheck` / `:tsc`          | Vite+ 번들 tsrs 타입 검사 / `tsc --noEmit` 교차 검사                    |
+| `pnpm typecheck`                   | Vite+ 번들 tsrs 타입 검사 단독 (`vp check --no-fmt --no-lint`)          |
 | `pnpm check:deps`                  | 의존성 버전·catalog 일관성 검사(syncpack)                               |
 | `pnpm check:unused`                | 미사용 파일·export·의존성 검사(knip)                                    |
 | `pnpm test`                        | 전체 단위·계약 테스트(`vp test run`)                                    |

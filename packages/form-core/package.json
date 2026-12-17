@@ -8,8 +8,7 @@
 		"./*": "./src/*.ts"
 	},
 	"scripts": {
-		"test": "vp test run",
-		"typecheck:tsc": "tsc --noEmit"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"libphonenumber-js": "^1.13.18",

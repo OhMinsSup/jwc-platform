@@ -10,8 +10,7 @@
 		"./subscription": "./src/subscription.ts"
 	},
 	"scripts": {
-		"test": "vp test run",
-		"typecheck:tsc": "tsc --noEmit"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"@jwc/common": "workspace:*",

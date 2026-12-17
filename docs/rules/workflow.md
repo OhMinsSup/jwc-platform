@@ -26,8 +26,8 @@ flowchart TD
   read["관련 파일 전체 읽기 · 호출/참조 전역 검색"] --> plan["Problem 1-Pager · 대안 2+ 비교"]
   plan --> edit["작고 안전한 변경 + 테스트 추가"]
   edit --> verify["pnpm verify (check · check:deps · check:unused · test)"]
-  verify --> tsc["pnpm typecheck:tsc + 필요 시 apps/web build · test:e2e"]
-  tsc --> commit["git commit (vp staged: vp check --fix)"]
+  verify --> e2e["필요 시 apps/web build · test:e2e"]
+  e2e --> commit["git commit (vp staged: vp check --fix)"]
 ```
 
 | 항목             | 기준                                                                               | 강제 위치                                   |
@@ -43,15 +43,14 @@ flowchart TD
 
 ## 정적 검사 명령
 
-| 명령                 | 무엇                                                  |
-| -------------------- | ----------------------------------------------------- |
-| `pnpm check`         | 포맷 + 린트 + Vite+ 번들 tsrs 타입 검사               |
-| `pnpm fix`           | safe 자동 수정 (`vp check --fix`)                     |
-| `pnpm typecheck`     | tsrs 타입 검사 단독 (`vp check --no-fmt --no-lint`)   |
-| `pnpm typecheck:tsc` | `tsc --noEmit` 교차 검증(전 워크스페이스·e2e·scripts) |
-| `pnpm check:deps`    | syncpack 버전·catalog 일관성 검사                     |
-| `pnpm check:unused`  | knip 미사용 파일·export·의존성 검사                   |
-| `pnpm verify`        | `check` + `check:deps` + `check:unused` + `test`      |
+| 명령                | 무엇                                                |
+| ------------------- | --------------------------------------------------- |
+| `pnpm check`        | 포맷 + 린트 + Vite+ 번들 tsrs 타입 검사             |
+| `pnpm fix`          | safe 자동 수정 (`vp check --fix`)                   |
+| `pnpm typecheck`    | tsrs 타입 검사 단독 (`vp check --no-fmt --no-lint`) |
+| `pnpm check:deps`   | syncpack 버전·catalog 일관성 검사                   |
+| `pnpm check:unused` | knip 미사용 파일·export·의존성 검사                 |
+| `pnpm verify`       | `check` + `check:deps` + `check:unused` + `test`    |
 
 ## 따라 해야 하는 일이 있는 변경
 

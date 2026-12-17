@@ -12,8 +12,7 @@
 		"./worker": "./src/worker.ts"
 	},
 	"scripts": {
-		"test": "vp test run",
-		"typecheck:tsc": "tsc --noEmit"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"@opentelemetry/exporter-logs-otlp-http": "^0.302.0",

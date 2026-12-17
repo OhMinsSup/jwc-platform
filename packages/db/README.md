@@ -26,5 +26,5 @@ D1(SQLite) Drizzle 테이블 스키마(`src/schema/*`), 도메인별 쿼리 모�
 
 ## 검증
 
-- `pnpm -C packages/db typecheck:tsc`
+- `pnpm typecheck` (루트, Vite+ 번들 tsrs 타입 검사)
 - `pnpm test` (루트, `vite.config.ts`의 `test.projects`에 포함)

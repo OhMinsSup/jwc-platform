@@ -20,8 +20,7 @@
 		"./testing": "./src/testing.ts"
 	},
 	"scripts": {
-		"test": "vp test run",
-		"typecheck:tsc": "tsc --noEmit"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"drizzle-orm": "^0.45.4"

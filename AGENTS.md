@@ -64,13 +64,12 @@ flowchart LR
 
 ## 명령 전에
 
-| 할 일              | 명령                                                                   |
-| ------------------ | ---------------------------------------------------------------------- |
-| Void 타입·설정     | `pnpm -C apps/web codegen` (새 clone에서 타입 린트 전 먼저 실행)       |
-| 포맷·린트·타입     | `pnpm check` (`pnpm fix`는 safe 자동 수정 후 diff 확인)                |
-| 전체 검증 (CI)     | `pnpm verify` (`check` + `check:deps` + `check:unused` + `test`)       |
-| tsc 교차 타입 검사 | `pnpm typecheck:tsc`                                                   |
-| E2E / 성능 검사    | `pnpm test:e2e` (공개 더미) · `pnpm test:performance` (로컬 단독 실행) |
+| 할 일           | 명령                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| Void 타입·설정  | `pnpm -C apps/web codegen` (새 clone에서 타입 린트 전 먼저 실행)       |
+| 포맷·린트·타입  | `pnpm check` (`pnpm fix`는 safe 자동 수정 후 diff 확인)                |
+| 전체 검증 (CI)  | `pnpm verify` (`check` + `check:deps` + `check:unused` + `test`)       |
+| E2E / 성능 검사 | `pnpm test:e2e` (공개 더미) · `pnpm test:performance` (로컬 단독 실행) |
 
 ## 읽는 차례
 

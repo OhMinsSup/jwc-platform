@@ -11,7 +11,6 @@
 		"./styles.css": "./src/styles/patterns.css"
 	},
 	"scripts": {
-		"typecheck:tsc": "tsc --noEmit",
 		"test": "vp test run"
 	},
 	"dependencies": {
