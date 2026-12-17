@@ -275,11 +275,15 @@ async function assertPreviewComposerAboveKeyboard(page: Page) {
 		});
 		expect(gap).toBeGreaterThanOrEqual(0);
 	}).toPass();
-	const dockBottom = await dialog
-		.locator(".ob-composer-dock")
-		.evaluate((el) => el.getBoundingClientRect().bottom);
+	// 화면 높이를 줄인 직후에는 배치가 아직 자리 잡는 중일 수 있어 자리 잡을 때까지 다시 잰다.
 	// 소수점 렌더링 차이(1px 미만)는 허용한다
-	expect(dockBottom).toBeLessThanOrEqual(keyboardTop + 1);
+	await expect
+		.poll(() =>
+			dialog
+				.locator(".ob-composer-dock")
+				.evaluate((el) => el.getBoundingClientRect().bottom),
+		)
+		.toBeLessThanOrEqual(keyboardTop + 1);
 
 	await page.setViewportSize(viewport);
 	await dialog.getByRole("button", { name: "전체 화면 닫기" }).click();

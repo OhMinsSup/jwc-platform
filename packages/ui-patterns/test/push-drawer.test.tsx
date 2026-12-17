@@ -2,6 +2,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "@jwc/ui/components/drawer";
 import {
 	nextPushDrawerSlot,
 	PushDrawerScope,
+	pushedRatio,
 } from "@jwc/ui/components/push-drawer";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -129,5 +130,37 @@ describe("PushDrawerScope 안의 push 서랍 둘", () => {
 			screen.findByRole("dialog", { name: "관리 메뉴" }),
 		).resolves.toBeTruthy();
 		expect(screen.queryByRole("dialog", { name: "대화 메뉴" })).toBeNull();
+	});
+});
+
+describe(pushedRatio, () => {
+	const samples = Array.from({ length: 101 }, (_, step) => step / 100);
+
+	it("닫힘(0)과 다 열림(1)에서 서랍 가장자리와 정확히 맞는다", () => {
+		expect(pushedRatio(0)).toBe(0);
+		expect(pushedRatio(1)).toBeCloseTo(1, 10);
+		expect(pushedRatio(-0.5)).toBe(0);
+		expect(pushedRatio(1.5)).toBeCloseTo(1, 10);
+	});
+
+	it("늘 열린 정도 이하라 밀린 화면이 서랍 가장자리보다 앞서 나오지 않는다 (틈 없음)", () => {
+		for (const progress of samples) {
+			expect(pushedRatio(progress)).toBeLessThanOrEqual(progress + 1e-9);
+		}
+	});
+
+	it("0 근처에서 기울기가 0에 가까워 화면이 천천히 멎는다", () => {
+		const nearRest = pushedRatio(0.01) / 0.01;
+		const middle = (pushedRatio(0.6) - pushedRatio(0.5)) / 0.1;
+		expect(nearRest).toBeLessThan(0.05);
+		expect(middle).toBeGreaterThan(1);
+	});
+
+	it("열린 정도가 커질수록 줄지 않는다", () => {
+		for (let index = 1; index < samples.length; index += 1) {
+			expect(pushedRatio(samples[index] ?? 0)).toBeGreaterThanOrEqual(
+				pushedRatio(samples[index - 1] ?? 0),
+			);
+		}
 	});
 });

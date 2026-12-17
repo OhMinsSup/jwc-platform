@@ -31,11 +31,43 @@ const PUSH_DRAWER_WIDTH = "min(85vw, 20rem)";
 export const PUSH_DRAWER_CONTENT_CLASS =
 	"jwc-push-drawer data-[side=left]:w-[min(85vw,20rem)] data-[side=left]:sm:max-w-none data-[side=left]:border-r-0 shadow-none";
 
+/** 밀린 화면이 감속을 시작하는 열림 정도. 이보다 덜 열렸을 때는 화면이 천천히 멎는다 */
+const PUSH_EASE_ZONE = 0.2;
+
 /**
- * 서랍이 열린 정도(0→1)에 따라 화면이 움직이는 모양.
+ * 서랍이 열린 정도(0→1)에 대해 화면이 밀린 비율(0→1).
+ * 라이브러리는 그림자까지 가리려고 서랍을 화면 밖 32px까지 밀어 넣으므로, 서랍이 가장자리에 닿을 때(열린 정도 0)
+ * 아직 빠르게 움직인다. 화면이 그 속도로 0에 멈추면 착지가 툭 끊기므로, 0 근처는 2차 곡선으로 기울기 0에 닿게 하고
+ * 나머지는 직선으로 잇는다(이음매에서 기울기가 같다).
+ * 늘 `비율 ≤ 열린 정도`라 밀린 화면은 서랍 가장자리보다 앞서 나오지 않고 서랍 아래에 숨는다 (둘 사이에 틈이 없다).
+ */
+export function pushedRatio(progress: number): number {
+	const p = Math.min(1, Math.max(0, progress));
+	const a = PUSH_EASE_ZONE;
+	const eased = p < a ? (p * p) / (2 * a) : p - a / 2;
+	return eased / (1 - a / 2);
+}
+
+/** 키프레임 칸 수. 키프레임 사이는 직선으로 이어지므로 곡선을 잘게 나눈다 */
+const PUSH_KEYFRAME_STEPS = 20;
+
+/**
+ * 서랍이 열린 정도에 따라 화면이 움직이는 모양(키프레임은 열린 정도 0→1에 고르게 놓인다).
  * 닫혀 있을 때는 `none`으로 두어 변형이 없게 한다 — 0px 이동도 고정(fixed) 자식의 기준 상자를 바꾼다
  */
-const PUSH_KEYFRAMES = { translate: ["none", `${PUSH_DRAWER_WIDTH} 0`] };
+const PUSH_KEYFRAMES = {
+	translate: Array.from({ length: PUSH_KEYFRAME_STEPS + 1 }, (_, step) =>
+		step === 0
+			? "none"
+			: `calc(${PUSH_DRAWER_WIDTH} * ${pushedRatio(step / PUSH_KEYFRAME_STEPS).toFixed(4)}) 0`,
+	),
+};
+
+/**
+ * 서랍 스프링. 기본(iOS 0.34초)보다 조금 느긋하게 해 열고 닫힘이 부드럽게 이어진다.
+ * 감쇠비는 기본(1)을 그대로 둬 튀지 않는다
+ */
+const PUSH_PHYSICS = { response: 0.42 };
 
 /** 범위의 서랍 뿌리를 지금 쥔 `<Drawer push>`와 그 열림 상태 */
 export interface PushDrawerSlot {
@@ -142,6 +174,7 @@ export function PushDrawerScope({
 			<UiDrawer
 				onOpenChange={slot?.onOpenChange}
 				open={slot?.open ?? false}
+				physics={PUSH_PHYSICS}
 				side="left"
 			>
 				<div
