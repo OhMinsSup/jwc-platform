@@ -184,6 +184,17 @@ test("신청서 화면에는 서비스 머리 줄을 두지 않는다", async ({
 	).toHaveCount(0);
 });
 
+test("신청 완료 화면에도 서비스 머리 줄을 두지 않는다", async ({ page }) => {
+	await page.goto(`/f/${E2E_FORM.slug}/done?id=e2e-token`);
+	await expect(
+		page.getByRole("heading", { name: "신청이 완료되었습니다" }),
+	).toBeVisible();
+	await expect(page.getByRole("banner")).toHaveCount(0);
+	await expect(
+		page.getByRole("link", { name: "Formpass 처음 화면", exact: true }),
+	).toHaveCount(0);
+});
+
 test("대화 신청서를 내려도 대화 머리가 빈 자리 없이 화면 맨 위에 붙는다", async ({
 	page,
 }) => {

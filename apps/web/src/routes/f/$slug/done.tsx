@@ -1,10 +1,9 @@
 import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { Button } from "@jwc/ui/components/button";
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { z } from "zod";
 
-import { PublicMenuDrawer } from "../../../features/push/ui/public-menu-drawer";
 import { pageMeta } from "../../../platform/metadata";
 import { PublicShell } from "../../../platform/ui/public-shell";
 
@@ -23,23 +22,15 @@ export const Route = createFileRoute("/f/$slug/done")({
 	component: DonePage,
 });
 
-const rootApi = getRouteApi("__root__");
 const VALID_SUBMISSION_ID = /^[A-Za-z0-9_-]{8,40}$/u;
 
 /** 완료 화면: 가운데 큰 제목 하나 + 다음 할 일(신청 내역 보기) 한 개. 초록은 "완료" 상태에만 쓴다 */
 function DonePage() {
 	const { id, updated } = Route.useSearch();
-	const { vapidPublicKey } = rootApi.useLoaderData();
 	const hasValidId = VALID_SUBMISSION_ID.test(id);
 	return (
-		<PublicShell
-			headerEnd={
-				<PublicMenuDrawer
-					currentSubmissionId={hasValidId ? id : null}
-					vapidPublicKey={vapidPublicKey}
-				/>
-			}
-		>
+		// 완료 화면도 신청서 화면처럼 서비스 머리 줄을 두지 않는다
+		<PublicShell header={false}>
 			<div className="flex flex-col items-center py-16 text-center sm:py-24">
 				<CircleCheck aria-hidden className="text-success size-12" />
 				<h1 className="type-title2 sm:type-display2 mt-6 font-bold text-balance">
