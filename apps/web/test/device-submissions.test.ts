@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
 	isDevicePushPreferred,
+	setDevicePushPreference,
+} from "../src/features/push/ui/device-push-preference";
+import {
 	readDeviceSubmissions,
 	recordDeviceSubmission,
-	setDevicePushPreference,
-} from "../src/features/push/ui/device-submissions";
+} from "../src/features/submissions/ui/device-submissions";
 
 describe("기기 최근 신청 내역 및 웹푸시 선호 저장소", () => {
 	beforeEach(() => {

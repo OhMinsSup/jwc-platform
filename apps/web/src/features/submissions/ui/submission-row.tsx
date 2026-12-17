@@ -1,8 +1,8 @@
-import { owesPayment } from "@jwc/form-core/payment";
 import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
 import { cn } from "@jwc/ui/lib/utils";
 import { Check, Loader2, TriangleAlert } from "lucide-react";
 
+import { rowPaymentState } from "../domain/submission-table";
 import type { SubmissionTable } from "../domain/submission-table";
 
 /** 응답 표/카드가 함께 쓰는 작은 조각 (납입 버튼, 이름, 시트 값 확인 표시). 행은 표의 행 번호로 가리킨다 */
@@ -37,7 +37,7 @@ export function PaidToggle({
 }: PaidToggleProps) {
 	const paid = table.paid[row] === true;
 	const pending = pendingId === table.ids[row];
-	if (!owesPayment(table.amount[row] ?? null)) {
+	if (rowPaymentState(table, row) === "free") {
 		return (
 			<StatusBadge
 				hint={`${name}: 낼 회비가 없는 응답`}

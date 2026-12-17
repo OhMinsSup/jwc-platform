@@ -173,7 +173,7 @@ function PromptError({ error }: { error: string | null }) {
 }
 
 /**
- * OpenBot QuestionPromptBubble 구조의 통합 질문·응답 카드.
+ * 통합 질문·응답 카드.
  * 질문 제목·설명·A/B/C 선택지(또는 피커)·진행 도트·액션 필을 에이전트 말풍선 하나에 담는다.
  */
 export function ChatReplyPanel(props: ChatReplyPanelProps) {

@@ -88,7 +88,7 @@ describe(isSameSheet, () => {
 	});
 });
 
-describe("같은 탭 판정 (회귀: Google 탭 이름은 대소문자를 구분하지 않는다)", () => {
+describe("같은 탭 판정 (Google 탭 이름은 대소문자를 구분하지 않는다)", () => {
 	it("대소문자만 다른 탭 이름은 같은 탭이다", () => {
 		expect(
 			isSameSheet(
@@ -100,7 +100,7 @@ describe("같은 탭 판정 (회귀: Google 탭 이름은 대소문자를 구분
 });
 
 describe(normalizeLocation, () => {
-	it("회귀: 기본 ID를 직접 적은 설정은 null(기본)로 저장해 DB 유니크 인덱스가 중복을 막게 한다", () => {
+	it("기본 ID를 직접 적은 설정은 null(기본)로 저장해 DB 유니크 인덱스가 중복을 막게 한다", () => {
 		expect(
 			normalizeLocation({ spreadsheetId: ID, sheetName: "a" }, ID),
 		).toStrictEqual({ spreadsheetId: null, sheetName: "a" });

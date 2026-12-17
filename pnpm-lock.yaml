@@ -184,9 +184,6 @@ importers:
       react-dom:
         specifier: catalog:react19
         version: 19.3.1(react@19.3.1)
-      unstorage:
-        specifier: 2.0.0-beta.0
-        version: 2.0.0-beta.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -233,6 +230,9 @@ importers:
 
   packages/analytics:
     dependencies:
+      '@jwc/common':
+        specifier: workspace:*
+        version: link:../common
       posthog-js:
         specifier: 1.463.0
         version: 1.463.0(@types/react@19.3.4)(react@19.3.1)
@@ -334,6 +334,9 @@ importers:
 
   packages/observability:
     dependencies:
+      '@jwc/common':
+        specifier: workspace:*
+        version: link:../common
       '@opentelemetry/exporter-logs-otlp-http':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
@@ -344,9 +347,6 @@ importers:
         specifier: ^3.1.2
         version: 3.1.2(@opentelemetry/api@1.10.0)
     devDependencies:
-      '@jwc/common':
-        specifier: workspace:*
-        version: link:../common
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -4424,9 +4424,6 @@ packages:
       webpack:
         optional: true
 
-  unstorage@2.0.0-beta.0:
-    resolution: {integrity: sha512-VeTY+zQ3ozrNtIFBRQRuSwanHdpuRH+4t/ZzchZIVQO8/oKq2xl7fJ9c+z76tWJDW/BEXSEuzpHOxqoAl6B64A==}
-
   update-browserslist-db@1.4.0:
     resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
     hasBin: true
@@ -4460,49 +4457,6 @@ packages:
       '@vitest/browser-webdriverio':
         optional: true
       playwright:
-        optional: true
-
-  vite@8.4.4:
-    resolution: {integrity: sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    hasBin: true
-    peerDependencies:
-      '@types/node': ^20.19.0 || >=22.12.0
-      '@vitejs/devtools': ^0.7.1 || ^0.8.0 || ^0.9.0
-      esbuild: 0.28.2
-      jiti: '>=1.21.0'
-      less: ^4.0.0
-      sass: ^1.70.0
-      sass-embedded: ^1.70.0
-      stylus: '>=0.54.8'
-      sugarss: ^5.0.0
-      terser: ^5.16.0
-      tsx: ^4.8.1
-      yaml: ^2.4.2
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-      '@vitejs/devtools':
-        optional: true
-      esbuild:
-        optional: true
-      jiti:
-        optional: true
-      less:
-        optional: true
-      sass:
-        optional: true
-      sass-embedded:
-        optional: true
-      stylus:
-        optional: true
-      sugarss:
-        optional: true
-      terser:
-        optional: true
-      tsx:
-        optional: true
-      yaml:
         optional: true
 
   vitefu@1.1.4:
@@ -5450,7 +5404,8 @@ snapshots:
 
   '@oxc-project/types@0.162.0': {}
 
-  '@oxc-project/types@0.163.0': {}
+  '@oxc-project/types@0.163.0':
+    optional: true
 
   '@oxc-resolver/binding-android-arm-eabi@11.25.0':
     optional: true
@@ -6293,25 +6248,12 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.15(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.2)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(jsdom@31.3.0(@noble/hashes@2.5.0))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
-
-  '@vitest/browser-preview@5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
-    dependencies:
-      '@testing-library/dom': 10.4.2
-      '@testing-library/user-event': 14.6.15(@testing-library/dom@10.4.2)
-      '@vitest/browser': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - bufferutil
-      - msw
-      - utf-8-validate
-      - vite
-    optional: true
 
   '@vitest/browser@5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
@@ -6323,32 +6265,13 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(jsdom@31.3.0(@noble/hashes@2.5.0))
       ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
-
-  '@vitest/browser@5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
-    dependencies:
-      '@blazediff/core': 1.10.0
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
-      '@vitest/ui': 5.1.2(vitest@5.1.2)
-      '@vitest/utils': 5.1.2
-      magic-string: 1.5.0
-      pngjs: 7.0.0
-      sirv: 3.0.2
-      tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
-      ws: 8.23.3
-    transitivePeerDependencies:
-      - bufferutil
-      - msw
-      - utf-8-validate
-      - vite
-    optional: true
 
   '@vitest/mocker@5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))':
     dependencies:
@@ -6358,15 +6281,6 @@ snapshots:
       magic-string: 1.5.0
     optionalDependencies:
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)'
-
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.5.0
-    optionalDependencies:
-      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/pretty-format@5.1.2':
     dependencies:
@@ -6389,7 +6303,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(jsdom@31.3.0(@noble/hashes@2.5.0))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -7517,6 +7431,7 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.5.1
       '@rolldown/binding-win32-arm64-msvc': 1.5.1
       '@rolldown/binding-win32-x64-msvc': 1.5.1
+    optional: true
 
   rollup@4.53.3:
     dependencies:
@@ -7872,8 +7787,6 @@ snapshots:
       rollup: 4.53.3
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)'
 
-  unstorage@2.0.0-beta.0: {}
-
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
       browserslist: 4.29.6
@@ -7951,23 +7864,6 @@ snapshots:
       - vue-tsc
       - yaml
 
-  vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1):
-    dependencies:
-      lightningcss: 1.33.0
-      picomatch: 4.0.7
-      postcss: 8.5.35
-      rolldown: 1.5.1
-      tinyglobby: 0.2.17
-    optionalDependencies:
-      '@types/node': 26.6.12
-      esbuild: 0.28.2
-      fsevents: 2.3.3
-      jiti: 2.7.0
-      napi-windows-process-start-time: 0.1.0
-      terser: 5.44.1
-      tsx: 4.23.16
-      yaml: 2.9.1
-
   vitefu@1.1.4(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)):
     optionalDependencies:
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)'
@@ -7991,32 +7887,7 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.12
-      '@vitest/browser-preview': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
-      '@vitest/ui': 5.1.2(vitest@5.1.2)
-      jsdom: 31.3.0(@noble/hashes@2.5.0)
-    transitivePeerDependencies:
-      - msw
-
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.5.0
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
-      '@types/node': 26.6.12
-      '@vitest/browser-preview': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser-preview': 5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.44.1)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       jsdom: 31.3.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:

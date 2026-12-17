@@ -1,11 +1,14 @@
 import type { Answers, AnswerValue } from "@jwc/form-core/answers/value";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { formLayout } from "@jwc/form-core/definition/layout";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 import { resolveConversation } from "@jwc/form-core/logic/conversation";
 import type {
 	ConversationProgress,
 	ConversationStage,
 	ConversationTurn,
 } from "@jwc/form-core/logic/conversation";
+import { useMemo } from "react";
 
 import type { FormSubmitUiState } from "../form/step-parts";
 import { ChatComposer, isTextComposerField } from "./chat-composer";
@@ -127,6 +130,7 @@ interface ChatThreadProps {
 	assistantName: string;
 	conversation: ReturnType<typeof resolveConversation>;
 	definition: FormDefinition;
+	layout: FormLayout;
 	onSubmit: ChatViewProps["onSubmit"];
 	preview: boolean;
 	session: ReturnType<typeof useChatSession>;
@@ -149,9 +153,7 @@ function StageTurn(props: ChatThreadProps & { showPageDividers: boolean }) {
 	}
 	return (
 		<ChatReviewTurn
-			answers={conversation.answers}
 			assistantName={assistantName}
-			definition={definition}
 			onEditPage={(pageId) => {
 				const target = conversation.visiblePages.find((p) => p.id === pageId);
 				if (target?.firstFieldId) {
@@ -166,6 +168,11 @@ function StageTurn(props: ChatThreadProps & { showPageDividers: boolean }) {
 			preview={preview}
 			progress={conversation.progress}
 			responding={session.hasInteracted}
+			review={{
+				definition,
+				layout: props.layout,
+				visibility: conversation.visibility,
+			}}
 			submitState={props.submitState}
 		/>
 	);
@@ -242,20 +249,21 @@ function ActiveComposer({
 }
 
 /**
- * OpenBot 구조의 제어형 에이전트 채팅 UI 모듈.
+ * 제어형 에이전트 채팅 UI 모듈.
  * 프레임리스 헤더 + 2열 아바타 스레드 + QuestionPromptBubble(선택/피커) + 50px 필 Composer(텍스트)로 구성한다.
  */
 export function ChatView(props: ChatViewProps) {
 	const { answers, assistantName, definition, preview = false } = props;
 	// 다음 질문은 새 말풍선의 CSS 등장 모션과 스크롤만으로 잇는다. 대화 전체를 겹쳐 바꾸는 View Transition은
 	// 스크롤과 동시에 돌면 이전·새 화면이 다른 위치에 겹쳐 보여(잔상) 쓰지 않는다
+	const layout = useMemo(() => formLayout(definition), [definition]);
 	const session = useChatSession(
-		definition,
+		layout,
 		answers,
 		props.onSetAnswer,
 		props.skipped,
 	);
-	const conversation = resolveConversation(definition, answers, {
+	const conversation = resolveConversation(layout, answers, {
 		editingFieldId: session.editingFieldId,
 		skippedIds: session.skippedIds,
 	});
@@ -275,6 +283,7 @@ export function ChatView(props: ChatViewProps) {
 				assistantName={assistantName}
 				conversation={conversation}
 				definition={definition}
+				layout={layout}
 				onSubmit={props.onSubmit}
 				preview={preview}
 				session={session}

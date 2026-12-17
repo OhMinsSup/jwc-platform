@@ -1,6 +1,6 @@
 # ADR-0037: 폼·채팅 UI의 `@jwc/ui-patterns` 이전 및 TanStack Query·Store 통합
 
-- **상태**: 채택 (2026-12-17)
+- **상태**: 채택 (2026-12-17). 작성 중 초안 저장(결정 2의 초안 부분)은 [ADR-0038](0038-compiled-form-layout-and-feature-order.md)이 대체
 - **관련 문서**: [구조 한눈에](../architecture.md), [웹 화면과 UI](../rules/web.md), [ADR-0032](0032-tanstack-form-for-admin-forms.md), [ADR-0033](0033-package-boundaries-and-column-tables.md)
 
 ## 배경과 문제

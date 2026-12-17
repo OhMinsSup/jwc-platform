@@ -21,11 +21,9 @@ import { useState, useSyncExternalStore } from "react";
 
 import { BRAND_NAME } from "../../../platform/brand";
 import { AppIcon } from "../../../platform/ui/brand-mark";
-import { DevicePushSection } from "./device-push-section";
-import {
-	useDevicePushPreference,
-	useDeviceSubmissions,
-} from "./device-submissions";
+import { useDevicePushPreference } from "../../push/ui/device-push-preference";
+import { DevicePushSection } from "../../push/ui/device-push-section";
+import { useDeviceSubmissions } from "./device-submissions";
 import type { DeviceSubmissionRecord } from "./device-submissions";
 
 interface PublicMenuDrawerProps {

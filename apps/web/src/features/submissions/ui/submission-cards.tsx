@@ -1,4 +1,5 @@
-import { formatWon } from "../../../platform/format";
+import { formatWon } from "@jwc/form-core/payment";
+
 import { DateTimeText } from "../../../platform/ui/date-time-text";
 import type { SubmissionTable } from "../domain/submission-table";
 import { IssueMark, PaidToggle, rowName } from "./submission-row";

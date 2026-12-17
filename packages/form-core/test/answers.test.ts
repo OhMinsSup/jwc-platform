@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-	REQUIRED_MESSAGE,
-	validateAnswers,
-	validatePage,
-} from "../src/answers/validate";
+import { validateAnswers, validatePage } from "../src/answers/validate";
 import { formLayout } from "../src/definition/layout";
 import {
 	formatPhone,
@@ -34,7 +30,7 @@ describe(validateAnswers, () => {
 			name: "  ",
 		});
 		expect(result.ok).toBe(false);
-		expect(!result.ok && result.errors.name).toBe(REQUIRED_MESSAGE);
+		expect(!result.ok && result.errors.name).toBe("필수 항목입니다");
 	});
 
 	it("목록에 없는 옵션 값을 거부한다", () => {
@@ -58,7 +54,7 @@ describe(validateAnswers, () => {
 	it("부분 참석인데 참석일시가 없으면 필수 오류", () => {
 		const { arrival_at: _, ...rest } = validRetreatAnswers;
 		const result = validateAnswers(definition, rest);
-		expect(!result.ok && result.errors.arrival_at).toBe(REQUIRED_MESSAGE);
+		expect(!result.ok && result.errors.arrival_at).toBe("필수 항목입니다");
 	});
 
 	it("datetime 범위를 경계값으로 검사한다", () => {
@@ -98,7 +94,7 @@ describe(validateAnswers, () => {
 
 	it("페이지 단위 검증은 해당 페이지 필드만 본다", () => {
 		const result = validatePage(
-			definition,
+			formLayout(definition),
 			{ is_vip: false, name: "홍길동" },
 			"personal",
 		);

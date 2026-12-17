@@ -31,10 +31,6 @@ export function fieldValueChecker(field: FieldDef): ValueChecker {
 	};
 }
 
-export function checkFieldValue(field: FieldDef, raw: unknown): ValueCheck {
-	return fieldValueChecker(field)(raw);
-}
-
 export function formatFieldValue(field: FieldDef, value: AnswerValue): string {
 	return specOf(field).format(field, value);
 }

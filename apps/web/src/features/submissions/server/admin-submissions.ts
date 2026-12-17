@@ -8,11 +8,8 @@ import { spreadsheetEditUrl } from "@jwc/google/spreadsheet-ref";
 import type { StoredSubmission } from "@jwc/submission-store";
 
 import { submissionsRepo } from "../../../platform/server/db";
-import { publishedFormById } from "../../forms/server/definitions";
-import {
-	responseStore,
-	runAdminStoreOp,
-} from "../../forms/server/response-sheet";
+import { openFormResponses } from "../../forms/server/form-responses";
+import { runAdminStoreOp } from "../../forms/server/response-sheet";
 import {
 	buildSubmissionTable,
 	previewFields,
@@ -49,10 +46,10 @@ function toTableRow(
  * 표시는 저장소 순서를 따른다.
  */
 export async function listSubmissionTable(formId: string) {
-	const { definition, sheet } = await publishedFormById(formId);
+	const { definition, sheet, store } = await openFormResponses(formId);
 	const previews = previewFields(definition, PREVIEW_COLUMN_LIMIT);
 	const [records, keys] = await Promise.all([
-		runAdminStoreOp(() => responseStore(sheet, definition).list()),
+		runAdminStoreOp(store.list),
 		submissionsRepo.listStoredKeys(formId),
 	]);
 	const createdAt = new Map(keys.map((key) => [key.id, key.createdAt]));

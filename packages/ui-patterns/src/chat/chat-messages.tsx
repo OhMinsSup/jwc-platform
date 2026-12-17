@@ -47,7 +47,7 @@ export function WelcomePitch({
 	);
 }
 
-/** 다중 페이지 구역 전환 표시 (OpenBot ui-marker 스타일, @jwc/ui Separator 기반) */
+/** 다중 페이지 구역 전환 표시 (@jwc/ui Separator 기반) */
 export function PageDivider({ title }: { title: string }) {
 	return (
 		<div className="ob-turn-enter flex items-center gap-3 py-1">
@@ -102,7 +102,7 @@ function QuestionBubbleBox({
 	);
 }
 
-/** OpenBot 2열 하단 정렬 아바타 + 말풍선 (에이전트 질문) */
+/** 2열 하단 정렬 아바타 + 말풍선 (에이전트 질문) */
 export function AgentQuestionBubble({
 	assistantName,
 	field,
@@ -174,7 +174,7 @@ export function StatementBubble({
 	);
 }
 
-/** OpenBot 반전 고대비 사용자 말풍선 + 호버/터치 수정 마이크로 액션 (@jwc/ui Button 기반) */
+/** 반전 고대비 사용자 말풍선 + 호버/터치 수정 마이크로 액션 (@jwc/ui Button 기반) */
 export function UserAnswerBubble({
 	turn,
 	onEdit,

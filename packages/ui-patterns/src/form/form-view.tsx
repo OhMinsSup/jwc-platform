@@ -5,18 +5,20 @@ import type {
 	PageDef,
 } from "@jwc/form-core/definition/definition";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { formLayout, pageIndexOf } from "@jwc/form-core/definition/layout";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import type { FormLayout } from "@jwc/form-core/definition/layout";
 import { validatePhoneDraft } from "@jwc/form-core/field-types/text";
 import {
 	nextStep,
+	pageIndexOf,
 	previousPageId,
 	resolveVisibility,
 	visibleFields,
 } from "@jwc/form-core/logic/visibility";
 import type { PageStep, Visibility } from "@jwc/form-core/logic/visibility";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { useEventHandler } from "../lib/use-event-handler";
 import { runScopedTransition } from "../lib/view-transition";
 import { EntryAnswer, EntryDialog, withoutEntryField } from "./entry-question";
 import { BoundFieldView } from "./field-view";
@@ -85,35 +87,37 @@ interface PageFormProps {
 	page: PageDef;
 }
 
-function usePageHandlers(props: PageFormProps, inputs: readonly FieldDef[]) {
-	const { answers, definition, errors, fields, layout, next, page } = props;
-	const handleSetAnswer = (fieldId: string, value: AnswerValue | undefined) => {
-		props.onSetAnswer(fieldId, value);
-		const field = inputs.find((item) => item.id === fieldId);
-		if (field?.type === "phone" && typeof value === "string") {
-			const draftError = validatePhoneDraft(value);
-			if (draftError) {
-				props.onErrors({ ...errors, [fieldId]: draftError });
-				return;
+function usePageHandlers(props: PageFormProps) {
+	const { answers, errors, fields, layout, next, page } = props;
+	const handleSetAnswer = useEventHandler(
+		(fieldId: string, value: AnswerValue | undefined) => {
+			props.onSetAnswer(fieldId, value);
+			const field = layout.byId.get(fieldId);
+			if (field?.type === "phone" && typeof value === "string") {
+				const draftError = validatePhoneDraft(value);
+				if (draftError) {
+					props.onErrors({ ...errors, [fieldId]: draftError });
+					return;
+				}
 			}
-		}
-		props.onClearError(fieldId);
-	};
-	const handleBlurField = (fieldId: string) => {
+			props.onClearError(fieldId);
+		},
+	);
+	const handleBlurField = useEventHandler((fieldId: string) => {
 		const value = answers[fieldId];
 		if (value === undefined || value === "") {
 			return;
 		}
-		const checked = validateField(definition, answers, fieldId, layout);
+		const checked = validateField(layout, answers, fieldId);
 		const fieldError = checked.ok ? undefined : checked.errors[fieldId];
 		if (fieldError) {
 			props.onErrors({ ...errors, [fieldId]: fieldError });
 		} else if (fieldId in errors) {
 			props.onClearError(fieldId);
 		}
-	};
+	});
 	const goNext = () => {
-		const result = validatePage(definition, answers, page.id, layout);
+		const result = validatePage(layout, answers, page.id);
 		props.onErrors(result.ok ? {} : result.errors);
 		if (result.ok) {
 			props.onStepChange(next);
@@ -127,10 +131,7 @@ function usePageHandlers(props: PageFormProps, inputs: readonly FieldDef[]) {
 function PageForm(props: PageFormProps) {
 	const { answers, definition, errors, fields, onBack, page } = props;
 	const inputs = withoutEntryField(definition, fields);
-	const { goNext, handleBlurField, handleSetAnswer } = usePageHandlers(
-		props,
-		inputs,
-	);
+	const { goNext, handleBlurField, handleSetAnswer } = usePageHandlers(props);
 	return (
 		<form action={goNext} className="space-y-8" noValidate>
 			<StepHeader description={page.description} title={page.title} />
@@ -188,12 +189,14 @@ function StepStage({
 	previous,
 	props,
 	view,
+	visibility,
 }: {
 	layout: FormLayout;
 	navigateStep: (next: PageStep) => void;
 	previous: string | null;
 	props: FormStepViewProps;
 	view: ReturnType<typeof pageViewOf>;
+	visibility: Visibility;
 }) {
 	const goBack = () => {
 		if (previous) {
@@ -203,12 +206,11 @@ function StepStage({
 	if (props.step.kind === "review") {
 		return (
 			<ReviewStep
-				answers={props.answers}
-				definition={props.definition}
 				onBack={goBack}
 				onEdit={(pageId) => navigateStep({ kind: "page", pageId })}
 				onSubmit={props.onSubmit}
 				preview={props.preview ?? false}
+				review={{ definition: props.definition, layout, visibility }}
 				submitState={props.submitState}
 			/>
 		);
@@ -235,7 +237,7 @@ function StepStage({
  */
 export function FormStepView(props: FormStepViewProps) {
 	const { answers, definition, step } = props;
-	const layout = formLayout(definition);
+	const layout = useMemo(() => formLayout(definition), [definition]);
 	const visibility = resolveVisibility(layout, answers);
 	const previous = previousPageId(layout, visibility, step);
 	const { direction, navigateStep, shellRef } = useStepTransition(
@@ -264,6 +266,7 @@ export function FormStepView(props: FormStepViewProps) {
 					previous={previous}
 					props={props}
 					view={view}
+					visibility={visibility}
 				/>
 			</div>
 		</div>

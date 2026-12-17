@@ -164,3 +164,7 @@ dist
 # Playwright 결과물 (실패 시 trace)
 test-results/
 playwright-report/
+
+# 설치한 에이전트 스킬(skills-lock.json으로 다시 설치)
+/.agents/skills/
+/.claude/skills/

@@ -23,8 +23,8 @@ function migrationSqlList(): string[] {
 
 const { mockEnqueuePaymentPush, testEnv } = vi.hoisted(() => {
 	const enqueuePush = vi.fn<
-		(formTitle: string, submissionId: string) => Promise<void>
-	>(() => Promise.resolve());
+		(formTitle: string, submissionId: string) => Promise<boolean>
+	>(() => Promise.resolve(true));
 	const env = {
 		SITE_URL: "https://forms.example.org",
 		BETTER_AUTH_SECRET: "test-only-auth-secret-longer-than-32-characters",
@@ -105,7 +105,7 @@ const PAID_FORM_DEFINITION: FormDefinition = {
 	payment: { account: "은행 123", amount: { kind: "fixed", value: 30_000 } },
 };
 
-describe("웹푸시 회귀 방어: VAPID 키 교체·SW 경로 검증·중복 입금 알림 차단", () => {
+describe("웹푸시 경계: VAPID 키 교체·SW 경로 검증·중복 입금 알림 차단", () => {
 	afterEach(() => {
 		mockEnqueuePaymentPush.mockClear();
 		vi.unstubAllGlobals();

@@ -190,7 +190,7 @@ function useComposerCommit(
 }
 
 /**
- * OpenBot Composer 구조: 단답/전화/이메일/숫자는 50px 필(pill), 장문은 자동 확장 카드.
+ * 입력창 구조: 단답/전화/이메일/숫자는 50px 필(pill), 장문은 자동 확장 카드.
  * 모든 입력은 @jwc/ui-patterns/form의 FIELD_RENDERERS(@jwc/ui 기반)를 공유한다.
  * 바깥 입력 바(.ob-composer-dock)는 질문마다 다시 만들지 않도록 ChatView가 감싼다.
  */

@@ -18,6 +18,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Plus } from "lucide-react";
 import { useId, useState } from "react";
 
+import { SLUG_SOURCE } from "../../../platform/identifiers";
 import { createFormFn } from "../functions/admin";
 import { formQueryKeys } from "../queries";
 
@@ -35,8 +36,6 @@ const TEMPLATES = [
 	},
 ] as const;
 type Template = (typeof TEMPLATES)[number]["value"];
-
-const SLUG_PATTERN = "[a-z0-9][a-z0-9\\-]{1,60}";
 
 function TemplatePicker({
 	value,
@@ -163,7 +162,7 @@ function SlugField({ form }: { form: CreateFormApi }) {
 							name="slug"
 							onBlur={field.handleBlur}
 							onChange={(event) => field.handleChange(event.target.value)}
-							pattern={SLUG_PATTERN}
+							pattern={SLUG_SOURCE}
 							placeholder="retreat-2027-winter"
 							required
 							value={field.state.value}

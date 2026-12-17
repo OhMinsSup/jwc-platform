@@ -53,7 +53,7 @@ function previousPageId(
 describe("페이지 이동", () => {
 	it("첫 페이지 → 다음 → 마지막 다음은 review", () => {
 		const definition = retreat();
-		expect(firstPageId(definition)).toBe("personal");
+		expect(firstPageId(formLayout(definition))).toBe("personal");
 		expect(nextStep(definition, validRetreatAnswers, "personal")).toStrictEqual(
 			{
 				kind: "page",
@@ -74,6 +74,28 @@ describe("페이지 이동", () => {
 		expect(previousPageId(definition, answers, { kind: "review" })).toBe(
 			"attendance",
 		);
+	});
+
+	it("첫 페이지는 빈 답으로 판정한 표시 규칙을 따른다 (조건이 있어도 빈 답에서 보이면 첫 페이지)", () => {
+		const base = retreat();
+		const [first, second] = base.pages;
+		if (!(first && second)) {
+			throw new Error("fixture pages");
+		}
+		const definition: FormDefinition = {
+			...base,
+			pages: [
+				{
+					...first,
+					showIf: {
+						op: "not",
+						condition: { op: "answered", fieldId: "department" },
+					},
+				},
+				second,
+			],
+		};
+		expect(firstPageId(formLayout(definition))).toBe(first.id);
 	});
 
 	it("첫 페이지의 이전은 null", () => {

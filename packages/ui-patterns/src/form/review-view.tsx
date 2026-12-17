@@ -5,25 +5,22 @@ import type {
 } from "@jwc/form-core/definition/definition";
 import { isDisplayOnly } from "@jwc/form-core/definition/fields";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { formLayout } from "@jwc/form-core/definition/layout";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
-import {
-	resolveVisibility,
-	visibleFields,
-} from "@jwc/form-core/logic/visibility";
-import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
+import { visibleFields } from "@jwc/form-core/logic/visibility";
+import type { Visibility } from "@jwc/form-core/logic/visibility";
+import { computeAmount, exemptionOf, formatWon } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
 
-const WON_FORMAT = new Intl.NumberFormat("ko-KR");
-
-function formatWon(amount: number): string {
-	return `${WON_FORMAT.format(amount)}원`;
+/** 확인 화면이 읽는 값: 정의와, 호출자가 이미 계산한 레이아웃·표시 상태 */
+export interface ReviewSource {
+	definition: FormDefinition;
+	layout: FormLayout;
+	visibility: Visibility;
 }
 
-interface ReviewViewProps {
-	answers: Answers;
-	definition: FormDefinition;
+interface ReviewViewProps extends ReviewSource {
 	onEdit: (pageId: string) => void;
 }
 
@@ -97,9 +94,12 @@ function AmountSummary({
 }
 
 /** 제출 전 확인 화면. 표시값은 시트/문자와 같은 formatFieldValue로 만든다 (표현 일관성). */
-export function ReviewView({ definition, answers, onEdit }: ReviewViewProps) {
-	const layout = formLayout(definition);
-	const visibility = resolveVisibility(layout, answers);
+export function ReviewView({
+	definition,
+	layout,
+	onEdit,
+	visibility,
+}: ReviewViewProps) {
 	const amount = computeAmount(definition, visibility.answers);
 
 	return (

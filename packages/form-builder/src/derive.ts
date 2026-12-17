@@ -5,29 +5,13 @@ import {
 import type { AnchorRole } from "@jwc/form-core/definition/anchors";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldDef, FieldType } from "@jwc/form-core/definition/fields";
-import { formLayout } from "@jwc/form-core/definition/layout";
 import type { FormLayout } from "@jwc/form-core/definition/layout";
 
 import { isConditionSource } from "./conditions";
 
-/**
- * 정의에서 한 번에 계산하는 조회용 인덱스: 표시 순서 레이아웃 + id로 찾기.
- * 컴포넌트마다 find/filter를 반복하지 않고, 상태가 바뀔 때 한 번만 만든다 (O(n)).
- */
-export interface EditorIndex extends FormLayout {
-	byId: ReadonlyMap<string, FieldDef>;
-}
-
-export function buildIndex(definition: FormDefinition): EditorIndex {
-	return {
-		...formLayout(definition),
-		byId: new Map(definition.fields.map((field) => [field.id, field])),
-	};
-}
-
 /** 질문이 놓인 페이지 순서. 놓이지 않았으면 undefined */
 function pageIndexOfField(
-	index: EditorIndex,
+	index: FormLayout,
 	fieldId: string,
 ): number | undefined {
 	const slot = index.slotOf.get(fieldId);
@@ -36,7 +20,7 @@ function pageIndexOfField(
 
 /** 질문 조건에 쓸 수 있는 후보: 자기보다 앞에 표시되는 답변형 질문 */
 export function fieldConditionSources(
-	index: EditorIndex,
+	index: FormLayout,
 	fieldId: string,
 ): FieldDef[] {
 	const self = index.slotOf.get(fieldId) ?? index.fields.length;
@@ -45,7 +29,7 @@ export function fieldConditionSources(
 
 /** 페이지 조건 후보: 이전 페이지들의 답변형 질문 */
 export function pageConditionSources(
-	index: EditorIndex,
+	index: FormLayout,
 	pageIndex: number,
 ): FieldDef[] {
 	const end = index.pageStart[pageIndex] ?? index.fields.length;
@@ -99,7 +83,7 @@ export interface FieldChoice {
  */
 export function anchorChoices(
 	definition: FormDefinition,
-	index: EditorIndex,
+	index: FormLayout,
 	role: AnchorRole,
 ): FieldChoice[] {
 	const allowedTypes: readonly FieldType[] = ANCHOR_ALLOWED_TYPES[role];

@@ -1,13 +1,12 @@
 import type { FormDefinition } from "../definition/definition";
 import { isDisplayOnly } from "../definition/fields";
-import { formLayout, pageIndexOf, pageSlots } from "../definition/layout";
+import { formLayout } from "../definition/layout";
 import type { FormLayout } from "../definition/layout";
-import { checkFieldValue } from "../field-types/values";
-import { resolveVisibility } from "../logic/visibility";
+import { pageIndexOf, resolveVisibility } from "../logic/visibility";
 import type { Answers } from "./value";
 import { isEmptyAnswer } from "./value";
 
-export const REQUIRED_MESSAGE = "필수 항목입니다";
+const REQUIRED_MESSAGE = "필수 항목입니다";
 
 export type AnswerValidation =
 	| { ok: true; answers: Answers }
@@ -19,14 +18,19 @@ function validateSlotRange(
 	start: number,
 	end: number,
 ): AnswerValidation {
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 표시 판정은 값을 비교/복사만 하고, 남는 값은 아래 checkFieldValue가 하나씩 검증한다
-	const visibility = resolveVisibility(layout, raw as Answers);
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 표시 판정은 값을 비교/복사만 하고, 남는 값은 아래 슬롯 검사기가 하나씩 검증한다
+	const visibility = resolveVisibility(layout, raw as Answers, end);
 	const answers: Answers = {};
 	const errors: Record<string, string> = {};
 
 	for (let slot = start; slot < end; slot += 1) {
 		const field = layout.fields[slot];
-		if (!field || visibility.fieldVisible[slot] !== 1 || isDisplayOnly(field)) {
+		const check = layout.checkers[slot];
+		if (
+			!(field && check) ||
+			visibility.fieldVisible[slot] !== 1 ||
+			isDisplayOnly(field)
+		) {
 			continue;
 		}
 		const { id } = field;
@@ -37,7 +41,7 @@ function validateSlotRange(
 			}
 			continue;
 		}
-		const checked = checkFieldValue(field, value);
+		const checked = check(value);
 		if (checked.ok) {
 			answers[id] = checked.value;
 		} else {
@@ -62,27 +66,26 @@ export function validateAnswers(
 	return validateSlotRange(layout, raw, 0, layout.fields.length);
 }
 
-/** 특정 페이지 슬롯 구간 [start, end)만 검사한다 */
+/** 페이지 하나의 슬롯 구간만 검사한다 */
 export function validatePage(
-	definition: FormDefinition,
+	layout: FormLayout,
 	raw: Record<string, unknown>,
 	pageId: string,
-	layout: FormLayout = formLayout(definition),
 ): AnswerValidation {
 	const pageIndex = pageIndexOf(layout, pageId);
 	if (pageIndex < 0) {
 		return { ok: true, answers: {} };
 	}
-	const { start, end } = pageSlots(layout, pageIndex);
+	const start = layout.pageStart[pageIndex] ?? 0;
+	const end = layout.pageStart[pageIndex + 1] ?? 0;
 	return validateSlotRange(layout, raw, start, end);
 }
 
-/** 단일 필드 슬롯 하나만 검사한다 */
+/** 필드 하나만 검사한다 (그 슬롯 앞까지만 표시를 판정한다) */
 export function validateField(
-	definition: FormDefinition,
+	layout: FormLayout,
 	raw: Record<string, unknown>,
 	fieldId: string,
-	layout: FormLayout = formLayout(definition),
 ): AnswerValidation {
 	const slot = layout.slotOf.get(fieldId);
 	if (slot === undefined) {

@@ -11,9 +11,8 @@ import { classifyError } from "../../../platform/server/errors/classify";
 import { DomainError } from "../../../platform/server/errors/domain-error";
 import { captureException, log } from "../../../platform/server/log";
 import { webPushConfig } from "../../../platform/server/runtime";
-import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
-import { enqueuePaymentConfirmedPush } from "./push";
+import { openFormResponses } from "../../forms/server/form-responses";
+import { enqueuePaymentConfirmedPushBestEffort } from "./push";
 
 /**
  * 3시간 주기 Google Sheets 납입 상태 동기화 → 입금 확인 웹푸시 자동 적재.
@@ -32,18 +31,16 @@ interface PaymentSyncForm {
 }
 
 export interface PaymentPushSyncDeps {
-	claimPaymentPush: (submissionId: string, now: number) => Promise<boolean>;
-	enqueuePaymentPush: (
-		formTitle: string,
-		submissionId: string,
-	) => Promise<number>;
 	isPushConfigured: () => boolean;
 	listPendingCandidates: () => Promise<readonly PendingPaymentPushCandidate[]>;
 	loadForm: (formId: string) => Promise<PaymentSyncForm | null>;
-	releasePaymentPush: (
+	notifyPaid: (
+		formTitle: string,
 		submissionId: string,
-		claimedAt: number,
-	) => Promise<void>;
+		now: number,
+	) => Promise<boolean>;
+	/** 알림을 보낼 일이 없는 대상을 발송 처리해 다음 주기 후보에서 뺀다 */
+	settle: (submissionId: string, now: number) => Promise<unknown>;
 }
 
 export interface PaymentPushSyncSummary {
@@ -67,31 +64,18 @@ function groupByForm(
 	return grouped;
 }
 
-async function notifyOnePaidSubmission(
+async function settleAll(
 	deps: PaymentPushSyncDeps,
-	formTitle: string,
-	submissionId: string,
+	ids: Iterable<string>,
 	now: number,
-): Promise<boolean> {
-	const claimed = await deps.claimPaymentPush(submissionId, now);
-	if (!claimed) {
-		return false;
-	}
-	try {
-		const queued = await deps.enqueuePaymentPush(formTitle, submissionId);
-		return queued > 0;
-	} catch (error) {
-		await deps.releasePaymentPush(submissionId, now);
-		const failure = classifyError(error);
-		log.warn("push.enqueue_failed", {
-			code: failure.code,
-			error: failure.internalMessage,
-			kind: "payment_confirmed",
-		});
-		return false;
-	}
+): Promise<void> {
+	await Promise.all(Array.from(ids, (id) => deps.settle(id, now)));
 }
 
+/**
+ * 한 폼의 후보를 처리한다. 납입 완료 → 알림, 면제·회비 없는 폼 → 대상에서 뺀다.
+ * 미납 대상은 나중에 납입할 수 있으니 남긴다.
+ */
 async function syncSingleForm(
 	deps: PaymentPushSyncDeps,
 	formId: string,
@@ -99,30 +83,32 @@ async function syncSingleForm(
 	now: number,
 ): Promise<number> {
 	const loaded = await deps.loadForm(formId);
-	if (!loaded?.definition.payment) {
+	if (!loaded) {
+		return 0;
+	}
+	const { definition } = loaded;
+	if (!definition.payment) {
+		await settleAll(deps, candidateIds, now);
 		return 0;
 	}
 	const records = await loaded.listRecords();
+	const exempt: string[] = [];
 	let notified = 0;
 	for (const record of records) {
-		if (
-			!candidateIds.has(record.id) ||
-			!record.paid ||
-			!owesPayment(computeAmount(loaded.definition, record.answers))
-		) {
+		if (!candidateIds.has(record.id)) {
 			continue;
 		}
-		// oxlint-disable-next-line no-await-in-loop -- D1 선점과 큐 적재를 건별로 안전하게 격리한다
-		const sent = await notifyOnePaidSubmission(
-			deps,
-			loaded.definition.title,
-			record.id,
-			now,
-		);
-		if (sent) {
+		if (!owesPayment(computeAmount(definition, record.answers))) {
+			exempt.push(record.id);
+		} else if (
+			record.paid &&
+			// oxlint-disable-next-line no-await-in-loop -- D1 선점과 큐 적재를 건별로 안전하게 격리한다
+			(await deps.notifyPaid(definition.title, record.id, now))
+		) {
 			notified += 1;
 		}
 	}
+	await settleAll(deps, exempt, now);
 	return notified;
 }
 
@@ -164,18 +150,12 @@ export function createPaymentPushSync(deps: PaymentPushSyncDeps) {
 }
 
 const defaultPaymentPushSync = createPaymentPushSync({
-	claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-	enqueuePaymentPush: enqueuePaymentConfirmedPush,
 	isPushConfigured: () => webPushConfig() !== null,
 	listPendingCandidates: pushSubscriptionsRepo.listPendingPaymentPushCandidates,
 	loadForm: async (formId) => {
 		try {
-			const { definition, sheet } = await publishedFormById(formId);
-			const store = responseStore(sheet, definition);
-			return {
-				definition,
-				listRecords: () => store.list(),
-			};
+			const { definition, store } = await openFormResponses(formId);
+			return { definition, listRecords: store.list };
 		} catch (error) {
 			if (error instanceof DomainError && error.code === "not_found") {
 				return null;
@@ -183,7 +163,8 @@ const defaultPaymentPushSync = createPaymentPushSync({
 			throw error;
 		}
 	},
-	releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+	notifyPaid: enqueuePaymentConfirmedPushBestEffort,
+	settle: submissionsRepo.claimPaymentPushNotification,
 });
 
 export function syncPaymentConfirmedPushes(

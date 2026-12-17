@@ -22,7 +22,7 @@ read_when: 서버 함수, 기능 서비스, 오류 분류, 로그·PostHog 관�
 ## 요약
 
 - `apps/web/src/`는 기능 단위(`features/<기능>/`)와 공통 기반(`platform/`)으로 나눕니다.
-- 의존 방향 `routes → features → platform → packages`와 `features/*/domain|model`의 순수성(I/O·UI·바깥 계층 금지)은 `vite.config.ts` `LAYER_RULES`가 린트로 강제합니다.
+- 의존 방향 `routes → features → platform → packages`, 기능 사이 순서(`FEATURE_ORDER`: 앞선 기능만 import), `features/*/domain|model`의 순수성(I/O·UI·바깥 계층 금지)은 `vite.config.ts`가 린트로 강제합니다. 두 기능이 함께 쓰는 화면 조각(Turnstile 확인, 브라우저 저장)은 `platform/ui`에 둡니다.
 - 환경 변수는 `platform/server/runtime.ts`, `void/db`는 `platform/server/db.ts` 한 곳에서만 읽고 조립합니다.
 - 모든 서버 실패는 오류 카탈로그(`platform/server/errors/catalog.ts`)로 분류하고, 사용자에게는 `DomainError` 문장만 노출합니다.
 - 로그·분석 이벤트는 카탈로그에 먼저 선언하고, 큐 payload는 `encryptJson`으로 암호화합니다.

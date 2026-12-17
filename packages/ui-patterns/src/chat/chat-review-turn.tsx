@@ -1,5 +1,3 @@
-import type { Answers } from "@jwc/form-core/answers/value";
-import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { ConversationProgress } from "@jwc/form-core/logic/conversation";
 import { Button } from "@jwc/ui/components/button";
 import { Check, Loader2 } from "lucide-react";
@@ -7,18 +5,18 @@ import { Check, Loader2 } from "lucide-react";
 import { Callout } from "../components/callout";
 import { VenueDirections } from "../components/map-directions";
 import { ReviewView } from "../form/review-view";
+import type { ReviewSource } from "../form/review-view";
 import type { FormSubmitUiState } from "../form/step-parts";
 import { AgentAvatar, TypingDots } from "./agent-avatar";
 
 interface ChatReviewTurnProps {
-	answers: Answers;
 	assistantName: string;
-	definition: FormDefinition;
 	onEditPage: (pageId: string) => void;
 	onSubmit: () => Promise<void> | void;
 	preview: boolean;
 	progress: ConversationProgress;
 	responding?: boolean;
+	review: ReviewSource;
 	submitState: FormSubmitUiState;
 }
 
@@ -85,16 +83,15 @@ function ReviewLeadBubble({
 	);
 }
 
-/** 모든 대화 문항이 끝났을 때 OpenBot 요약 스타일로 보여주는 최종 확인·제출 카드 */
+/** 모든 대화 문항이 끝났을 때 요약으로 보여주는 최종 확인·제출 카드 */
 export function ChatReviewTurn({
-	answers,
 	assistantName,
-	definition,
 	onEditPage,
 	onSubmit,
 	preview,
 	progress,
 	responding = false,
+	review,
 	submitState,
 }: ChatReviewTurnProps) {
 	return (
@@ -106,11 +103,7 @@ export function ChatReviewTurn({
 				responding={responding}
 			/>
 			<div className="ob-review-body space-y-4">
-				<ReviewView
-					answers={answers}
-					definition={definition}
-					onEdit={onEditPage}
-				/>
+				<ReviewView {...review} onEdit={onEditPage} />
 				<VenueDirections variant="compact" />
 				{submitState.humanWidget}
 				{submitState.error && (

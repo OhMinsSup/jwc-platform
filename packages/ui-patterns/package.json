@@ -2,7 +2,7 @@
 	"name": "@jwc/ui-patterns",
 	"version": "0.1.0",
 	"private": true,
-	"description": "@jwc/ui(@ui-sdk/react) 위에 만든 재사용 UI 패턴(공통 컨트롤·폼 렌더러·OpenBot 에이전트 채팅 UI). 의미 색·채팅 스타일은 ./styles.css.",
+	"description": "@jwc/ui(@ui-sdk/react) 위에 만든 재사용 UI 패턴(공통 컨트롤·폼 렌더러·에이전트 채팅 UI). 의미 색·채팅 스타일은 ./styles.css.",
 	"type": "module",
 	"exports": {
 		"./chat/*": "./src/chat/*.tsx",

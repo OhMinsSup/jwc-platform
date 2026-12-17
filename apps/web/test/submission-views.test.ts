@@ -10,7 +10,6 @@ import {
 import {
 	buildSubmissionView,
 	maskPhone,
-	paymentStateOf,
 } from "../src/features/submissions/domain/submission-view";
 
 const SUBMITTED_AT = Date.UTC(2026, 4, 1, 3, 0, 0);
@@ -28,16 +27,6 @@ describe(maskPhone, () => {
 		expect(maskPhone("010-1234-5678")).toBe("010-****-5678");
 		expect(maskPhone("010-123-4567")).toBe("010-***-4567");
 		expect(maskPhone("02-1234-5678")).toBe("02-1234-5678");
-	});
-});
-
-describe(paymentStateOf, () => {
-	it("금액 없음은 null, 0원(면제)은 free, 유료는 paid/unpaid로 나눈다", () => {
-		expect(paymentStateOf({ amount: null, paid: false })).toBeNull();
-		expect(paymentStateOf({ amount: 0, paid: false })).toBe("free");
-		expect(paymentStateOf({ amount: 0, paid: true })).toBe("free");
-		expect(paymentStateOf({ amount: 65_000, paid: true })).toBe("paid");
-		expect(paymentStateOf({ amount: 65_000, paid: false })).toBe("unpaid");
 	});
 });
 
@@ -64,6 +53,8 @@ describe(buildSubmissionView, () => {
 			answers: { ...validated.answers, inviter: "누출방지" },
 			paid: false,
 			createdAt: SUBMITTED_AT,
+			slug: "retreat",
+			accepting: true,
 		});
 		expect(view.amount).toBe(65_000);
 		expect(view.exemption).toBeNull();
@@ -73,6 +64,27 @@ describe(buildSubmissionView, () => {
 		expect(view.items.some((item) => item.label === "초대해 준 친구")).toBe(
 			false,
 		);
+	});
+});
+
+function viewOf(accepting: boolean) {
+	return buildSubmissionView({
+		definition: retreatDefinition(),
+		answers: {},
+		paid: false,
+		createdAt: SUBMITTED_AT,
+		slug: "retreat",
+		accepting,
+	});
+}
+
+describe("buildSubmissionView 수정 진입점", () => {
+	it("접수 중이면 신청서 주소(slug)를 돌려 수정하기 버튼을 보이게 한다", () => {
+		expect(viewOf(true).editSlug).toBe("retreat");
+	});
+
+	it("마감·접수 전이면 수정할 수 없으므로 null", () => {
+		expect(viewOf(false).editSlug).toBeNull();
 	});
 });
 

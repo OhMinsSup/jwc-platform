@@ -17,8 +17,6 @@ import { Loader2, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { formPath } from "../../../platform/search";
-import { pushQueryKeys } from "../../push/queries";
-import { submissionQueryKeys } from "../../submissions/queries";
 import { deleteFormFn } from "../functions/admin";
 import { formQueryKeys } from "../queries";
 
@@ -52,15 +50,10 @@ function useDeleteFormAction(
 			}
 			onClose();
 			await onDeleted?.();
-			queryClient.removeQueries({ queryKey: formQueryKeys.detail(form.id) });
 			queryClient.removeQueries({
-				queryKey: formQueryKeys.publicForm(form.slug),
-			});
-			queryClient.removeQueries({
-				queryKey: submissionQueryKeys.list(form.id),
-			});
-			queryClient.removeQueries({
-				queryKey: pushQueryKeys.formSummary(form.id),
+				predicate: (query) =>
+					query.queryKey.includes(form.id) ||
+					query.queryKey.includes(form.slug),
 			});
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: formQueryKeys.adminList() }),

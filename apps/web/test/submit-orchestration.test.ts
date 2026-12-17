@@ -154,7 +154,7 @@ describe(createSubmitter, () => {
 		]);
 	});
 
-	it("회귀: claimKey 당시 storedAt=null이어도 락 획득 시 최신 storedAt을 읽어 재제출로 처리한다", async () => {
+	it("claimKey 당시 storedAt=null이어도 락 획득 시 최신 storedAt을 읽어 재제출로 처리한다", async () => {
 		const h = makeHarness();
 		const first = await h.submit("retreat", RAW, OPEN_AT);
 		await h.store.setPaid(first.submissionId, true);
@@ -192,6 +192,47 @@ describe(createSubmitter, () => {
 		const stored = await h.store.get(first.submissionId);
 		expect(stored?.paid).toBe(true);
 		expect(staleClaimSubmit.enqueue.mock.calls[0]?.[2].kind).toBe("onUpdate");
+	});
+
+	it("수정하기(editId)는 가려진 전화번호 없이 보내도 저장된 번호로 같은 신청을 덮어쓴다", async () => {
+		const h = makeHarness();
+		const first = await h.submit("retreat", RAW, OPEN_AT);
+		const { phone: _hidden, ...withoutPhone } = RAW;
+
+		const edited = await h.submit(
+			"retreat",
+			{ ...withoutPhone, name: "김철수" },
+			OPEN_AT + 1000,
+			first.submissionId,
+		);
+		expect(edited).toStrictEqual({
+			submissionId: first.submissionId,
+			isNew: false,
+		});
+		const stored = await h.store.get(first.submissionId);
+		expect(stored?.answers.name).toBe("김철수");
+		expect(stored?.answers.phone).toBe("01012345678");
+	});
+
+	it("수정하기(editId)로 전화번호를 바꿔 보내도 저장된 번호를 지킨다", async () => {
+		const h = makeHarness();
+		const first = await h.submit("retreat", RAW, OPEN_AT);
+		const edited = await h.submit(
+			"retreat",
+			{ ...RAW, phone: "010-9999-9999" },
+			OPEN_AT + 1000,
+			first.submissionId,
+		);
+		expect(edited.submissionId).toBe(first.submissionId);
+		const stored = await h.store.get(first.submissionId);
+		expect(stored?.answers.phone).toBe("01012345678");
+	});
+
+	it("이 신청서에 없는 editId면 not_found로 거절한다", async () => {
+		const h = makeHarness();
+		await expect(
+			h.submit("retreat", RAW, OPEN_AT, "missing-submission-id"),
+		).rejects.toMatchObject({ code: "not_found" });
 	});
 
 	it("저장소 쓰기가 실패하면 임대 락을 즉시 해제해 다음 시도가 막히지 않게 한다", async () => {

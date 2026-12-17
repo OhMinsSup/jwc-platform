@@ -16,7 +16,7 @@ import {
 import { FormRunner } from "../src/features/form-engine/form-runner";
 import {
 	clearDraft,
-	draftStore,
+	readDraft,
 	setDraftAnswer,
 } from "../src/features/form-engine/store";
 
@@ -276,7 +276,7 @@ describe("에이전트 채팅 모드 (FormRunner → ChatRunner)", () => {
 
 		expect(stayedOnNote).toBe(true);
 		expect(container.textContent).toContain("모든 항목을 입력해 주셨어요");
-		expect(draftStore.get().drafts[SLUG]?.note).toBe("기대됩니다");
+		expect(readDraft(SLUG).note).toBe("기대됩니다");
 	});
 
 	it("presentation이 없거나 form 모드이면 기존 폼 UI로 렌더링한다", async () => {

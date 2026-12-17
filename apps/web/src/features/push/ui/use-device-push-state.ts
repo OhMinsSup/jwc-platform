@@ -16,7 +16,7 @@ import type { DevicePushCapability } from "./device-push";
 import {
 	setDevicePushPreference,
 	useDevicePushPreference,
-} from "./device-submissions";
+} from "./device-push-preference";
 
 export type PushVisualState = "active" | "standby" | "idle";
 

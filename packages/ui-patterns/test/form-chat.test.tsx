@@ -233,7 +233,7 @@ describe("@jwc/ui-patterns form & chat 모듈", () => {
 		expect(onSubmit).toHaveBeenCalledWith({ phone: "01012345678" });
 	});
 
-	it("Bird 스타일 플로팅 헤더에서 에이전트 허브(3탭)와 좌측 내비게이션 드로어를 열고 이동한다", async () => {
+	it("플로팅 대화 헤더에서 에이전트 허브(3탭)와 좌측 내비게이션 드로어를 열고 이동한다", async () => {
 		const user = userEvent.setup();
 		render(<ChatHarness onSubmit={vi.fn<(answers: Answers) => void>()} />);
 

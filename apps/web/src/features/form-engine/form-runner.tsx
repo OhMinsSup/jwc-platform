@@ -4,15 +4,17 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { ChatView } from "@jwc/ui-patterns/chat/chat-view";
 import { FormStepView } from "@jwc/ui-patterns/form/form-view";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { BRAND_NAME } from "../../platform/brand";
-import { useHumanCheck } from "./human-check";
+import { useHumanCheck } from "../../platform/ui/human-check";
+import { lockedEditDefinition } from "../submissions/domain/edit-lock";
 import {
 	clearDraft,
 	setDraftAnswer,
 	setDraftSkipped,
 	useDraft,
+	useDraftEdit,
 	useDraftSkipped,
 } from "./store";
 import { useSubmit } from "./use-submit";
@@ -57,6 +59,7 @@ function reportFirstFieldError(
 function useSubmitHandlers(args: {
 	answers: Answers;
 	definition: FormDefinition;
+	editId: string | undefined;
 	human: ReturnType<typeof useHumanCheck>;
 	onStepChange: (step: PageStep) => void;
 	setErrors: (errors: Record<string, string>) => void;
@@ -66,13 +69,14 @@ function useSubmitHandlers(args: {
 	const {
 		answers,
 		definition,
+		editId,
 		human,
 		onStepChange,
 		setErrors,
 		slug,
 		vapidPublicKey,
 	} = args;
-	const submit = useSubmit(slug, definition, vapidPublicKey);
+	const submit = useSubmit(slug, definition, { editId, vapidPublicKey });
 	const handleChatSubmit = async (
 		resolvedAnswers: Answers,
 		onFieldError: (fieldId: string, message: string) => void,
@@ -92,27 +96,25 @@ function useSubmitHandlers(args: {
 	return { handleChatSubmit, handleFormSubmit, submit };
 }
 
-function useRunnerBindings(props: FormRunnerProps) {
-	const { definition, onStepChange, preview = false, slug } = props;
-	const answers = useDraft(slug);
-	const skipped = useDraftSkipped(slug);
-	const human = useHumanCheck(
-		preview ? null : (props.turnstileSiteKey ?? null),
+/**
+ * 신청 내역 → 수정하기로 연 초안이면 식별·전화번호 질문을 가린 값의 안내문으로 바꾼다
+ * (원본 없이 다시 내고, 서버가 저장된 값을 쓴다). 미리보기는 늘 원래 정의.
+ */
+function useEditableDefinition(props: FormRunnerProps) {
+	const edit = useDraftEdit(props.slug);
+	const active = props.preview ? null : edit;
+	const definition = useMemo(
+		() =>
+			active
+				? lockedEditDefinition(props.definition, active.masked)
+				: props.definition,
+		[active, props.definition],
 	);
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const { handleChatSubmit, handleFormSubmit, submit } = useSubmitHandlers({
-		answers,
-		definition,
-		human,
-		onStepChange,
-		setErrors,
-		slug,
-		vapidPublicKey: preview ? null : (props.vapidPublicKey ?? null),
-	});
-	const handleClearError = useCallback(
-		(fieldId: string) => setErrors((cur) => withoutFieldError(cur, fieldId)),
-		[],
-	);
+	return { definition, editId: active?.submissionId };
+}
+
+/** 초안 쓰기 핸들러 (slug마다 고정) */
+function useDraftHandlers(slug: string) {
 	const handleSetAnswer = useCallback(
 		(fieldId: string, value: AnswerValue | undefined) =>
 			setDraftAnswer(slug, fieldId, value),
@@ -123,6 +125,37 @@ function useRunnerBindings(props: FormRunnerProps) {
 		[slug],
 	);
 	const handleReset = useCallback(() => clearDraft(slug), [slug]);
+	return { handleReset, handleSetAnswer, handleSetSkipped };
+}
+
+function useRunnerBindings(
+	props: FormRunnerProps,
+	editable: ReturnType<typeof useEditableDefinition>,
+) {
+	const { onStepChange, preview = false, slug } = props;
+	const { definition, editId } = editable;
+	const answers = useDraft(slug);
+	const skipped = useDraftSkipped(slug);
+	const human = useHumanCheck(
+		preview ? null : (props.turnstileSiteKey ?? null),
+	);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const { handleChatSubmit, handleFormSubmit, submit } = useSubmitHandlers({
+		answers,
+		definition,
+		editId,
+		human,
+		onStepChange,
+		setErrors,
+		slug,
+		vapidPublicKey: preview ? null : (props.vapidPublicKey ?? null),
+	});
+	const handleClearError = useCallback(
+		(fieldId: string) => setErrors((cur) => withoutFieldError(cur, fieldId)),
+		[],
+	);
+	const { handleReset, handleSetAnswer, handleSetSkipped } =
+		useDraftHandlers(slug);
 	return {
 		answers,
 		errors,
@@ -148,14 +181,10 @@ function useRunnerBindings(props: FormRunnerProps) {
  * @jwc/ui-patterns의 제어형 ChatView / FormStepView에 연결한다.
  */
 export function FormRunner(props: FormRunnerProps) {
-	const {
-		asHeading = false,
-		definition,
-		onStepChange,
-		preview = false,
-		step,
-	} = props;
-	const state = useRunnerBindings(props);
+	const { asHeading = false, onStepChange, preview = false, step } = props;
+	const editable = useEditableDefinition(props);
+	const { definition } = editable;
+	const state = useRunnerBindings(props, editable);
 
 	const mode = presentationModeOf(definition);
 

@@ -114,6 +114,67 @@ const IO_MODULES = [
 	"@jwc/web-push/sender",
 ];
 
+/**
+ * 기능 사이 의존 방향: 앞선 기능만 import한다 (순환 금지). 새 기능은 이 줄에 자리를 정해 넣는다.
+ */
+const FEATURE_ORDER = [
+	"design-system",
+	"admin-access",
+	"forms",
+	"form-builder",
+	"push",
+	"submissions",
+	"form-engine",
+] as const;
+
+interface ImportPattern {
+	group: string[];
+	message: string;
+}
+
+const PURE_LAYER_PATTERNS: ImportPattern[] = [
+	{
+		group: IO_MODULES,
+		message: "domain/model은 순수 함수만 둔다 (I/O·UI 모듈 금지)",
+	},
+	{
+		group: ["**/server/**", "**/ui/**", "**/platform/**"],
+		message: "domain/model은 바깥 계층을 import하지 않는다",
+	},
+];
+
+function restrictImports(patterns: ImportPattern[]): OxlintOverride["rules"] {
+	return { "no-restricted-imports": ["error", { patterns }] };
+}
+
+function featureRules(feature: string, index: number): OxlintOverride[] {
+	const later = FEATURE_ORDER.slice(index + 1);
+	const featurePatterns: ImportPattern[] =
+		later.length === 0
+			? []
+			: [
+					{
+						group: later.map((name) => `**/${name}/**`),
+						message: `${feature}는 FEATURE_ORDER에서 앞선 기능만 import한다`,
+					},
+				];
+	return [
+		{
+			files: [`apps/web/src/features/${feature}/**`],
+			rules: restrictImports(featurePatterns),
+		},
+		{
+			files: [
+				`apps/web/src/features/${feature}/domain/**`,
+				`apps/web/src/features/${feature}/model/**`,
+			],
+			rules: restrictImports([...featurePatterns, ...PURE_LAYER_PATTERNS]),
+		},
+	];
+}
+
+const FEATURE_RULES = FEATURE_ORDER.flatMap(featureRules);
+
 const LAYER_RULES: OxlintOverride[] = [
 	{
 		// 공용 패키지는 앱을 모른다 (재사용/교체 가능하게)
@@ -149,30 +210,7 @@ const LAYER_RULES: OxlintOverride[] = [
 			],
 		},
 	},
-	{
-		// 순수 판단 계층: 데이터만 받고 돌려준다 (I/O, UI, 서버 모듈 금지)
-		files: [
-			"apps/web/src/features/*/domain/**",
-			"apps/web/src/features/*/model/**",
-		],
-		rules: {
-			"no-restricted-imports": [
-				"error",
-				{
-					patterns: [
-						{
-							group: IO_MODULES,
-							message: "domain/model은 순수 함수만 둔다 (I/O·UI 모듈 금지)",
-						},
-						{
-							group: ["**/server/**", "**/ui/**", "**/platform/**"],
-							message: "domain/model은 바깥 계층을 import하지 않는다",
-						},
-					],
-				},
-			],
-		},
-	},
+	...FEATURE_RULES,
 	{
 		// 디자인 시스템 거버넌스 (DESIGN.md, ADR-0030): UI 소스에서 임의 크기·자간·하드코딩 HEX 색상 유틸리티 금지
 		files: [
@@ -245,7 +283,7 @@ const presets = mergePresets(core, react, tanstack, vitest);
 
 export default defineConfig({
 	fmt: {
-		// 기존 코드 스타일 유지 (탭, 큰따옴표, 80칸)
+		// 코드 스타일: 탭, 큰따옴표, 80칸
 		useTabs: true,
 		singleQuote: false,
 		semi: true,

@@ -88,7 +88,7 @@ function StackStatusMessage({
 	);
 }
 
-/** OpenBot ComposerStack: 입력창 위 가장자리 뒤에 겹쳐 열리는 상태·오류 드로어 */
+/** 입력창 위 가장자리 뒤에 겹쳐 열리는 상태·오류 드로어 */
 export function ComposerStackBanner({
 	error,
 	errorId,

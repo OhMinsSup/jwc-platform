@@ -5,7 +5,7 @@ import { ArrowRight, CalendarX, ReceiptText } from "lucide-react";
 
 import type { listOpenFormsFn } from "../features/forms/functions/public";
 import { openFormsQueryOptions } from "../features/forms/queries";
-import { PublicMenuDrawer } from "../features/push/ui/public-menu-drawer";
+import { PublicMenuDrawer } from "../features/submissions/ui/public-menu-drawer";
 import { pageMeta } from "../platform/metadata";
 import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";

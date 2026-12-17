@@ -9,8 +9,7 @@ import {
 	smsSender,
 	submissionLink,
 } from "../../../platform/server/runtime";
-import { allPublishedForms } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
+import { openAllFormResponses } from "../../forms/server/form-responses";
 import { createSubmissionLookup } from "./lookup-runner";
 
 const defaultLookup = createSubmissionLookup({
@@ -18,12 +17,11 @@ const defaultLookup = createSubmissionLookup({
 	dataKeys,
 	findStoredKeys: submissionsRepo.listStoredKeysByIdentity,
 	listForms: async () => {
-		const published = await allPublishedForms();
-		return published.map(({ form, definition, sheet }) => ({
+		const opened = await openAllFormResponses();
+		return opened.map(({ definition, form, store }) => ({
 			id: form.id,
 			definition,
-			read: (submissionId: string) =>
-				responseStore(sheet, definition).get(submissionId),
+			read: store.get,
 		}));
 	},
 	sendSms: (to, text) => smsSender().send(to, text),

@@ -14,7 +14,10 @@ import { audited } from "../admin-access/server/audit";
 import { listSubmissionTable } from "./server/admin-submissions";
 import { requestSubmissionLookup } from "./server/lookup";
 import { markPaid } from "./server/mark-paid";
-import { loadSubmissionView } from "./server/submission-view";
+import {
+	loadSubmissionEditDraft,
+	loadSubmissionView,
+} from "./server/submission-view";
 import { submitAnswers } from "./server/submit";
 
 /**
@@ -46,6 +49,8 @@ export const submitFormFn = createServerFn({ method: "POST" })
 				.record(z.string().max(MAX_ANSWER_KEY_LENGTH), AnswerValue)
 				.refine((value) => Object.keys(value).length <= MAX_ANSWER_KEYS),
 			turnstileToken: z.string().max(MAX_TOKEN_LENGTH).optional(),
+			/** 신청 내역 → 수정하기로 연 신청이면 그 신청 id (잠긴 질문은 저장된 값을 쓴다) */
+			editId: ID.optional(),
 		}),
 	)
 	.handler(({ data }) =>
@@ -54,7 +59,7 @@ export const submitFormFn = createServerFn({ method: "POST" })
 			const ip = clientIpOf(getRequestHeaders());
 			await enforceRateLimit("submit", `${data.slug}:${ip}`, now);
 			await assertHuman(turnstileConfig(), data.turnstileToken, ip);
-			return await submitAnswers(data.slug, data.answers, now);
+			return await submitAnswers(data.slug, data.answers, now, data.editId);
 		}),
 	);
 
@@ -68,6 +73,20 @@ export const getSubmissionViewFn = createServerFn({ method: "GET" })
 				Date.now(),
 			);
 			return await loadSubmissionView(data.id);
+		}),
+	);
+
+/** 신청 내역 → 수정하기: 저장된 답을 돌려준다. 식별·전화번호는 가린 값만 (접수 중일 때만) */
+export const getSubmissionEditDraftFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: ID }))
+	.handler(({ data }) =>
+		toResult("public.submissionEditDraft", async () => {
+			await enforceRateLimit(
+				"submission_view",
+				clientIpOf(getRequestHeaders()),
+				Date.now(),
+			);
+			return await loadSubmissionEditDraft(data.id);
 		}),
 	);
 

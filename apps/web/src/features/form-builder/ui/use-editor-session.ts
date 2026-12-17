@@ -1,8 +1,8 @@
-import { buildIndex } from "@jwc/form-builder/derive";
-import type { EditorIndex } from "@jwc/form-builder/derive";
 import { validateDefinition } from "@jwc/form-builder/issues";
 import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { formLayout } from "@jwc/form-core/definition/layout";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { useBlocker } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -63,10 +63,7 @@ export function useEditorState(
 		(state) => state.definition !== state.saved,
 	);
 
-	const index: EditorIndex = useMemo(
-		() => buildIndex(definition),
-		[definition],
-	);
+	const index: FormLayout = useMemo(() => formLayout(definition), [definition]);
 	const deferred = useDeferredValue(definition, initial);
 	const issues: IssueIndex = useMemo(
 		() => validateDefinition(deferred),

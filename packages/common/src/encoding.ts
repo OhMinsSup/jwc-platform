@@ -58,20 +58,6 @@ export function utf8(text: string): Uint8Array<ArrayBuffer> {
 	return UTF8_ENCODER.encode(text);
 }
 
-/** 길이 노출 없는 상수 시간 비교 (서명/시크릿 비교용) */
-export function timingSafeEqual(a: string, b: string): boolean {
-	const left = utf8(a);
-	const right = utf8(b);
-	// oxlint-disable-next-line no-bitwise -- 상수 시간 비교에는 비트 연산이 의도적으로 필요하다
-	let diff = left.length ^ right.length;
-	const length = Math.max(left.length, right.length);
-	for (let i = 0; i < length; i += 1) {
-		// oxlint-disable-next-line no-bitwise -- 상수 시간 비교 (분기 없이 차이 누적)
-		diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
-	}
-	return diff === 0;
-}
-
 const ID_BYTES = 16;
 
 /** 추측 불가능한 128비트 식별자 (URL 안전) */

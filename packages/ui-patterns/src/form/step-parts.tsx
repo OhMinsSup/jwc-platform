@@ -1,5 +1,3 @@
-import type { Answers } from "@jwc/form-core/answers/value";
-import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { Button } from "@jwc/ui/components/button";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -7,6 +5,7 @@ import type { ReactNode } from "react";
 import { Callout } from "../components/callout";
 import { VenueDirections } from "../components/map-directions";
 import { ReviewView } from "./review-view";
+import type { ReviewSource } from "./review-view";
 
 export interface FormSubmitUiState {
 	error: string | null;
@@ -76,20 +75,18 @@ export function NavButtons({
 }
 
 export function ReviewStep({
-	answers,
-	definition,
 	onBack,
 	onEdit,
 	onSubmit,
 	preview,
+	review,
 	submitState,
 }: {
-	answers: Answers;
-	definition: FormDefinition;
 	onBack: () => void;
 	onEdit: (pageId: string) => void;
 	onSubmit: () => Promise<void> | void;
 	preview: boolean;
+	review: ReviewSource;
 	submitState: FormSubmitUiState;
 }) {
 	return (
@@ -98,7 +95,7 @@ export function ReviewStep({
 				description="입력한 내용을 확인하고 제출해주세요."
 				title="신청 내용 확인"
 			/>
-			<ReviewView answers={answers} definition={definition} onEdit={onEdit} />
+			<ReviewView {...review} onEdit={onEdit} />
 			<VenueDirections variant="compact" />
 			{submitState.humanWidget}
 			{submitState.error && (

@@ -7,6 +7,7 @@ import { createSqliteTestDb } from "@jwc/db/testing";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { createPaymentNotice } from "../src/features/push/server/payment-notice";
 import { createPaymentPushSync } from "../src/features/push/server/payment-sync";
 import type { PaymentSyncRecord } from "../src/features/push/server/payment-sync";
 
@@ -78,7 +79,7 @@ async function seedFormWithSubscriber(
 }
 
 describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
-	it("시트에서 납입 완료된 대상만 1회 푸시 적재하고 면제·미납·이미 발송된 건은 건너뛴다", async () => {
+	it("시트에서 납입 완료된 대상만 1회 푸시 적재하고, 면제 대상은 대상에서 빼 다음 주기에 시트를 다시 읽지 않는다", async () => {
 		const { db, close } = createSqliteTestDb(migrationSqlList());
 		try {
 			const { pushRepo, submissionsRepo } = await seedFormWithSubscriber(db, {
@@ -123,13 +124,16 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 			>(() => Promise.resolve(1));
 
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush,
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: () =>
 					Promise.resolve({ definition: CAMP_DEFINITION, listRecords }),
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: enqueuePaymentPush,
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
+				settle: submissionsRepo.claimPaymentPushNotification,
 			});
 
 			await expect(runSync(1000)).resolves.toStrictEqual({
@@ -142,13 +146,13 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 				"s-paid",
 			);
 
-			// 두 번째 실행에서는 이미 선점된 s-paid를 다시 보내지 않는다
 			await expect(runSync(2000)).resolves.toStrictEqual({
 				failedForms: 0,
-				formsChecked: 1,
+				formsChecked: 0,
 				notified: 0,
 			});
 			expect(enqueuePaymentPush).toHaveBeenCalledOnce();
+			expect(listRecords).toHaveBeenCalledOnce();
 		} finally {
 			close();
 		}
@@ -180,8 +184,6 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 			});
 
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush,
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: (formId) => {
@@ -200,7 +202,12 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 							]),
 					});
 				},
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: enqueuePaymentPush,
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
+				settle: submissionsRepo.claimPaymentPushNotification,
 			});
 
 			await expect(runSync(1000)).resolves.toStrictEqual({
@@ -228,8 +235,6 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 				submissionId: "s-zero",
 			});
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush: () => Promise.resolve(0),
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: () =>
@@ -244,7 +249,12 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 								},
 							]),
 					}),
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: () => Promise.resolve(0),
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
+				settle: submissionsRepo.claimPaymentPushNotification,
 			});
 
 			await expect(runSync(3000)).resolves.toStrictEqual({
@@ -252,6 +262,38 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 				formsChecked: 1,
 				notified: 0,
 			});
+		} finally {
+			close();
+		}
+	});
+
+	it("회비가 없는 폼의 대상은 시트를 읽지 않고 대상에서 뺀다", async () => {
+		const { db, close } = createSqliteTestDb(migrationSqlList());
+		try {
+			const { pushRepo, submissionsRepo } = await seedFormWithSubscriber(db, {
+				formId: "f-free",
+				slug: "free",
+				submissionId: "s-free",
+			});
+			const { payment: _payment, ...freeDefinition } = CAMP_DEFINITION;
+			const listRecords = vi.fn<() => Promise<readonly PaymentSyncRecord[]>>(
+				() => Promise.resolve([]),
+			);
+			const runSync = createPaymentPushSync({
+				isPushConfigured: () => true,
+				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
+				loadForm: () =>
+					Promise.resolve({ definition: freeDefinition, listRecords }),
+				notifyPaid: () => Promise.resolve(true),
+				settle: submissionsRepo.claimPaymentPushNotification,
+			});
+
+			await runSync(1000);
+
+			expect(listRecords).not.toHaveBeenCalled();
+			await expect(
+				pushRepo.listPendingPaymentPushCandidates(),
+			).resolves.toStrictEqual([]);
 		} finally {
 			close();
 		}
