@@ -37,7 +37,7 @@ flowchart LR
 | [architecture.md](architecture.md) | 전체 그림: 배치, 데이터 흐름, 패키지 지도, 의존, 불변식 |
 | [rules/](rules)                    | 작업 규칙(영역마다 한 문서)                             |
 | [guides/](guides)                  | 개발·배포·비밀값·성능·보안·편집기 안내서                |
-| [adr/](adr)                        | 과거 아키텍처 결정 기록(ADR-0001~0038, 보조 참고 자료)  |
+| [adr/](adr)                        | 과거 아키텍처 결정 기록(ADR-0001~0039, 보조 참고 자료)  |
 | [performance/](performance)        | 과거 실험실 성능 기준선 기록(`pages-2026-11-09.*`)      |
 | [plans/](plans)                    | 설계 리뷰 기록(`admin-auth-data-oriented-review.md`)    |
 
