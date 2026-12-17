@@ -82,6 +82,45 @@ test.describe("Android: 키보드만큼 화면이 줄어드는 브라우저", ()
 		});
 	});
 
+	test("답을 보내도 키보드가 닫혔다 열리지 않고 다음 입력창으로 바로 이어진다", async ({
+		page,
+	}) => {
+		await page.goto(FORM_PATH);
+		await page.waitForLoadState("networkidle");
+		await page.getByRole("radio", { name: /전 일정 참석/u }).click();
+		const name = page.locator("#chat-field-name");
+		await name.focus();
+		await page.setViewportSize({
+			width: SCREEN.width,
+			height: SCREEN.height - KEYBOARD,
+		});
+		await expect(page.locator("html")).toHaveAttribute("data-keyboard");
+		await name.fill("홍길동");
+		// 키보드 열림 표시(data-keyboard)가 한 번이라도 빠지면 실제 기기에서는 키보드가 닫혔다 열리며 화면이 출렁인다
+		await page.evaluate(() => {
+			const drops = { count: 0 };
+			Object.defineProperty(window, "__keyboardDrops", { value: drops });
+			new MutationObserver(() => {
+				if (document.documentElement.dataset.keyboard === undefined) {
+					drops.count += 1;
+				}
+			}).observe(document.documentElement, {
+				attributeFilter: ["data-keyboard"],
+			});
+		});
+
+		await page.getByRole("button", { name: "답변 보내기" }).click();
+
+		await expect(page.locator("#chat-field-phone")).toBeFocused();
+		const drops = await page.evaluate(() => {
+			const counter: unknown = Reflect.get(window, "__keyboardDrops");
+			return typeof counter === "object" && counter !== null
+				? Number(Reflect.get(counter, "count"))
+				: -1;
+		});
+		expect(drops).toBe(0);
+	});
+
 	test("키보드가 닫히면 상단 머리가 다시 고정된다", async ({ page }) => {
 		await answerUntilMemo(page);
 		const memo = page.locator("#chat-field-memo");

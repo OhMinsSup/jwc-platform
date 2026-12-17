@@ -238,6 +238,10 @@
 		word-break: keep-all;
 		overflow-wrap: break-word;
 		-webkit-font-smoothing: antialiased;
+		/* viewport-fit=cover: 가로로 든 노치 기기에서 본문이 노치·둥근 모서리 아래로 들어가지 않게 한다.
+		   body 밖에 그려지는 고정 오버레이(시트·서랍·전체 화면)는 각자 좌우 inset을 둔다 */
+		padding-left: env(safe-area-inset-left);
+		padding-right: env(safe-area-inset-right);
 	}
 	button:not(:disabled),
 	[role="button"]:not(:disabled) {
@@ -250,4 +254,42 @@
 [type="search"]::-webkit-search-decoration {
 	-webkit-appearance: none;
 	appearance: none;
+}
+
+/* 밀어내기 서랍(push drawer): 밀린 화면이 둥근 카드처럼 보이게 한다.
+   밀린 화면은 문서 전체 높이라 그 모서리는 화면에 안 보이므로, 서랍 오른쪽 바깥 위·아래에
+   서랍 색 모서리 조각을 붙여 보이는 화면의 왼쪽 위·아래를 둥글게 깎는다.
+   반지름은 서랍이 열린 정도(--drawer-progress)를 따라 0에서 커져 끌 때도 자연스럽다.
+   --drawer-progress는 상속되지 않는 등록 속성이라 서랍 요소에서 길이로 계산해 조각에 물려준다 */
+.jwc-push-drawer {
+	--push-radius: calc(var(--drawer-progress, 1) * 1.75rem);
+}
+
+.jwc-push-drawer::before,
+.jwc-push-drawer::after {
+	content: "";
+	position: absolute;
+	left: 100%;
+	width: var(--push-radius);
+	height: var(--push-radius);
+	background: inherit;
+	pointer-events: none;
+}
+
+.jwc-push-drawer::before {
+	top: 0;
+	mask: radial-gradient(
+		circle farthest-side at 100% 100%,
+		transparent calc(100% - 0.5px),
+		#000 100%
+	);
+}
+
+.jwc-push-drawer::after {
+	bottom: 0;
+	mask: radial-gradient(
+		circle farthest-side at 100% 0%,
+		transparent calc(100% - 0.5px),
+		#000 100%
+	);
 }

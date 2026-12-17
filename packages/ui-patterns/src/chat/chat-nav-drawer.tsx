@@ -15,7 +15,9 @@ import {
 	DrawerHeader,
 	DrawerTitle,
 } from "@jwc/ui/components/drawer";
+import { PUSH_DRAWER_CONTENT_CLASS } from "@jwc/ui/components/push-drawer";
 import { Separator } from "@jwc/ui/components/separator";
+import { cn } from "@jwc/ui/lib/utils";
 import {
 	CheckCircle2,
 	FileText,
@@ -223,7 +225,7 @@ function DrawerBody(props: {
 	);
 }
 
-/** Naver Bird 스타일 왼쪽 슬라이드 내비게이션 드로어: 단계 이동 · 길찾기 · 답변 수정 · 초기화 */
+/** 왼쪽 내비게이션 서랍. 열리면 대화 화면이 함께 오른쪽으로 밀린다(push): 단계 이동 · 길찾기 · 답변 수정 · 초기화 */
 export function ChatNavDrawer(props: ChatNavDrawerProps) {
 	const { assistantName, conversation, definition, onOpenChange, open } = props;
 	const closeAfter = (action: () => void) => () => {
@@ -231,8 +233,10 @@ export function ChatNavDrawer(props: ChatNavDrawerProps) {
 		onOpenChange(false);
 	};
 	return (
-		<Drawer onOpenChange={onOpenChange} open={open} side="left">
-			<DrawerContent className="bg-background gap-0 p-0">
+		<Drawer onOpenChange={onOpenChange} open={open} push side="left">
+			<DrawerContent
+				className={cn(PUSH_DRAWER_CONTENT_CLASS, "bg-background gap-0 p-0")}
+			>
 				<DrawerTopHeader
 					assistantName={assistantName}
 					completed={conversation.progress.completed}

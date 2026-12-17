@@ -53,10 +53,6 @@ function addSkipped(
 	return new Set([...prev, fieldId]);
 }
 
-function runImmediately(action: () => void) {
-	action();
-}
-
 function editingState(fieldId: string, fieldError?: string): EditState {
 	return {
 		editingFieldId: fieldId,
@@ -113,7 +109,6 @@ interface CommitContext {
 	answers: Answers;
 	definition: FormDefinition;
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
-	runTransition: (action: () => void) => void;
 	setEdit: Dispatch<SetStateAction<EditState>>;
 	updateSkipped: (
 		updater: (prev: ReadonlySet<string>) => ReadonlySet<string>,
@@ -132,11 +127,9 @@ function commitCandidate(
 		return;
 	}
 	const normalized = res.answers[field.id];
-	ctx.runTransition(() => {
-		ctx.onSetAnswer(field.id, normalized);
-		ctx.updateSkipped((prev) => updateSkippedOnCommit(prev, field, normalized));
-		ctx.setEdit(INTERACTED_IDLE);
-	});
+	ctx.onSetAnswer(field.id, normalized);
+	ctx.updateSkipped((prev) => updateSkippedOnCommit(prev, field, normalized));
+	ctx.setEdit(INTERACTED_IDLE);
 }
 
 /** 에이전트 채팅의 답변 확정·건너뛰기·이전 답변 수정 상태를 관리한다 (저장소 독립) */
@@ -144,7 +137,6 @@ export function useChatSession(
 	definition: FormDefinition,
 	answers: Answers,
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void,
-	runTransition: (action: () => void) => void = runImmediately,
 	skippedBinding?: ChatSkippedBinding,
 ) {
 	const skipped = useSkippedBinding(skippedBinding);
@@ -154,7 +146,6 @@ export function useChatSession(
 		answers,
 		definition,
 		onSetAnswer,
-		runTransition,
 		setEdit,
 		updateSkipped: skipped.update,
 	};
@@ -167,21 +158,19 @@ export function useChatSession(
 		clearError: () => setEdit((prev) => ({ ...prev, error: null })),
 		commitAnswer: (field: FieldDef, candidate: AnswerValue | undefined) =>
 			commitCandidate(ctx, field, candidate),
-		skipField: (field: FieldDef) =>
-			runTransition(() => {
-				onSetAnswer(field.id, undefined);
-				skipped.update((prev) => addSkipped(prev, field.id));
-				setEdit(INTERACTED_IDLE);
-			}),
+		skipField: (field: FieldDef) => {
+			onSetAnswer(field.id, undefined);
+			skipped.update((prev) => addSkipped(prev, field.id));
+			setEdit(INTERACTED_IDLE);
+		},
 		startEdit: (fieldId: string, fieldError?: string) =>
-			runTransition(() => setEdit(editingState(fieldId, fieldError))),
-		cancelEdit: () => runTransition(() => setEdit(INTERACTED_IDLE)),
-		resetSession: (onReset?: () => void) =>
-			runTransition(() => {
-				onReset?.();
-				skipped.update(() => new Set());
-				setEdit(INITIAL_EDIT);
-				setResetVersion((version) => version + 1);
-			}),
+			setEdit(editingState(fieldId, fieldError)),
+		cancelEdit: () => setEdit(INTERACTED_IDLE),
+		resetSession: (onReset?: () => void) => {
+			onReset?.();
+			skipped.update(() => new Set());
+			setEdit(INITIAL_EDIT);
+			setResetVersion((version) => version + 1);
+		},
 	};
 }

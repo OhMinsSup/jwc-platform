@@ -3,6 +3,10 @@ import type { Page } from "@playwright/test";
 
 import { E2E_ADMIN, signInReadyAdmin } from "./auth-fixture";
 import { E2E_CHAT_DEFINITION, E2E_VIP_FORM } from "./fixture";
+import {
+	expectPushReset,
+	expectPushedBesideDrawer,
+} from "./push-drawer-helpers";
 
 export async function openPage(page: Page, path: string) {
 	await page.goto(path);
@@ -132,11 +136,14 @@ async function assertPreviewResponsiveAndFullscreen(
 	await assertNoHorizontalOverflow(page, `${viewport.name} fullscreen`);
 
 	// 전체 화면 안의 중첩 드로어(대화 메뉴)가 가려지거나 막히지 않고 정상 동작하는지 확인
+	// 메뉴가 열리면 미리보기 화면 전체가 서랍 옆으로 밀리고, 닫히면 제자리로 돌아온다
 	await dialog.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	const nav = page.getByRole("navigation", { name: "신청 단계" });
 	await expect(nav).toBeVisible();
+	await expectPushedBesideDrawer(dialog);
 	await page.keyboard.press("Escape");
 	await expect(nav).toBeHidden();
+	await expectPushReset(dialog);
 	await expect(dialog).toBeVisible();
 
 	await dialog.getByRole("button", { name: "전체 화면 닫기" }).click();
@@ -280,6 +287,21 @@ async function assertPreviewComposerAboveKeyboard(page: Page) {
 }
 
 /** 미리보기를 기기 폭마다 전체 화면까지 확인하고, 모바일 키보드가 열렸을 때 입력창 배치를 확인한다 */
+/** 작은 화면의 관리자 메뉴(왼쪽 서랍)도 상단 바와 본문을 함께 밀어낸다 */
+async function assertAdminMenuPush(page: Page) {
+	const body = page.locator("body");
+	await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
+	await expect(menuLink(page, "폼")).toBeVisible();
+	// 같은 화면의 미리보기 대화 메뉴(다른 push 서랍)는 함께 열리지 않는다
+	await expect(page.getByRole("navigation", { name: "신청 단계" })).toHaveCount(
+		0,
+	);
+	await expectPushedBesideDrawer(body);
+	await page.keyboard.press("Escape");
+	await expect(menuLink(page, "폼")).toBeHidden();
+	await expectPushReset(body);
+}
+
 export async function assertPreviewAcrossViewports(page: Page) {
 	// 같은 화면을 크기만 바꿔 차례로 확인하므로 순서대로 실행한다
 	await assertPreviewResponsiveAndFullscreen(page, {
@@ -292,6 +314,7 @@ export async function assertPreviewAcrossViewports(page: Page) {
 		width: 390,
 		height: 844,
 	});
+	await assertAdminMenuPush(page);
 	await assertPreviewResponsiveAndFullscreen(page, {
 		name: "태블릿",
 		width: 768,

@@ -12,9 +12,9 @@ import {
 	X,
 } from "lucide-react";
 import type { CompositionEvent, KeyboardEvent } from "react";
-import { useFormStatus } from "react-dom";
 
 import { FIELD_RENDERERS } from "../form/fields/registry";
+import { keepComposerFocus } from "./keyboard-handoff";
 
 export type SingleLineField =
 	| FieldOf<"short_text">
@@ -132,12 +132,11 @@ export function ComposerStackBanner({
 }
 
 function SendButton({ isEditing }: { isEditing: boolean }) {
-	const { pending } = useFormStatus();
 	return (
 		<Button
 			aria-label={isEditing ? "답변 수정 완료" : "답변 보내기"}
 			className="ob-send-btn size-8 rounded-full p-0"
-			disabled={pending}
+			onMouseDown={keepComposerFocus}
 			size="icon-sm"
 			title={isEditing ? "수정 완료" : "보내기"}
 			type="submit"
@@ -195,6 +194,7 @@ export function SingleLineComposerBody(props: SingleLineComposerBodyProps) {
 					<Button
 						className="rounded-full"
 						onClick={props.onSkip}
+						onMouseDown={keepComposerFocus}
 						size="xs"
 						type="button"
 						variant="ghost"
@@ -253,6 +253,7 @@ export function LongTextComposerBody(props: LongTextComposerBodyProps) {
 						<Button
 							className="rounded-full"
 							onClick={props.onSkip}
+							onMouseDown={keepComposerFocus}
 							size="xs"
 							type="button"
 							variant="ghost"

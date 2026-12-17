@@ -1,10 +1,10 @@
 import { Button } from "@jwc/ui/components/button";
+import { Drawer, DrawerContent, DrawerTitle } from "@jwc/ui/components/drawer";
 import {
-	Drawer,
-	DrawerContent,
-	DrawerTitle,
-	DrawerTrigger,
-} from "@jwc/ui/components/drawer";
+	PUSH_DRAWER_CONTENT_CLASS,
+	PushDrawerScope,
+} from "@jwc/ui/components/push-drawer";
+import { cn } from "@jwc/ui/lib/utils";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, FileText, LogOut, Menu, UsersRound } from "lucide-react";
 import { useState } from "react";
@@ -165,13 +165,19 @@ function MobileTopbar({ admin }: { admin: AdminUser }) {
 	return (
 		<div className="bg-card border-rule sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 lg:hidden">
 			<BrandMark />
-			<Drawer onOpenChange={setOpen} open={open} side="left">
-				<DrawerTrigger
-					render={<Button aria-label="메뉴 열기" size="icon" variant="ghost" />}
-				>
-					<Menu aria-hidden className="h-5 w-5" />
-				</DrawerTrigger>
-				<DrawerContent className="w-72 p-0">
+			{/* 밀어내기 서랍은 뿌리를 쥐기 전에는 안쪽을 그리지 않으므로 여는 버튼을 서랍 밖에 둔다 */}
+			<Button
+				aria-expanded={open}
+				aria-haspopup="dialog"
+				aria-label="메뉴 열기"
+				onClick={() => setOpen(true)}
+				size="icon"
+				variant="ghost"
+			>
+				<Menu aria-hidden className="h-5 w-5" />
+			</Button>
+			<Drawer onOpenChange={setOpen} open={open} push side="left">
+				<DrawerContent className={cn(PUSH_DRAWER_CONTENT_CLASS, "p-0")}>
 					<DrawerTitle className="sr-only">관리자 메뉴</DrawerTitle>
 					<SidebarBody admin={admin} onNavigate={() => setOpen(false)} />
 				</DrawerContent>
@@ -191,8 +197,9 @@ export function AdminShell({
 	admin: AdminUser;
 	children: ReactNode;
 }) {
+	// 작은 화면에서 메뉴(왼쪽 서랍)가 열리면 상단 바와 본문이 함께 오른쪽으로 밀린다
 	return (
-		<div className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+		<PushDrawerScope className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
 			<a
 				className="bg-card sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
 				href="#admin-main"
@@ -209,6 +216,6 @@ export function AdminShell({
 			>
 				{children}
 			</main>
-		</div>
+		</PushDrawerScope>
 	);
 }

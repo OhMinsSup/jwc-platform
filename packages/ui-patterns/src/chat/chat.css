@@ -2,7 +2,7 @@
  * OpenBot 에이전트 채팅 구조 × Montage v4.4.0 시맨틱 토큰.
  * 모든 색·선·면은 @jwc/ui/globals.css의 시맨틱 변수만 사용해 라이트/다크 자동 전환과 WCAG AA 대비를 유지한다.
  * 컨테이너 쿼리(@container ob-chat)를 사용해 실제 모바일·태블릿·데스크톱뿐 아니라 관리자 미리보기 폭 전환에서도 동일하게 반응한다.
- * 전환 모션은 Modern Web Guidance(motion · scoped-component-transitions) 기준을 따른다.
+ * 전환 모션은 새 말풍선의 CSS 등장 모션과 스크롤만 쓴다 (스크롤과 겹치면 잔상이 생기는 View Transition은 쓰지 않는다).
  */
 
 /* ── 0. 대화 컨테이너 루트 (OpenBot app-frame / conversation-panel 패턴) ── */
@@ -12,7 +12,6 @@
 
 	container-type: inline-size;
 	container-name: ob-chat;
-	view-transition-scope: all;
 	display: flex;
 	width: 100%;
 	min-width: 0;
@@ -587,8 +586,8 @@
 		animation: ob-turn-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 
-	.ob-bubble-agent,
-	.ob-bubble-statement {
+	/* 지금 질문 자리에서만 등장한다. 답한 질문은 기록으로 옮겨지며 새 요소가 되는데, 거기서 다시 나타나면 깜빡여 보인다 */
+	.ob-turn-enter :is(.ob-bubble-agent, .ob-bubble-statement) {
 		animation: ob-bubble-agent-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 

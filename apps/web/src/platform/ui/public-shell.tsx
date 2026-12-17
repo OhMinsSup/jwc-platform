@@ -1,3 +1,4 @@
+import { PushDrawerScope } from "@jwc/ui/components/push-drawer";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -23,8 +24,9 @@ export function PublicShell({
 	headerEnd?: ReactNode;
 	width?: string;
 }) {
+	// 대화 메뉴(왼쪽 서랍)가 열리면 머리·본문·바닥이 한 화면으로 함께 오른쪽으로 밀린다
 	return (
-		<div className="flex min-h-svh flex-col">
+		<PushDrawerScope className="flex min-h-svh flex-col">
 			<PublicHeader headerEnd={headerEnd} />
 			<main
 				className={`mx-auto w-full flex-1 px-4 sm:px-6 ${compact ? "pt-2 pb-4" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
@@ -32,7 +34,7 @@ export function PublicShell({
 				{children}
 			</main>
 			<PublicFooter />
-		</div>
+		</PushDrawerScope>
 	);
 }
 

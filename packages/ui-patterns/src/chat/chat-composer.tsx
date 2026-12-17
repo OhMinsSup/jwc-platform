@@ -6,13 +6,19 @@ import {
 } from "@jwc/form-core/field-types/text";
 import { Label } from "@jwc/ui/components/label";
 import { useRef, useState } from "react";
-import type { CompositionEvent, KeyboardEvent } from "react";
+import type {
+	CompositionEvent,
+	KeyboardEvent,
+	RefObject,
+	SubmitEvent,
+} from "react";
 
 import {
 	ComposerStackBanner,
 	LongTextComposerBody,
 	SingleLineComposerBody,
 } from "./chat-composer-parts";
+import { commitKeepingKeyboard } from "./keyboard-handoff";
 
 /** 하단 채팅 입력창(composer)으로 입력하는 텍스트 계열 필드 */
 export type TextComposerField =
@@ -160,19 +166,44 @@ function useComposerInput(
 	};
 }
 
+/** 답 보내기·건너뛰기: 다음 질문으로 넘어가도 화면 키보드가 닫히지 않게 포커스를 넘긴다 */
+function useComposerCommit(
+	formRef: RefObject<HTMLFormElement | null>,
+	state: ReturnType<typeof useComposerInput>,
+	props: Pick<ChatComposerProps, "onSkip" | "onSubmitValue">,
+) {
+	return {
+		handleSkip: () => {
+			if (formRef.current) {
+				commitKeepingKeyboard(formRef.current, props.onSkip);
+			}
+		},
+		handleSubmit: (event: SubmitEvent<HTMLFormElement>) => {
+			event.preventDefault();
+			state.clearLiveError();
+			const candidate = state.draft === "" ? undefined : state.draft;
+			commitKeepingKeyboard(event.currentTarget, () =>
+				props.onSubmitValue(candidate),
+			);
+		},
+	};
+}
+
 /**
  * OpenBot Composer 구조: 단답/전화/이메일/숫자는 50px 필(pill), 장문은 자동 확장 카드.
  * 모든 입력은 @jwc/ui-patterns/form의 FIELD_RENDERERS(@jwc/ui 기반)를 공유한다.
+ * 바깥 입력 바(.ob-composer-dock)는 질문마다 다시 만들지 않도록 ChatView가 감싼다.
  */
 export function ChatComposer(props: ChatComposerProps) {
 	const { error, field, initialValue, isEditing, onClearError } = props;
 	const state = useComposerInput(field, initialValue, error, onClearError);
 	const ime = useImeEnterSubmit();
+	const commit = useComposerCommit(ime.formRef, state, props);
 	const inputId = `chat-field-${field.id}`;
 	const errorId = `${inputId}-error`;
 
 	return (
-		<div className="ob-composer-dock">
+		<>
 			<ComposerStackBanner
 				error={state.displayError}
 				errorId={errorId}
@@ -181,11 +212,7 @@ export function ChatComposer(props: ChatComposerProps) {
 				onCancelEdit={props.onCancelEdit}
 			/>
 			<form
-				action={() => {
-					state.clearLiveError();
-					const candidate = state.draft === "" ? undefined : state.draft;
-					props.onSubmitValue(candidate);
-				}}
+				onSubmit={commit.handleSubmit}
 				className="ob-composer"
 				data-compact={field.type === "long_text" ? undefined : "true"}
 				noValidate
@@ -204,10 +231,10 @@ export function ChatComposer(props: ChatComposerProps) {
 					onChangeValue={state.handleValueChange}
 					onCompositionEnd={ime.handleCompositionEnd}
 					onKeyDown={ime.handleEnterKeyDown}
-					onSkip={props.onSkip}
+					onSkip={commit.handleSkip}
 					value={state.draft}
 				/>
 			</form>
-		</div>
+		</>
 	);
 }

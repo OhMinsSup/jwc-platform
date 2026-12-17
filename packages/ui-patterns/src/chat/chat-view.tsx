@@ -6,10 +6,8 @@ import type {
 	ConversationStage,
 	ConversationTurn,
 } from "@jwc/form-core/logic/conversation";
-import { useCallback, useRef } from "react";
 
 import type { FormSubmitUiState } from "../form/step-parts";
-import { runScopedTransition } from "../lib/view-transition";
 import { ChatComposer, isTextComposerField } from "./chat-composer";
 import { ChatHeader } from "./chat-header";
 import {
@@ -226,27 +224,21 @@ function ActiveComposer({
 	}
 	const { field, isEditing } = stage;
 	return (
-		<ChatComposer
-			error={session.error}
-			field={field}
-			initialValue={answers[field.id]}
-			isEditing={isEditing}
-			key={`${field.id}:${session.resetVersion}`}
-			onCancelEdit={() => session.cancelEdit()}
-			onClearError={() => session.clearError()}
-			onSkip={() => session.skipField(field)}
-			onSubmitValue={(value) => session.commitAnswer(field, value)}
-		/>
+		// 입력 바는 텍스트 질문이 이어지는 동안 그대로 두고 안쪽 입력만 질문마다 바꾼다 (바가 매번 다시 나타나며 깜빡이지 않게)
+		<div className="ob-composer-dock">
+			<ChatComposer
+				error={session.error}
+				field={field}
+				initialValue={answers[field.id]}
+				isEditing={isEditing}
+				key={`${field.id}:${session.resetVersion}`}
+				onCancelEdit={() => session.cancelEdit()}
+				onClearError={() => session.clearError()}
+				onSkip={() => session.skipField(field)}
+				onSubmitValue={(value) => session.commitAnswer(field, value)}
+			/>
+		</div>
 	);
-}
-
-function useScopedShell() {
-	const shellRef = useRef<HTMLDivElement>(null);
-	const runTransition = useCallback(
-		(action: () => void) => runScopedTransition(shellRef.current, action),
-		[],
-	);
-	return { runTransition, shellRef };
 }
 
 /**
@@ -255,12 +247,12 @@ function useScopedShell() {
  */
 export function ChatView(props: ChatViewProps) {
 	const { answers, assistantName, definition, preview = false } = props;
-	const { runTransition, shellRef } = useScopedShell();
+	// 다음 질문은 새 말풍선의 CSS 등장 모션과 스크롤만으로 잇는다. 대화 전체를 겹쳐 바꾸는 View Transition은
+	// 스크롤과 동시에 돌면 이전·새 화면이 다른 위치에 겹쳐 보여(잔상) 쓰지 않는다
 	const session = useChatSession(
 		definition,
 		answers,
 		props.onSetAnswer,
-		runTransition,
 		props.skipped,
 	);
 	const conversation = resolveConversation(definition, answers, {
@@ -268,11 +260,7 @@ export function ChatView(props: ChatViewProps) {
 		skippedIds: session.skippedIds,
 	});
 	return (
-		<div
-			className="ob-chat-shell"
-			data-preview={preview ? "true" : undefined}
-			ref={shellRef}
-		>
+		<div className="ob-chat-shell" data-preview={preview ? "true" : undefined}>
 			<ChatHeader
 				assistantName={assistantName}
 				conversation={conversation}

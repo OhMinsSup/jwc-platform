@@ -134,10 +134,20 @@ export function scrollActiveTurnIntoView(turnEl: HTMLElement): () => void {
 			performScroll(turnEl, true),
 		);
 	});
+	// 높이가 실제로 바뀐 때만(지연 로드 피커가 펼쳐질 때) 다시 맞춘다.
+	// observe 직후의 첫 알림까지 받으면 막 시작한 부드러운 스크롤을 같은 목표로 다시 시작해 움직임이 끊긴다
+	let lastHeight = turnEl.getBoundingClientRect().height;
 	const observer =
 		typeof ResizeObserver === "undefined"
 			? null
-			: new ResizeObserver(() => performScroll(turnEl, false));
+			: new ResizeObserver(() => {
+					const { height } = turnEl.getBoundingClientRect();
+					if (Math.abs(height - lastHeight) < 1) {
+						return;
+					}
+					lastHeight = height;
+					performScroll(turnEl, false);
+				});
 	observer?.observe(turnEl);
 	const stopTimer = window.setTimeout(
 		() => observer?.disconnect(),
