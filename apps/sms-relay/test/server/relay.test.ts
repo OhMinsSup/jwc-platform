@@ -35,7 +35,11 @@ function setup(responses: (Response | Error)[]) {
 describe("문자 중계", () => {
 	it("발신번호를 붙여 Solapi로 보내고 messageId를 돌려준다", async () => {
 		const { relay, sent } = setup([Response.json({ messageId: "M1" })]);
-		const reply = await relay.send({ to: TO, text: TEXT });
+		const reply = await relay.send({
+			to: TO,
+			text: TEXT,
+			idempotencyKey: "k1",
+		});
 		expect(reply).toStrictEqual({ status: 200, body: { messageId: "M1" } });
 		expect(sent).toStrictEqual([{ to: TO, from: "0212345678", text: TEXT }]);
 	});
@@ -79,16 +83,6 @@ describe("문자 중계", () => {
 		const again = await relay.send(request);
 		expect(again.status).toBe(400);
 		expect(sent).toHaveLength(1);
-	});
-
-	it("키가 없으면 매번 보낸다 (관리자 인증 문자)", async () => {
-		const { relay, sent } = setup([
-			Response.json({ messageId: "M1" }),
-			Response.json({ messageId: "M2" }),
-		]);
-		await relay.send({ to: TO, text: TEXT });
-		await relay.send({ to: TO, text: TEXT });
-		expect(sent).toHaveLength(2);
 	});
 
 	it("기록에는 결과·시간·요청 id만 남고 번호·내용·키는 남지 않는다", async () => {

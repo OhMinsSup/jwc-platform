@@ -5,6 +5,7 @@ import { verifySignedRequest } from "@jwc/common/signed-request";
 import { jsonBody, recordingFetch, rejectionOf } from "@jwc/common/testing";
 import { describe, expect, it } from "vite-plus/test";
 
+import { SendRequestSchema } from "../src/relay";
 import {
 	createRelaySender,
 	createSolapiSender,
@@ -131,6 +132,21 @@ describe("중계 서버 발송기", () => {
 		expect(verified).toBe(true);
 	});
 
+	it("멱등 키가 없으면 보낼 때마다 새 무작위 키를 붙인다", async () => {
+		const fake = recordingFetch([
+			Response.json({ messageId: "M1" }),
+			Response.json({ messageId: "M2" }),
+		]);
+		const sender = createRelaySender(RELAY, { fetch: fake.impl });
+		await sender.send("01012345678", "안내");
+		await sender.send("01012345678", "안내");
+		const keys = fake.calls.map(
+			(call) => SendRequestSchema.parse(jsonBody(call)).idempotencyKey,
+		);
+		expect(keys).toHaveLength(2);
+		expect(new Set(keys).size).toBe(2);
+	});
+
 	it("요청 id를 주지 않으면 deps.requestId 값을 쓴다", async () => {
 		const fake = recordingFetch([Response.json({ messageId: "M1" })]);
 		const sender = createRelaySender(RELAY, {
@@ -141,14 +157,10 @@ describe("중계 서버 발송기", () => {
 		expect(headerOf(fake.calls[0], "x-request-id")).toBe("scope-req");
 	});
 
-	it("멱등 키·요청 id가 없으면 본문·헤더에서 뺀다", async () => {
+	it("요청 id가 없으면 헤더에서 뺀다", async () => {
 		const fake = recordingFetch([Response.json({ messageId: "M1" })]);
 		const sender = createRelaySender(RELAY, { fetch: fake.impl });
 		await sender.send("01012345678", "안내");
-		expect(jsonBody(fake.calls[0])).toStrictEqual({
-			to: "01012345678",
-			text: "안내",
-		});
 		expect(headerOf(fake.calls[0], "x-request-id")).toBeNull();
 	});
 

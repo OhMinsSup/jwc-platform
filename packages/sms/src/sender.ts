@@ -1,4 +1,5 @@
 import { importHmacKey } from "@jwc/common/crypto";
+import { randomId } from "@jwc/common/encoding";
 import { signedRequestHeaders } from "@jwc/common/signed-request";
 import { createSolapiClient, messageIdOf } from "@jwc/solapi/client";
 import type { SolapiClientDeps, SolapiCredentials } from "@jwc/solapi/client";
@@ -16,7 +17,7 @@ import {
  */
 
 export interface SmsSendOptions {
-	/** 같은 알림을 다시 보내도 한 번만 나가게 하는 키 (중계 서버가 24시간 기억) */
+	/** 같은 알림을 다시 보내도 한 번만 나가게 하는 키 (중계 서버가 24시간 기억). 없으면 중계 발송기가 무작위 키를 붙인다 */
 	idempotencyKey?: string;
 	/** 로그 상관관계 id */
 	requestId?: string;
@@ -114,9 +115,7 @@ function relayBody(to: string, text: string, options: SmsSendOptions): string {
 	return JSON.stringify({
 		to,
 		text,
-		...(options.idempotencyKey
-			? { idempotencyKey: options.idempotencyKey }
-			: {}),
+		idempotencyKey: options.idempotencyKey ?? randomId(),
 	});
 }
 

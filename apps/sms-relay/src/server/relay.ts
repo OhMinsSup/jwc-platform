@@ -53,7 +53,7 @@ export function createRelay(deps: RelayDeps): Relay {
 		const message = { to: request.to, from: deps.sender, text: request.text };
 		const result = await callUpstream(deps.solapi, message, deps.timeoutMs);
 		const decision = decideUpstream(result);
-		if (request.idempotencyKey && decision.remember) {
+		if (decision.remember) {
 			remember(deps, request.idempotencyKey, decision.reply);
 		}
 		return { reply: decision.reply, outcome: decision.outcome };
@@ -61,9 +61,6 @@ export function createRelay(deps: RelayDeps): Relay {
 
 	function deliver(request: SendRequest): Promise<Delivered> {
 		const key = request.idempotencyKey;
-		if (!key) {
-			return sendOnce(request);
-		}
 		const remembered = deps.store.lookup(key, deps.now());
 		if (remembered) {
 			return Promise.resolve({ reply: remembered, outcome: "replayed" });

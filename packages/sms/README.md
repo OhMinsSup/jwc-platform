@@ -31,6 +31,7 @@ flowchart LR
 ## 규칙
 
 - 번호·내용·키를 로그로 남기지 않습니다(이 패키지는 로그를 쓰지 않습니다).
+- 중계 요청에는 `idempotencyKey`가 늘 붙습니다. 호출자가 주지 않으면 `createRelaySender`가 보낼 때마다 무작위 키를 붙여, 엿본 요청을 서명 허용 시간(5분) 안에 다시 보내도 문자가 한 번만 나갑니다.
 - 어느 어댑터를 쓸지는 앱이 정합니다(`apps/web/src/platform/server/sms-transport.ts`).
 
 ## 검증

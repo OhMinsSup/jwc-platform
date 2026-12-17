@@ -54,6 +54,9 @@ const TRANSPORTS: Record<SmsTransport, TransportFactory> = {
 		if (!(SMS_RELAY_URL && SMS_RELAY_SECRET)) {
 			throw missing("relay", ["SMS_RELAY_URL", "SMS_RELAY_SECRET"]);
 		}
+		if (URL.parse(SMS_RELAY_URL)?.protocol !== "https:") {
+			throw new Error("SMS_RELAY_URL 은 https 주소여야 합니다");
+		}
 		return createRelaySender(
 			{ url: SMS_RELAY_URL, secret: SMS_RELAY_SECRET },
 			{ fetch: deps.fetch, requestId: deps.requestId },

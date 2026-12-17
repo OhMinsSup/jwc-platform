@@ -8,7 +8,7 @@ import {
 
 describe("중계 요청 계약", () => {
 	it.each([
-		{ to: "01012345678", text: "안내" },
+		{ to: "01012345678", text: "안내", idempotencyKey: "k" },
 		{ to: "0212345678", text: "안내", idempotencyKey: "s1:receipt:1" },
 	])("받는 요청: %j", (request) => {
 		expect(SendRequestSchema.safeParse(request).success).toBe(true);
@@ -19,6 +19,7 @@ describe("중계 요청 계약", () => {
 		{ to: "01012345678", text: "" },
 		{ to: "01012345678", text: "가".repeat(2001) },
 		{ to: "01012345678", text: "안내", idempotencyKey: "" },
+		{ to: "01012345678", text: "안내" },
 		{ to: "01012345678" },
 	])("거절하는 요청: %j", (request) => {
 		expect(SendRequestSchema.safeParse(request).success).toBe(false);

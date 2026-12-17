@@ -71,4 +71,13 @@ describe(selectSmsSender, () => {
 			expect(() => selectSmsSender(env)).toThrow(message);
 		},
 	);
+
+	it.each(["http://relay.example.org", "relay.example.org"])(
+		"SMS_RELAY_URL이 https 주소가 아니면 거절한다: %s",
+		(url) => {
+			expect(() =>
+				selectSmsSender({ ...LIVE_RELAY, SMS_RELAY_URL: url }),
+			).toThrow("SMS_RELAY_URL 은 https 주소여야 합니다");
+		},
+	);
 });
