@@ -4,7 +4,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { DevicePushCard } from "../../features/push/ui/device-push-card";
+import { recordDeviceSubmission } from "../../features/push/ui/device-submissions";
+import { PublicMenuDrawer } from "../../features/push/ui/public-menu-drawer";
 import { paymentStateOf } from "../../features/submissions/domain/submission-view";
 import type { SubmissionPaymentState } from "../../features/submissions/domain/submission-view";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
@@ -124,12 +125,21 @@ function SubmissionPage() {
 	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
 	const view = result.ok ? result.data : fallback;
 	const payment = paymentStateOf(view);
-	// 클라이언트에 화면이 표시된 시점의 분석 전송 (SSR·로더 미리 불러오기는 제외).
+	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
 	useEffect(() => {
 		track("submission_viewed");
-	}, []);
+		recordDeviceSubmission({ formTitle: view.formTitle, submissionId: id });
+	}, [id, view.formTitle]);
 	return (
-		<PublicShell>
+		<PublicShell
+			headerEnd={
+				<PublicMenuDrawer
+					currentSubmissionId={id}
+					includePaymentNotice={payment === "unpaid"}
+					vapidPublicKey={vapidPublicKey}
+				/>
+			}
+		>
 			<div className="mb-6 flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<p className="text-muted-foreground truncate text-sm font-semibold">
@@ -150,12 +160,6 @@ function SubmissionPage() {
 				amount={view.amount}
 				exemption={view.exemption}
 				payment={payment}
-			/>
-			<DevicePushCard
-				className="mt-4"
-				includePaymentNotice={payment === "unpaid"}
-				submissionId={id}
-				vapidPublicKey={vapidPublicKey}
 			/>
 			<VenueDirections className="mt-4" variant="card" />
 		</PublicShell>

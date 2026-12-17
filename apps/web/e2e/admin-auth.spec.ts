@@ -228,10 +228,12 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		};
 		await mockBrowserPushSupport(page);
 		await submitVipForm(page, { ...vip, isVip: true });
+		await page.getByRole("button", { name: "메뉴 열기" }).click();
 		await page.getByRole("button", { name: "알림 켜기" }).click();
 		await expect(
 			page.getByText("이 기기에서 알림을 받고 있습니다"),
 		).toBeVisible();
+		await page.keyboard.press("Escape");
 		await submitVipForm(page, { ...payer, isVip: false });
 
 		await openConsole(page, baseURL);

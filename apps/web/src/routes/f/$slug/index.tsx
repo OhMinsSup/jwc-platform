@@ -1,5 +1,4 @@
 import { presentationModeOf } from "@jwc/form-core/definition/definition";
-import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { CenteredMessage } from "@jwc/ui-patterns/components/centered-message";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -18,6 +17,7 @@ import {
 	stepToSearch,
 } from "../../../features/form-engine/steps";
 import { publicFormQueryOptions } from "../../../features/forms/queries";
+import { PublicMenuDrawer } from "../../../features/push/ui/public-menu-drawer";
 import { track } from "../../../platform/analytics/client";
 import { pageMeta } from "../../../platform/metadata";
 import {
@@ -89,16 +89,18 @@ function useFormViewTracking(
 	}, [slug, label, stepCount]);
 }
 
-function FormPage() {
+function useResolvedPublicForm() {
 	const { slug: routeSlug } = Route.useParams();
 	const fallback = Route.useLoaderData();
 	const { data: queryResult } = useSuspenseQuery(
 		publicFormQueryOptions(routeSlug),
 	);
-	const { slug, accepting, definition } = queryResult.ok
-		? queryResult.data
-		: fallback;
-	const { turnstileSiteKey } = rootApi.useLoaderData();
+	return queryResult.ok ? queryResult.data : fallback;
+}
+
+function FormPage() {
+	const { slug, accepting, definition } = useResolvedPublicForm();
+	const { turnstileSiteKey, vapidPublicKey } = rootApi.useLoaderData();
 	const { step } = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const current = stepFromSearch(definition, step);
@@ -107,7 +109,6 @@ function FormPage() {
 		stepLabel(definition, current),
 		definition.pages.length,
 	);
-
 	if (!accepting) {
 		return (
 			<CenteredMessage
@@ -116,16 +117,13 @@ function FormPage() {
 			/>
 		);
 	}
-
-	const onStepChange = (next: PageStep) => {
-		void navigate({ search: { step: stepToSearch(next) } });
-		window.scrollTo({ top: 0 });
-	};
-
 	const isChat = presentationModeOf(definition) === "chat";
 	return (
-		<PublicShell compact={isChat} width={isChat ? "max-w-3xl" : "max-w-2xl"}>
-			{/* 화면의 주제(검색 결과 제목과 같은 값)는 폼 제목 하나. 채팅 모드는 ChatHeader가 h1을 맡는다 */}
+		<PublicShell
+			compact={isChat}
+			headerEnd={<PublicMenuDrawer vapidPublicKey={vapidPublicKey} />}
+			width={isChat ? "max-w-3xl" : "max-w-2xl"}
+		>
 			{!isChat && (
 				<h1 className="text-muted-foreground mb-4 text-sm font-semibold">
 					{definition.title}
@@ -134,10 +132,14 @@ function FormPage() {
 			<FormRunner
 				asHeading={isChat}
 				definition={definition}
-				onStepChange={onStepChange}
+				onStepChange={(next) => {
+					void navigate({ search: { step: stepToSearch(next) } });
+					window.scrollTo({ top: 0 });
+				}}
 				slug={slug}
 				step={current}
 				turnstileSiteKey={turnstileSiteKey}
+				vapidPublicKey={vapidPublicKey}
 			/>
 		</PublicShell>
 	);

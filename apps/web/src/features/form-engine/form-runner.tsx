@@ -28,6 +28,8 @@ interface FormRunnerProps {
 	step: PageStep;
 	/** Turnstile 봇 방지 사이트 키 (없거나 미리보기면 위젯 생략) */
 	turnstileSiteKey?: string | null;
+	/** 웹푸시 VAPID 공개 키 (미리 켜둔 기기 알림을 제출 시 자동 연결) */
+	vapidPublicKey?: string | null;
 }
 
 function withoutFieldError(
@@ -59,9 +61,18 @@ function useSubmitHandlers(args: {
 	onStepChange: (step: PageStep) => void;
 	setErrors: (errors: Record<string, string>) => void;
 	slug: string;
+	vapidPublicKey: string | null;
 }) {
-	const { answers, definition, human, onStepChange, setErrors, slug } = args;
-	const submit = useSubmit(slug, definition);
+	const {
+		answers,
+		definition,
+		human,
+		onStepChange,
+		setErrors,
+		slug,
+		vapidPublicKey,
+	} = args;
+	const submit = useSubmit(slug, definition, vapidPublicKey);
 	const handleChatSubmit = async (
 		resolvedAnswers: Answers,
 		onFieldError: (fieldId: string, message: string) => void,
@@ -96,6 +107,7 @@ function useRunnerBindings(props: FormRunnerProps) {
 		onStepChange,
 		setErrors,
 		slug,
+		vapidPublicKey: preview ? null : (props.vapidPublicKey ?? null),
 	});
 	const handleClearError = useCallback(
 		(fieldId: string) => setErrors((cur) => withoutFieldError(cur, fieldId)),

@@ -4,7 +4,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { z } from "zod";
 
-import { DevicePushCard } from "../../../features/push/ui/device-push-card";
+import { PublicMenuDrawer } from "../../../features/push/ui/public-menu-drawer";
 import { pageMeta } from "../../../platform/metadata";
 import { PublicShell } from "../../../platform/ui/public-shell";
 
@@ -32,7 +32,14 @@ function DonePage() {
 	const { vapidPublicKey } = rootApi.useLoaderData();
 	const hasValidId = VALID_SUBMISSION_ID.test(id);
 	return (
-		<PublicShell>
+		<PublicShell
+			headerEnd={
+				<PublicMenuDrawer
+					currentSubmissionId={hasValidId ? id : null}
+					vapidPublicKey={vapidPublicKey}
+				/>
+			}
+		>
 			<div className="flex flex-col items-center py-16 text-center sm:py-24">
 				<CircleCheck aria-hidden className="text-success size-12" />
 				<h1 className="type-title2 sm:type-display2 mt-6 font-bold text-balance">
@@ -50,14 +57,7 @@ function DonePage() {
 						신청 내역 보기
 					</Button>
 				)}
-				{hasValidId && (
-					<DevicePushCard
-						className="mt-8 w-full max-w-md"
-						submissionId={id}
-						vapidPublicKey={vapidPublicKey}
-					/>
-				)}
-				<VenueDirections className="mt-4 w-full max-w-md" variant="card" />
+				<VenueDirections className="mt-8 w-full max-w-md" variant="card" />
 			</div>
 		</PublicShell>
 	);
