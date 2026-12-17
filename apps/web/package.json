@@ -41,7 +41,6 @@
 		"lucide-react": "catalog:",
 		"react": "catalog:react19",
 		"react-dom": "catalog:react19",
-		"unstorage": "2.0.0-beta.0",
 		"zod": "catalog:"
 	},
 	"devDependencies": {

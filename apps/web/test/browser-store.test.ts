@@ -51,4 +51,16 @@ describe(browserStore, () => {
 		expect(localStorage.getItem("k")).toBeNull();
 		expect(store.read()).toStrictEqual([]);
 	});
+
+	it("저장소 쓰기가 막히면 이 탭 메모리 값을 유지한다", () => {
+		const store = browserStore("k", textList, []);
+		const setItem = vi
+			.spyOn(Storage.prototype, "setItem")
+			.mockImplementation(() => {
+				throw new Error("QuotaExceededError");
+			});
+		store.write(["a"]);
+		expect(store.read()).toStrictEqual(["a"]);
+		setItem.mockRestore();
+	});
 });

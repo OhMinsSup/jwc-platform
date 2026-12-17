@@ -145,7 +145,7 @@ test("Bird 플로팅 헤더의 좌측 내비게이션 드로어·에이전트 �
 	await page.getByRole("button", { name: "답변 보내기" }).click();
 	await expect(page.locator("#chat-field-phone")).toBeVisible();
 
-	// unstorage(localStorageDriver) 저장 후 새로고침해도 SSR 하이드레이션 오류 없이 입력한 답변이 복원된다
+	// localStorage 초안이 새로고침 뒤에도 SSR 하이드레이션 오류 없이 복원된다
 	const savedDraft = await page.evaluate(
 		(slug) => localStorage.getItem(`jwc-form-drafts:${slug}`),
 		E2E_CHAT_FORM.slug,

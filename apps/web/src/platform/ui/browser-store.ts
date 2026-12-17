@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /**
  * 브라우저 localStorage 키 하나에 묶인 동기 저장소.
  * 읽기는 원문이 같으면 같은 값을 돌려주므로 useSyncExternalStore 스냅샷으로 바로 쓴다.
- * 서버 렌더와 저장소를 쓸 수 없는 환경(사생활 보호 모드 등)에서는 빈 값으로 동작한다.
+ * 서버 렌더에서는 빈 값, 저장소를 쓸 수 없는 환경(사생활 보호 모드 등)에서는 이 탭 메모리 값으로 동작한다.
  */
 export interface BrowserStore<T> {
 	readonly empty: T;
@@ -64,10 +64,9 @@ export function browserStore<T>(
 ): BrowserStore<T> {
 	const listeners = new Set<() => void>();
 	let snapshot: { raw: string | null; value: T } = { raw: null, value: empty };
+	let memoryOnly = false;
 	const store = (raw: string | null, value: T) => {
-		if (!writeRaw(key, raw)) {
-			return;
-		}
+		memoryOnly = !writeRaw(key, raw);
 		snapshot = { raw, value };
 		for (const listener of listeners) {
 			listener();
@@ -78,6 +77,9 @@ export function browserStore<T>(
 		read: () => {
 			if (typeof window === "undefined") {
 				return empty;
+			}
+			if (memoryOnly) {
+				return snapshot.value;
 			}
 			const raw = readRaw(key);
 			if (raw !== snapshot.raw) {
