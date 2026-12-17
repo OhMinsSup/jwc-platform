@@ -12,7 +12,7 @@
 	},
 	"scripts": {
 		"typecheck:tsc": "tsc --noEmit",
-		"test": "vp test run --passWithNoTests"
+		"test": "vp test run"
 	},
 	"dependencies": {
 		"@jwc/form-core": "workspace:*",

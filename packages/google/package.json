@@ -13,7 +13,7 @@
 		"./testing": "./src/testing.ts"
 	},
 	"scripts": {
-		"test": "vp test run --passWithNoTests",
+		"test": "vp test run",
 		"typecheck:tsc": "tsc --noEmit"
 	},
 	"dependencies": {
