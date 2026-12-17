@@ -13,6 +13,8 @@ import {
 	E2E_CHAT_FORM,
 	E2E_DEFINITION,
 	E2E_FORM,
+	E2E_LINK_ONLY_DEFINITION,
+	E2E_LINK_ONLY_FORM,
 	E2E_VIP_DEFINITION,
 	E2E_VIP_FORM,
 } from "./fixture";
@@ -22,13 +24,21 @@ const PUBLISHED_BY = "e2e";
 /** SQL 문자열 리터럴 (작은따옴표 두 번) */
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-type SeedForm = typeof E2E_FORM | typeof E2E_VIP_FORM | typeof E2E_CHAT_FORM;
+type SeedForm =
+	| typeof E2E_FORM
+	| typeof E2E_VIP_FORM
+	| typeof E2E_CHAT_FORM
+	| typeof E2E_LINK_ONLY_FORM;
+
+/** 공개 목록에서 숨기는(링크 전용) 폼 */
+const UNLISTED_FORM_IDS: ReadonlySet<string> = new Set([E2E_LINK_ONLY_FORM.id]);
 
 /** 시드하는 E2E 폼들: [고정 id·slug, 정의] */
 const SEEDED_FORMS: readonly [SeedForm, FormDefinitionInput][] = [
 	[E2E_FORM, E2E_DEFINITION],
 	[E2E_VIP_FORM, E2E_VIP_DEFINITION],
 	[E2E_CHAT_FORM, E2E_CHAT_DEFINITION],
+	[E2E_LINK_ONLY_FORM, E2E_LINK_ONLY_DEFINITION],
 ];
 
 /** 폼 하나를 지우고(응답 키·발송 기록 포함) 발행 상태로 다시 넣는 SQL */
@@ -46,12 +56,13 @@ function formSeedSql(
 	const definition = sqlText(JSON.stringify(parsed.definition));
 	const id = sqlText(form.id);
 	const versionId = sqlText(form.versionId);
+	const listed = UNLISTED_FORM_IDS.has(form.id) ? 0 : 1;
 	return [
 		`DELETE FROM message_log WHERE submission_id IN (SELECT id FROM submission_keys WHERE form_id = ${id});`,
 		`DELETE FROM submission_keys WHERE form_id = ${id};`,
 		`DELETE FROM form_versions WHERE form_id = ${id};`,
 		`DELETE FROM forms WHERE id = ${id};`,
-		`INSERT INTO forms (id, slug, status, draft_definition, published_version_id, sheet_name, created_at, updated_at) VALUES (${id}, ${sqlText(form.slug)}, 'open', ${definition}, ${versionId}, ${sqlText(form.sheetName)}, ${now}, ${now});`,
+		`INSERT INTO forms (id, slug, status, listed, draft_definition, published_version_id, sheet_name, created_at, updated_at) VALUES (${id}, ${sqlText(form.slug)}, 'open', ${listed}, ${definition}, ${versionId}, ${sqlText(form.sheetName)}, ${now}, ${now});`,
 		`INSERT INTO form_versions (id, form_id, version, definition, published_at, published_by) VALUES (${versionId}, ${id}, 1, ${definition}, ${now}, ${sqlText(PUBLISHED_BY)});`,
 	];
 }

@@ -19,6 +19,7 @@ CREATE TABLE forms (
 	status text DEFAULT 'draft' NOT NULL,
 	draft_definition text NOT NULL,
 	published_version_id text,
+	listed integer DEFAULT true NOT NULL,
 	spreadsheet_id text,
 	sheet_name text NOT NULL,
 	spreadsheet_key text GENERATED ALWAYS AS (coalesce(spreadsheet_id, '')) VIRTUAL,

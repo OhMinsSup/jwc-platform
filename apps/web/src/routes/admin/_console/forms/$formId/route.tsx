@@ -23,6 +23,7 @@ import {
 } from "../../../../../features/forms/queries";
 import { FormStatusBadge } from "../../../../../features/forms/ui/form-status-badge";
 import { FormTabs } from "../../../../../features/forms/ui/form-tabs";
+import { ListingBadge } from "../../../../../features/forms/ui/listing-section";
 import { BRAND_NAME } from "../../../../../platform/brand";
 import { formPath } from "../../../../../platform/search";
 
@@ -172,6 +173,7 @@ function FormLayout() {
 				description={
 					<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<FormStatusBadge status={form.status} />
+						<ListingBadge listed={form.listed} />
 						<PublicLink slug={form.slug} />
 					</span>
 				}

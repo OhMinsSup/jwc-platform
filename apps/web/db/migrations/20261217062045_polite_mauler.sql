@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `listed` integer DEFAULT true NOT NULL;

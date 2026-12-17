@@ -19,6 +19,8 @@ export const forms = sqliteTable(
 		/** 편집 중인 정의 JSON (검증 전일 수 있음) */
 		draftDefinition: text("draft_definition", { mode: "json" }).notNull(),
 		publishedVersionId: text("published_version_id"),
+		/** 공개 신청서 목록·사이트맵에 보일지. false면 공유한 링크(/f/slug)로만 들어온다 */
+		listed: integer("listed", { mode: "boolean" }).notNull().default(true),
 		/** 응답을 저장할 스프레드시트 ID. null이면 기본 스프레드시트(GOOGLE_SPREADSHEET_ID) */
 		spreadsheetId: text("spreadsheet_id"),
 		/** 응답이 저장되는 시트 탭 이름 */

@@ -14,6 +14,8 @@
 - **Response Sheet (응답 시트)**: 폼별 응답이 저장되는 `(spreadsheetId, sheetName)` 위치. `spreadsheetId === null`이면 기본 스프레드시트를 뜻한다. 위치 해석·중복 검사·준비·변경은 `features/forms/server/response-sheet.ts`가 맡는다.
 - **Payment Due / Payment Summary (회비·납입 현황)**: 폼 정의의 회비 규칙(금액·면제)에서 파생되는 응답별 금액·그룹(`paymentDueFor`, `@jwc/form-core/payment`)과 응답 목록의 전체/미납 집계(`summarizePayment`, `features/submissions/domain/payment.ts`).
 - **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + 이메일/비밀번호 + SMS 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
+- **Listed / Link-only Form (목록 표시 / 링크 전용 폼)**: `forms.listed`가 `false`인 폼은 공개 첫 화면 목록·`sitemap.xml`·`llms.txt`에서 빠지고 검색에도 노출하지 않으며, 공유한 신청 링크(`/f/<slug>`)로만 들어온다. 발행 없이 폼 설정에서 바로 바꾼다(`setFormListedFn`, 감사 `form.listing_changed`).
+- **Submission Lookup (내 신청 내역 찾기)**: `/me`에서 이 기기(브라우저 `localStorage`)에 남은 신청 내역을 보이고, 다른 기기에서 신청했다면 이름 + 휴대폰 번호로 찾는다. 식별 질문이 휴대폰인 폼마다 `HMAC(formId:번호)`를 다시 계산해 저장된 키를 찾고, 짧은 글 답이 이름과 맞는 응답의 링크를 **그 번호로 문자 발송**한다. 화면에는 찾았는지와 무관하게 같은 안내만 보인다(`features/submissions/{domain,server}/lookup*`).
 - **Web Push Subscription (신청자 기기 웹푸시 구독)**: 로그인·개인정보 없이 `submission_keys(id)`와 브라우저 익명 기기 식별자(`deviceId`), 암호화된 `PushSubscription`을 연결한 알림 수신 단위(`push_subscriptions`). 프로토콜·검증·발송은 `@jwc/web-push`가 담당한다.
 
 ## 아키텍처 용어 (`codebase-design`)

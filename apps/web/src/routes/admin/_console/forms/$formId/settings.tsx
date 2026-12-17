@@ -6,9 +6,10 @@ import {
 	sheetSettingsQueryOptions,
 } from "../../../../../features/forms/queries";
 import { DeleteFormSection } from "../../../../../features/forms/ui/delete-form-dialog";
+import { ListingSection } from "../../../../../features/forms/ui/listing-section";
 import { SheetSettingsForm } from "../../../../../features/forms/ui/sheet-settings-form";
 
-/** 폼 설정: 응답을 저장할 스프레드시트·탭과 폼 삭제 */
+/** 폼 설정: 신청서 목록 표시, 응답을 저장할 스프레드시트·탭, 폼 삭제 */
 export const Route = createFileRoute("/admin/_console/forms/$formId/settings")({
 	loader: async ({ context, params }) => {
 		const [settingsResult, summaryResult] = await Promise.all([
@@ -42,6 +43,7 @@ function SettingsPage() {
 	const summary = summaryResult.ok ? summaryResult.data : fallback.summary;
 	return (
 		<div className="space-y-10">
+			<ListingSection form={summary} />
 			<SheetSettingsForm settings={settings} />
 			<DeleteFormSection form={summary} />
 		</div>

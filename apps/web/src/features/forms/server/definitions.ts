@@ -88,6 +88,20 @@ export async function publishedFormById(id: string): Promise<PublishedForm> {
 	return parsePublished(await formsRepo.findPublishedFormById(id));
 }
 
+/** 발행된 모든 폼 (접수 상태·목록 표시와 무관). 손상된 정의는 건너뛴다 (parsePublished가 로그를 남긴다) */
+export async function allPublishedForms(): Promise<PublishedForm[]> {
+	const rows = await formsRepo.listPublishedForms();
+	const forms: PublishedForm[] = [];
+	for (const row of rows) {
+		try {
+			forms.push(parsePublished(row));
+		} catch {
+			// parsePublished가 이미 로그를 남김
+		}
+	}
+	return forms;
+}
+
 /** 공개 목록용 요약. 단일 JOIN으로 읽고 마감 시각이 지났거나 손상된 정의는 목록에서 제외한다. */
 export async function openFormSummaries(
 	now = Date.now(),

@@ -1,3 +1,4 @@
+import { isValidPhone, normalizePhone } from "@jwc/form-core/field-types/text";
 import { clientIpOf } from "@jwc/security/rate-limit";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
@@ -11,6 +12,7 @@ import { ID, SLUG } from "../../platform/server/validation";
 import { adminOnly } from "../admin-access/server/admin-only";
 import { audited } from "../admin-access/server/audit";
 import { listSubmissionTable } from "./server/admin-submissions";
+import { requestSubmissionLookup } from "./server/lookup";
 import { markPaid } from "./server/mark-paid";
 import { loadSubmissionView } from "./server/submission-view";
 import { submitAnswers } from "./server/submit";
@@ -66,6 +68,47 @@ export const getSubmissionViewFn = createServerFn({ method: "GET" })
 				Date.now(),
 			);
 			return await loadSubmissionView(data.id);
+		}),
+	);
+
+const MAX_NAME_LENGTH = 40;
+const MAX_PHONE_INPUT = 20;
+
+/**
+ * 신청 내역 찾기: 이름 + 휴대폰 번호가 맞는 신청 내역 링크를 그 번호로 문자 발송한다.
+ * 찾았는지 여부는 돌려주지 않는다 (남의 신청 여부를 알아낼 수 없게). 번호당 제한으로 문자 폭탄을 막는다.
+ */
+export const requestSubmissionLookupFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			name: z
+				.string()
+				.trim()
+				.min(1, "이름을 입력해주세요")
+				.max(MAX_NAME_LENGTH),
+			phone: z
+				.string()
+				.max(MAX_PHONE_INPUT)
+				.refine(
+					isValidPhone,
+					"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)",
+				),
+			turnstileToken: z.string().max(MAX_TOKEN_LENGTH).optional(),
+		}),
+	)
+	.handler(({ data }) =>
+		toResult("public.submissionLookup", async () => {
+			const now = Date.now();
+			const ip = clientIpOf(getRequestHeaders());
+			await enforceRateLimit("submission_lookup", ip, now);
+			await assertHuman(turnstileConfig(), data.turnstileToken, ip);
+			await enforceRateLimit(
+				"submission_lookup_phone",
+				normalizePhone(data.phone),
+				now,
+			);
+			await requestSubmissionLookup({ name: data.name, phone: data.phone });
+			return { requested: true as const };
 		}),
 	);
 

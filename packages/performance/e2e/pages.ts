@@ -68,6 +68,12 @@ const PAGE_TEMPLATES: PageTemplate[] = [
 		interaction: "submission",
 	},
 	{
+		name: "my-submissions",
+		path: "/me",
+		heading: "내 신청 내역",
+		interaction: "text",
+	},
+	{
 		name: "login",
 		path: "/admin/login",
 		heading: "관리자 로그인",
