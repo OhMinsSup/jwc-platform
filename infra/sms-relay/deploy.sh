@@ -28,14 +28,15 @@ target=$(terraform -chdir="$here" output -raw ssh_target)
 token=$(terraform -chdir="$here" output -raw tunnel_token)
 instance=$(terraform -chdir="$here" output -raw instance_name)
 region=$(terraform -chdir="$here" output -raw aws_region)
+profile=$(terraform -chdir="$here" output -raw aws_profile)
 
 known_hosts=$(mktemp)
 trap 'rm -f "$known_hosts"' EXIT
-aws lightsail get-instance-access-details \
+aws ${profile:+--profile "$profile"} lightsail get-instance-access-details \
 	--region "$region" --instance-name "$instance" --protocol ssh \
 	--query 'accessDetails.hostKeys[].[algorithm,publicKey]' --output text |
 	awk -v host="${target#*@}" '{ if ($2 == $1) print host, $2, $3; else print host, $1, $2 }' >"$known_hosts"
-[[ -s $known_hosts ]] || fail "Lightsail이 아직 호스트 키를 기록하지 않았습니다. 몇 분 뒤 다시 실행하세요"
+[[ -s $known_hosts ]] || fail "Lightsail에 호스트 키가 없습니다. 브라우저 SSH로 한 번 접속해야 기록됩니다 (docs/guides/deploy.md 6.4)"
 ssh_opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts")
 
 # 원격 명령의 $remote는 이 컴퓨터에서 펼친다 (고정 경로)

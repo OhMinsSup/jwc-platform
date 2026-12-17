@@ -33,8 +33,27 @@ run "relay_uses_ipv4_and_opens_only_ssh" {
   }
 
   assert {
+    condition = alltrue([
+      for port in aws_lightsail_instance_public_ports.relay.port_info : length(port.cidr_list_aliases) == 0
+    ])
+    error_message = "Lightsail 브라우저 SSH는 기본으로 닫혀 있어야 합니다"
+  }
+
+  assert {
     condition     = output.relay_url == "https://sms-relay.example.com"
     error_message = "Worker에 넣을 주소는 https여야 합니다"
+  }
+}
+
+run "cloud_init_runs_under_posix_sh" {
+  command = plan
+
+  assert {
+    condition = (
+      startswith(aws_lightsail_instance.relay.user_data, "#!/bin/sh\n") &&
+      !strcontains(aws_lightsail_instance.relay.user_data, "pipefail")
+    )
+    error_message = "Lightsail은 user_data를 /bin/sh(dash)로 실행하므로 bash 전용 문법(pipefail 등)을 쓰면 안 됩니다"
   }
 }
 

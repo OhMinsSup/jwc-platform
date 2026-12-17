@@ -4,6 +4,12 @@ variable "aws_region" {
   default     = "ap-northeast-2"
 }
 
+variable "aws_profile" {
+  description = "AWS CLI 프로필 이름. 비우면 AWS_PROFILE 등 표준 방식으로 자격 증명을 찾는다"
+  type        = string
+  default     = null
+}
+
 variable "availability_zone" {
   type    = string
   default = "ap-northeast-2a"
@@ -42,6 +48,12 @@ variable "ssh_allowed_cidrs" {
     ])
     error_message = "ssh_allowed_cidrs에는 0.0.0.0/0이 아닌 IPv4 CIDR을 하나 이상 넣어야 합니다."
   }
+}
+
+variable "allow_lightsail_browser_ssh" {
+  description = "새 인스턴스의 호스트 키를 기록하려고 Lightsail 브라우저 SSH를 잠깐 열 때만 true로 apply한다"
+  type        = bool
+  default     = false
 }
 
 variable "cloudflare_account_id" {

@@ -1,3 +1,4 @@
+# aws_profile         = "<AWS CLI 프로필>"   # AWS_PROFILE을 따로 export하지 않을 때
 ssh_public_key        = "ssh-ed25519 AAAA... deploy"
 ssh_allowed_cidrs     = ["203.0.113.10/32"]
 cloudflare_account_id = "<Cloudflare 계정 id>"

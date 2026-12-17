@@ -18,9 +18,15 @@ resource "aws_lightsail_static_ip" "relay" {
   name = "${var.name}-ip"
 }
 
+# 인스턴스를 새로 만들면 Lightsail이 고정 IP를 떼고 포트를 기본값(22·80 전체 공개)으로 되돌린다.
+# 이름이 같아 Terraform이 바뀐 것을 모르므로, 인스턴스와 함께 다시 만든다.
 resource "aws_lightsail_static_ip_attachment" "relay" {
   static_ip_name = aws_lightsail_static_ip.relay.name
   instance_name  = aws_lightsail_instance.relay.name
+
+  lifecycle {
+    replace_triggered_by = [aws_lightsail_instance.relay.id]
+  }
 }
 
 # 들어오는 포트는 SSH 하나. 요청은 cloudflared가 바깥으로 연 Tunnel로만 들어온다
@@ -33,5 +39,11 @@ resource "aws_lightsail_instance_public_ports" "relay" {
     to_port    = 22
     cidrs      = var.ssh_allowed_cidrs
     ipv6_cidrs = []
+    # 호스트 키는 Lightsail 브라우저 SSH로 한 번 접속해야 기록된다 (deploy.sh가 그 키로만 연결한다)
+    cidr_list_aliases = var.allow_lightsail_browser_ssh ? ["lightsail-connect"] : []
+  }
+
+  lifecycle {
+    replace_triggered_by = [aws_lightsail_instance.relay.id]
   }
 }

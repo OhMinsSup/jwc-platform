@@ -1,6 +1,7 @@
-#!/bin/bash
+#!/bin/sh
 # Lightsail 첫 부팅 때 한 번 실행된다. 비밀값은 여기에 두지 않는다 (deploy.sh가 SSH로 올린다).
-set -euo pipefail
+# Lightsail은 이 내용을 자기 초기화 스크립트 뒤에 붙여 /bin/sh(dash)로 실행하므로 POSIX sh 문법만 쓴다.
+set -eu
 export DEBIAN_FRONTEND=noninteractive
 
 if [ ! -f /swapfile ]; then

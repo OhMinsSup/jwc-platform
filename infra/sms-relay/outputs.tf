@@ -17,6 +17,11 @@ output "aws_region" {
   value = var.aws_region
 }
 
+output "aws_profile" {
+  description = "deploy.sh가 aws CLI에 넘길 프로필 (비어 있으면 표준 방식)"
+  value       = coalesce(var.aws_profile, "")
+}
+
 output "ssh_target" {
   value = "${aws_lightsail_instance.relay.username}@${aws_lightsail_static_ip.relay.ip_address}"
 }
