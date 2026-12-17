@@ -10,6 +10,7 @@
 		"./encoding": "./src/encoding.ts",
 		"./form-data": "./src/form-data.ts",
 		"./object": "./src/object.ts",
+		"./signed-request": "./src/signed-request.ts",
 		"./testing": "./src/testing.ts"
 	},
 	"scripts": {

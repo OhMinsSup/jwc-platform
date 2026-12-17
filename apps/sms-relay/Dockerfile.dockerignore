@@ -1,0 +1,13 @@
+# 저장소 루트 문맥에서 이 이미지에 필요한 것만 보낸다
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/sms-relay/
+!packages/common/
+!packages/solapi/
+!packages/sms/
+**/node_modules
+**/dist
+**/.cache

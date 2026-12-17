@@ -28,15 +28,16 @@ read_when: 환경 변수, 비밀값, 인증·권한, 속도 제한·CSP·Turnsti
 
 ## 환경 파일 격리
 
-| 구분           | 경로                               | Git 포함 | 용도                                    |
-| -------------- | ---------------------------------- | -------- | --------------------------------------- |
-| 개발 (실제 값) | `config/env/development/.env`      | 제외     | 개발자 로컬 `pnpm dev`·`with-env` 전용  |
-| E2E (더미)     | `config/env/test/defaults.env`     | 포함     | `pnpm test:e2e`, CI·AI 자동 검증        |
-| 성능 (더미)    | `config/env/performance/.dev.vars` | 포함     | `pnpm test:performance` (로컬 단독)     |
-| 운영 (실제 값) | `config/env/production/.env`       | 제외     | `pnpm env:sync`로 Worker Secrets 동기화 |
+| 구분           | 경로                                   | Git 포함 | 용도                                          |
+| -------------- | -------------------------------------- | -------- | --------------------------------------------- |
+| 개발 (실제 값) | `config/env/development/.env`          | 제외     | 개발자 로컬 `pnpm dev`·`with-env` 전용        |
+| E2E (더미)     | `config/env/test/defaults.env`         | 포함     | `pnpm test:e2e`, CI·AI 자동 검증              |
+| 성능 (더미)    | `config/env/performance/.dev.vars`     | 포함     | `pnpm test:performance` (로컬 단독)           |
+| 운영 (실제 값) | `config/env/production/.env`           | 제외     | `pnpm env:sync`로 Worker Secrets 동기화       |
+| 중계 서버 운영 | `config/env/production/sms-relay/.env` | 제외     | `infra/sms-relay/deploy.sh`가 SSH로 VM에 올림 |
 
 - `.gitignore`만으로 접근이 격리됐다고 보고하지 않습니다(평문 dotenv 파일 접근 차단은 별도 OS 사용자·컨테이너 경계가 필요).
-- 환경 변수 스키마는 `apps/web/env.ts` 한 곳에서 선언하며 비밀값에는 `default`를 두지 않습니다.
+- 환경 변수 스키마는 `apps/web/env.ts` 한 곳에서 선언하며 비밀값에는 `default`를 두지 않습니다. 중계 서버는 따로 배포되므로 자기 스키마(`apps/sms-relay/src/platform/config.ts`)를 둡니다.
 
 ## 경계 보안과 관리자 접근
 

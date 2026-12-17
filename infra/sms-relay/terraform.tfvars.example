@@ -1,0 +1,5 @@
+ssh_public_key        = "ssh-ed25519 AAAA... deploy"
+ssh_allowed_cidrs     = ["203.0.113.10/32"]
+cloudflare_account_id = "<Cloudflare 계정 id>"
+cloudflare_zone_id    = "<도메인 영역 id>"
+relay_hostname        = "sms-relay.example.com"

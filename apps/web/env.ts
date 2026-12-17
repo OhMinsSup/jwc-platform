@@ -32,9 +32,15 @@ export default defineEnv({
 
 	/** SMS: live면 실제 발송, log면 로그만 남김 (개발 안전장치) */
 	SMS_MODE: oneOf(["live", "log"]).default("log"),
+	/** SMS 보내는 길: solapi = Worker가 Solapi 직접 호출, relay = 국내 고정 IP 중계 서버(apps/sms-relay) */
+	SMS_TRANSPORT: oneOf(["solapi", "relay"]).default("solapi"),
 	SOLAPI_API_KEY: string().optional(),
 	SOLAPI_API_SECRET: string().optional(),
 	SOLAPI_SENDER: string().optional(),
+	/** 중계 서버 주소 (예: https://sms-relay.example.org) */
+	SMS_RELAY_URL: string().optional(),
+	/** 중계 서버 요청 서명 비밀 (32자 이상, 중계 서버의 SMS_RELAY_SECRET과 같은 값) */
+	SMS_RELAY_SECRET: string().optional(),
 
 	/** 웹푸시(VAPID): live면 실제 푸시 발송, log면 로그만 남김 (개발 안전장치) */
 	PUSH_MODE: oneOf(["live", "log"]).default("log"),

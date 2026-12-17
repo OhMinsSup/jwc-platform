@@ -4,6 +4,8 @@ import { createTokenProvider } from "@jwc/google/service-account";
 import type { TokenProvider } from "@jwc/google/service-account";
 import { createSheetsClient } from "@jwc/google/sheets-client";
 import type { PostHogConfig } from "@jwc/observability/posthog";
+import { currentRequestId } from "@jwc/observability/scope";
+import type { SmsSender } from "@jwc/sms/sender";
 import type { SubmissionStore } from "@jwc/submission-store";
 import { createGoogleSheetsStore } from "@jwc/submission-store/google-sheets";
 import { createMemorySubmissionStore } from "@jwc/submission-store/memory";
@@ -13,12 +15,11 @@ import type { PushSender } from "@jwc/web-push/sender";
 import { env } from "void/env";
 
 import { DomainError } from "./errors/domain-error";
-import { createSolapiSender, loggingSender } from "./solapi";
-import type { SmsSender } from "./solapi";
+import { selectSmsSender } from "./sms-transport";
 
 /**
  * 환경 변수 → 외부 클라이언트 조립. env를 읽는 유일한 경계.
- * isolate 수명 동안 변하지 않는 자격(데이터 키, 서비스 계정 토큰, SMS 발송기)은 처음 쓸 때 한 번 만든다.
+ * isolate 수명 동안 변하지 않는 자격(데이터 키, 서비스 계정 토큰)은 처음 쓸 때 한 번 만든다.
  */
 
 const TRAILING_SLASH = /\/$/u;
@@ -28,7 +29,6 @@ let keys: Promise<DataKeys> | null = null;
 const memoryStores = new Map<string, SubmissionStore>();
 /** 서비스 계정 토큰은 스프레드시트와 무관하므로 저장소들이 함께 쓴다 */
 let googleToken: TokenProvider | null = null;
-let sender: SmsSender | null = null;
 let pushClient: PushSender | null = null;
 
 export function authRuntimeConfig() {
@@ -101,25 +101,18 @@ function memoryStore(id: string): SubmissionStore {
 }
 
 export function smsSender(): SmsSender {
-	if (sender) {
-		return sender;
-	}
-	if (smsMode() !== "live") {
-		sender = loggingSender;
-		return sender;
-	}
-	const { SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_SENDER } = env;
-	if (!(SOLAPI_API_KEY && SOLAPI_API_SECRET && SOLAPI_SENDER)) {
-		throw new Error(
-			"SMS_MODE=live 에는 SOLAPI_API_KEY / SOLAPI_API_SECRET / SOLAPI_SENDER 가 필요합니다",
-		);
-	}
-	sender = createSolapiSender({
-		apiKey: SOLAPI_API_KEY,
-		apiSecret: SOLAPI_API_SECRET,
-		sender: SOLAPI_SENDER,
-	});
-	return sender;
+	return selectSmsSender(
+		{
+			SMS_MODE: smsMode(),
+			SMS_TRANSPORT: env.SMS_TRANSPORT === "relay" ? "relay" : "solapi",
+			SOLAPI_API_KEY: env.SOLAPI_API_KEY,
+			SOLAPI_API_SECRET: env.SOLAPI_API_SECRET,
+			SOLAPI_SENDER: env.SOLAPI_SENDER,
+			SMS_RELAY_URL: env.SMS_RELAY_URL,
+			SMS_RELAY_SECRET: env.SMS_RELAY_SECRET,
+		},
+		{ requestId: currentRequestId },
+	);
 }
 
 /** 명시적으로 live일 때만 실제 발송 (실수로 문자가 나가지 않도록) */

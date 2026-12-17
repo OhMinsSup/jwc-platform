@@ -38,14 +38,14 @@ flowchart LR
   plat --> pkgs["packages/*"]
 ```
 
-| 경로                                | 역할                                                                                                                                   |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/features/<기능>/domain/`       | 순수 판단 함수와 공용 표·변환 (`form-builder`는 `model/` 사용). I/O·UI·`platform` 금지                                                 |
-| `src/features/<기능>/server/`       | domain 결과를 실행하는 해석기. D1은 `platform/server/db.ts`, env는 `runtime.ts` 사용                                                   |
-| `src/features/<기능>/functions*.ts` | TanStack Start 서버 함수 경계: zod 검증 → `adminOnly` → `toResult` → `audited`                                                         |
-| `src/features/<기능>/ui/`           | 기능 전용 UI 컴포넌트 (2개 화면 이상 재사용 시 `@jwc/ui-patterns`로 이동)                                                              |
-| `src/platform/server/`              | `db.ts`, `runtime.ts`, `log.ts`, `errors/`, `telemetry/`, `security/`, `server-fn.ts`, `validation.ts`, `queue-config.ts`, `solapi.ts` |
-| `queues/`, `crons/`, `server.ts`    | Cloudflare Workers 큐·크론 소비자와 운영 진입점                                                                                        |
+| 경로                                | 역할                                                                                                                                          |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/<기능>/domain/`       | 순수 판단 함수와 공용 표·변환 (`form-builder`는 `model/` 사용). I/O·UI·`platform` 금지                                                        |
+| `src/features/<기능>/server/`       | domain 결과를 실행하는 해석기. D1은 `platform/server/db.ts`, env는 `runtime.ts` 사용                                                          |
+| `src/features/<기능>/functions*.ts` | TanStack Start 서버 함수 경계: zod 검증 → `adminOnly` → `toResult` → `audited`                                                                |
+| `src/features/<기능>/ui/`           | 기능 전용 UI 컴포넌트 (2개 화면 이상 재사용 시 `@jwc/ui-patterns`로 이동)                                                                     |
+| `src/platform/server/`              | `db.ts`, `runtime.ts`, `log.ts`, `errors/`, `telemetry/`, `security/`, `server-fn.ts`, `validation.ts`, `queue-config.ts`, `sms-transport.ts` |
+| `queues/`, `crons/`, `server.ts`    | Cloudflare Workers 큐·크론 소비자와 운영 진입점                                                                                               |
 
 ## 기능 모듈 목록
 

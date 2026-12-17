@@ -2,6 +2,7 @@ import { decryptJson, deriveDataKeys, encryptJson } from "@jwc/common/crypto";
 import { bytesToBase64 } from "@jwc/common/encoding";
 import { parseFormDefinition } from "@jwc/form-core/definition/definition";
 import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
+import type { SmsSender } from "@jwc/sms/sender";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
@@ -27,7 +28,7 @@ function createHarness() {
 		.fn<SmsDeliveryDeps["releaseDeliveryClaim"]>()
 		.mockResolvedValue();
 	const send = vi
-		.fn<(to: string, text: string) => Promise<{ messageId: string }>>()
+		.fn<SmsSender["send"]>()
 		.mockResolvedValue({ messageId: "fake-message" });
 	const keys = vi.fn<SmsDeliveryDeps["dataKeys"]>();
 	const delivery = createSmsDelivery({
@@ -88,6 +89,23 @@ describe(createSmsDelivery, () => {
 				idempotencyKey: intent.idempotencyKey,
 			}),
 		);
+	});
+
+	it("발송기에 알림의 멱등 키와 큐 메시지의 traceId를 넘긴다", async () => {
+		const keys = await h.keys();
+		const payload = await encryptJson(keys.encryption, {
+			...QUEUED,
+			kind: "onCreate",
+			to: "01012345678",
+			text: "안내",
+		});
+		await expect(
+			h.delivery.deliverSms({ version: 2, payload, traceId: "ray-1" }, NOW),
+		).resolves.toBe("sent");
+		expect(h.send).toHaveBeenCalledWith("01012345678", "안내", {
+			idempotencyKey: QUEUED.idempotencyKey,
+			requestId: "ray-1",
+		});
 	});
 
 	it("암호화된 신규 메시지에 잘못된 키를 사용하면 발송하지 않는다", async () => {
@@ -171,7 +189,10 @@ describe(createSmsDelivery, () => {
 				payload: await encryptJson(dataKeys.encryption, payload),
 			};
 			await expect(h.delivery.deliverSms(message, NOW)).resolves.toBe("sent");
-			expect(h.send).toHaveBeenCalledExactlyOnceWith(payload.to, payload.text);
+			expect(h.send).toHaveBeenCalledExactlyOnceWith(payload.to, payload.text, {
+				idempotencyKey: QUEUED.idempotencyKey,
+				requestId: undefined,
+			});
 			expect(h.claim).toHaveBeenCalledWith(
 				expect.objectContaining({ kind, createdAt: NOW, status: "logged" }),
 			);

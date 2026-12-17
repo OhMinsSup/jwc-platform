@@ -79,7 +79,7 @@ pnpm -C apps/web exec void project status
 
 최초 배포 후 확인:
 
-1. `ADMIN_EMAILS`·`ADMIN_PHONES`·`SMS_MODE=live`·Solapi 키를 확인합니다.
+1. `ADMIN_EMAILS`·`ADMIN_PHONES`·`SMS_MODE=live`를 확인합니다. 문자는 `SMS_TRANSPORT=relay`면 `SMS_RELAY_URL`(`https` 주소)·`SMS_RELAY_SECRET`(중계 서버와 같은 값), `solapi`면 Solapi 키가 필요합니다. Solapi는 국외 IP 발송을 막으므로 운영은 `relay`를 씁니다([apps/sms-relay](../../apps/sms-relay/README.md)).
 2. 웹푸시를 사용할 경우 `npx web-push generate-vapid-keys`로 생성한 `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`와 `PUSH_MODE=live`가 등록됐는지 확인합니다([비밀값 관리 안내](secrets.md#웹푸시-vapid-키-생성)).
 3. 계정이 0개이고 `ADMIN_SIGNUP_ENABLED=true`인 상태에서 `/admin/signup`으로 최초 관리자를 가입하고 TOTP를 등록합니다.
 4. 완료 후 `ADMIN_SIGNUP_ENABLED=false`로 닫고, 이후 관리자는 초대 코드로 가입시킵니다.
@@ -92,13 +92,13 @@ pnpm -C apps/web exec void project status
 pnpm -C apps/web exec void project logs
 ```
 
-| 상황             | 확인·대응                                                                         |
-| ---------------- | --------------------------------------------------------------------------------- |
-| 제출 실패        | 공개 폼 상태·마감 시각, 속도 제한·Turnstile, Google Sheets 권한·할당량·오류 확인  |
-| 문자 미수신      | 인증 문자인지 큐 알림인지 구분, `SMS_MODE`·Solapi 잔액·발신번호·발송 기록 확인    |
-| SMS 큐 적체·실패 | `sms.failed`·`sms.receipt_record_failed`, 큐 재시도, D1 `message_log`·Solapi 대조 |
-| 납입 상태 불일치 | 원본 Google Sheets 셀과 관리자 조회 대조(D1에는 납입 값을 저장하지 않음)          |
-| 키 유출          | 자격 증명 폐기·교체 및 영향 조사                                                  |
+| 상황             | 확인·대응                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 제출 실패        | 공개 폼 상태·마감 시각, 속도 제한·Turnstile, Google Sheets 권한·할당량·오류 확인                                   |
+| 문자 미수신      | 인증 문자인지 큐 알림인지 구분, `SMS_MODE`·`SMS_TRANSPORT`·중계 서버 `/health`·Solapi 잔액·발신번호·발송 기록 확인 |
+| SMS 큐 적체·실패 | `sms.failed`·`sms.receipt_record_failed`, 큐 재시도, D1 `message_log`·Solapi 대조                                  |
+| 납입 상태 불일치 | 원본 Google Sheets 셀과 관리자 조회 대조(D1에는 납입 값을 저장하지 않음)                                           |
+| 키 유출          | 자격 증명 폐기·교체 및 영향 조사                                                                                   |
 
 | 복구 대상     | 방법                                                                                  | 주의 사항                                       |
 | ------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |

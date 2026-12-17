@@ -54,6 +54,19 @@ export function bytesToHex(bytes: Uint8Array): string {
 	return hex;
 }
 
+const HEX_PATTERN = /^(?:[\da-f]{2})*$/u;
+
+export function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
+	if (!HEX_PATTERN.test(hex)) {
+		throw new Error("올바른 hex 형식이 아닙니다");
+	}
+	const bytes = new Uint8Array(hex.length / 2);
+	for (let index = 0; index < bytes.length; index += 1) {
+		bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+	}
+	return bytes;
+}
+
 export function utf8(text: string): Uint8Array<ArrayBuffer> {
 	return UTF8_ENCODER.encode(text);
 }

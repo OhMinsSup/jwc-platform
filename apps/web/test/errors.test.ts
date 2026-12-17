@@ -1,4 +1,5 @@
 import { isUniqueViolation } from "@jwc/db/errors";
+import { SmsSendError } from "@jwc/sms/sender";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
@@ -9,7 +10,6 @@ import {
 	DomainError,
 	domainError,
 } from "../src/platform/server/errors/domain-error";
-import { SmsSendError } from "../src/platform/server/solapi";
 
 describe(classifyError, () => {
 	it("오류 원문·DB 파라미터·던져진 문자열은 로그 및 예외 전송용 문장에 넣지 않는다", () => {

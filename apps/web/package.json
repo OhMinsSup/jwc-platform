@@ -27,6 +27,7 @@
 		"@jwc/google": "workspace:*",
 		"@jwc/observability": "workspace:*",
 		"@jwc/security": "workspace:*",
+		"@jwc/sms": "workspace:*",
 		"@jwc/submission-store": "workspace:*",
 		"@jwc/ui": "workspace:*",
 		"@jwc/ui-patterns": "workspace:*",

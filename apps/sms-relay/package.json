@@ -1,0 +1,23 @@
+{
+	"name": "sms-relay",
+	"private": true,
+	"description": "국내 고정 IP 서버에서 Solapi 문자 발송을 대신하는 중계 서버 (ADR-0038).",
+	"type": "module",
+	"scripts": {
+		"build": "vp build",
+		"test": "vp test run"
+	},
+	"dependencies": {
+		"@hono/node-server": "^2.1.13",
+		"@jwc/common": "workspace:*",
+		"@jwc/sms": "workspace:*",
+		"@jwc/solapi": "workspace:*",
+		"hono": "^5.0.3",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vite-plus": "catalog:"
+	}
+}

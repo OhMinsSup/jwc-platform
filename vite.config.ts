@@ -212,6 +212,27 @@ const LAYER_RULES: OxlintOverride[] = [
 	},
 	...FEATURE_RULES,
 	{
+		// 문자 중계 서버의 판단 계층 (ADR-0039): 계약·판단 표만 둔다 (HTTP·Node·Solapi·DB 금지)
+		files: ["apps/sms-relay/src/domain/**"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["hono", "hono/*", "@hono/*", "node:*", "@jwc/solapi/*"],
+							message: "sms-relay domain은 순수 함수만 둔다 (I/O 모듈 금지)",
+						},
+						{
+							group: ["**/server/**", "**/http/**", "**/platform/**"],
+							message: "sms-relay domain은 바깥 계층을 import하지 않는다",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		// 디자인 시스템 거버넌스 (DESIGN.md, ADR-0030): UI 소스에서 임의 크기·자간·하드코딩 HEX 색상 유틸리티 금지
 		files: [
 			"apps/web/src/**/*.{ts,tsx}",
@@ -329,6 +350,7 @@ export default defineConfig({
 					include: ["scripts/security/*.test.ts"],
 				},
 			},
+			"apps/sms-relay",
 			"apps/web/vitest.config.ts",
 			"packages/analytics",
 			"packages/common",
@@ -339,6 +361,8 @@ export default defineConfig({
 			"packages/observability",
 			"packages/performance/vitest.config.ts",
 			"packages/security",
+			"packages/sms",
+			"packages/solapi",
 			"packages/submission-store",
 			"packages/ui",
 			"packages/ui-patterns",

@@ -1,0 +1,5 @@
+bucket       = "<상태 파일 버킷 이름>"
+key          = "sms-relay/terraform.tfstate"
+region       = "ap-northeast-2"
+encrypt      = true
+use_lockfile = true
