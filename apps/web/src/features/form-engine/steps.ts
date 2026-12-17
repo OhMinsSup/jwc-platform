@@ -1,4 +1,5 @@
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { firstPageId } from "@jwc/form-core/logic/visibility";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 
@@ -13,7 +14,10 @@ export function stepFromSearch(
 		return { kind: "review" };
 	}
 	const page = definition.pages.find((p) => p.id === step);
-	return { kind: "page", pageId: page?.id ?? firstPageId(definition) };
+	return {
+		kind: "page",
+		pageId: page?.id ?? firstPageId(formLayout(definition)),
+	};
 }
 
 export function stepToSearch(step: PageStep): string {

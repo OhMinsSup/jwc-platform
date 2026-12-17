@@ -1,7 +1,7 @@
 import type { EditorDispatch } from "@jwc/form-builder/actions";
-import type { EditorIndex } from "@jwc/form-builder/derive";
 import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
 import { createContext, use } from "react";
 
 /**
@@ -20,7 +20,7 @@ export interface EditorActions {
 }
 
 export const EditorActionsContext = createContext<EditorActions | null>(null);
-export const EditorIndexContext = createContext<EditorIndex | null>(null);
+export const EditorIndexContext = createContext<FormLayout | null>(null);
 export const EditorIssuesContext = createContext<IssueIndex | null>(null);
 
 function required<T>(value: T | null, name: string): T {
@@ -34,7 +34,7 @@ export function useEditorActions(): EditorActions {
 	return required(use(EditorActionsContext), "useEditorActions");
 }
 
-export function useEditorIndex(): EditorIndex {
+export function useEditorIndex(): FormLayout {
 	return required(use(EditorIndexContext), "useEditorIndex");
 }
 

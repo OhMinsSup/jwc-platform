@@ -1,6 +1,6 @@
-import { buildIndex } from "@jwc/form-builder/derive";
 // @vitest-environment jsdom
 import type { FieldDef } from "@jwc/form-core/definition/fields";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { act, createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -21,7 +21,7 @@ import type { EditorActions } from "../src/features/form-builder/ui/editor-conte
 import { FieldEditor } from "../src/features/form-builder/ui/field-editor";
 
 const definition = blankDefinition("테스트 폼");
-const index = buildIndex(definition);
+const index = formLayout(definition);
 const actions: EditorActions = {
 	dispatch: vi.fn<EditorActions["dispatch"]>(),
 	getDefinition: () => definition,

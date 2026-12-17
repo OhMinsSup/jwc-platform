@@ -6,6 +6,7 @@ import {
 	presentationModeOf,
 } from "../src/definition/definition";
 import type { FormDefinition } from "../src/definition/definition";
+import { formLayout } from "../src/definition/layout";
 import { resolveConversation } from "../src/logic/conversation";
 
 function makeDefinition(
@@ -117,7 +118,7 @@ describe(resolveConversation, () => {
 	const definition = makeDefinition();
 
 	it("처음에는 진입 질문(첫 질문)을 활성 질문으로 내놓고 안내문은 이후에 자연스럽게 이어진다", () => {
-		const first = resolveConversation(definition, {});
+		const first = resolveConversation(formLayout(definition), {});
 		expect({
 			stageKind: first.stage.kind,
 			fieldId: first.stage.kind === "question" ? first.stage.field.id : null,
@@ -132,7 +133,9 @@ describe(resolveConversation, () => {
 			progress: { completed: 0, percent: 0, total: 3 },
 		});
 
-		const second = resolveConversation(definition, { is_vip: false });
+		const second = resolveConversation(formLayout(definition), {
+			is_vip: false,
+		});
 		expect(
 			second.transcript.map((turn) => [turn.kind, turn.field.id]),
 		).toStrictEqual([
@@ -145,7 +148,7 @@ describe(resolveConversation, () => {
 	});
 
 	it("조건 분기(showIf)가 열리면 새 질문을 자동으로 대화에 포함하고, 선택 질문을 건너뛰면 확인 단계로 간다", () => {
-		const vipFlow = resolveConversation(definition, {
+		const vipFlow = resolveConversation(formLayout(definition), {
 			is_vip: true,
 			phone: "01012345678",
 		});
@@ -159,7 +162,7 @@ describe(resolveConversation, () => {
 		});
 
 		const review = resolveConversation(
-			definition,
+			formLayout(definition),
 			{ is_vip: true, phone: "01012345678", vip_memo: "홍길동" },
 			{ skippedIds: new Set(["note"]) },
 		);
@@ -175,7 +178,7 @@ describe(resolveConversation, () => {
 
 	it("이전 답변을 수정 중일 때는 해당 질문까지 기록을 잘라 보여주고 필수 질문은 skipped로 무시할 수 없다", () => {
 		const editing = resolveConversation(
-			definition,
+			formLayout(definition),
 			{ is_vip: false, phone: "01012345678" },
 			{ editingFieldId: "is_vip", skippedIds: new Set(["phone"]) },
 		);
@@ -192,7 +195,7 @@ describe(resolveConversation, () => {
 
 		// 필수 질문(phone)을 skippedIds에 넣어도 완료 처리되지 않는다
 		const requiredSkipped = resolveConversation(
-			definition,
+			formLayout(definition),
 			{ is_vip: false },
 			{ skippedIds: new Set(["phone"]) },
 		);
@@ -204,7 +207,7 @@ describe(resolveConversation, () => {
 
 	it("조건부 숨김 필드는 페이지 요약·남은 필수 항목에서 제외되고, 수정 중에도 전체 답변 요약이 유지된다", () => {
 		const review = resolveConversation(
-			definition,
+			formLayout(definition),
 			{ is_vip: false, phone: "01012345678", note: "감사합니다" },
 			{},
 		);
@@ -227,7 +230,7 @@ describe(resolveConversation, () => {
 		]);
 
 		const editingFirst = resolveConversation(
-			definition,
+			formLayout(definition),
 			{ is_vip: false, phone: "01012345678", note: "감사합니다" },
 			{ editingFieldId: "is_vip" },
 		);
@@ -246,9 +249,17 @@ describe(validateField, () => {
 	const definition = makeDefinition();
 
 	it("단일 질문만 검증하고 정규화된 답변을 반환한다", () => {
-		const bad = validateField(definition, { phone: "123" }, "phone");
+		const bad = validateField(
+			formLayout(definition),
+			{ phone: "123" },
+			"phone",
+		);
 		expect(bad.ok).toBe(false);
-		const good = validateField(definition, { phone: "010-1234-5678" }, "phone");
+		const good = validateField(
+			formLayout(definition),
+			{ phone: "010-1234-5678" },
+			"phone",
+		);
 		expect(good).toStrictEqual({ ok: true, answers: { phone: "01012345678" } });
 	});
 });

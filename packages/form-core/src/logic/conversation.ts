@@ -1,9 +1,7 @@
 import type { Answers, AnswerValue } from "../answers/value";
 import { isEmptyAnswer } from "../answers/value";
-import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import { isDisplayOnly } from "../definition/fields";
-import { formLayout, pageSlots } from "../definition/layout";
 import type { FormLayout } from "../definition/layout";
 import { resolveVisibility } from "./visibility";
 import type { Visibility } from "./visibility";
@@ -16,37 +14,23 @@ interface PlacedField {
 	pageTitle: string;
 }
 
-export interface AnsweredTurn {
+export interface AnsweredTurn extends PlacedField {
 	kind: "answered";
-	field: FieldDef;
 	value: AnswerValue | undefined;
 	skipped: boolean;
-	pageId: string;
-	pageTitle: string;
-	isNewPage: boolean;
 }
 
 export type ConversationTurn =
-	| {
-			kind: "statement";
-			field: FieldDef;
-			pageId: string;
-			pageTitle: string;
-			isNewPage: boolean;
-	  }
+	| (PlacedField & { kind: "statement" })
 	| AnsweredTurn;
 
 export type ConversationStage =
-	| {
+	| (PlacedField & {
 			kind: "question";
-			field: FieldDef;
-			pageId: string;
-			pageTitle: string;
-			isNewPage: boolean;
 			isEditing: boolean;
 			/** 표시되는 입력 질문 중 현재 질문의 0-기반 순번 */
 			questionIndex: number;
-	  }
+	  })
 	| { kind: "review" };
 
 export interface ConversationProgress {
@@ -65,6 +49,8 @@ export interface ConversationPageSummary {
 }
 
 export interface ConversationState {
+	/** 답에 맞춘 표시 상태 (확인 화면이 그대로 쓴다) */
+	visibility: Visibility;
 	/** 표시되는 전체 답변 완료 턴 목록 (이전 답변 수정 중에도 유지) */
 	answeredTurns: readonly AnsweredTurn[];
 	/** 숨김 필드가 제거된 유효 답변 */
@@ -98,8 +84,8 @@ function collectVisiblePlacedFields(
 		if (visibility.pageVisible[pageIndex] !== 1) {
 			continue;
 		}
-		const { start, end } = pageSlots(layout, pageIndex);
-		for (let slot = start; slot < end; slot += 1) {
+		const end = layout.pageStart[pageIndex + 1] ?? 0;
+		for (let slot = layout.pageStart[pageIndex] ?? 0; slot < end; slot += 1) {
 			const field = layout.fields[slot];
 			if (!field || visibility.fieldVisible[slot] !== 1) {
 				continue;
@@ -127,12 +113,29 @@ function isCompleted(
 	return !field.required && skippedIds.has(field.id);
 }
 
-function findActiveIndex(
+/** 놓인 순서마다 1 = 답했거나 건너뛴 입력 질문 (안내문은 0) */
+function completionFlags(
 	placed: readonly PlacedField[],
 	answers: Answers,
+	skipped: ReadonlySet<string>,
+): Uint8Array {
+	const done = new Uint8Array(placed.length);
+	for (const [index, item] of placed.entries()) {
+		if (
+			!isDisplayOnly(item.field) &&
+			isCompleted(item.field, answers, skipped)
+		) {
+			done[index] = 1;
+		}
+	}
+	return done;
+}
+
+function findActiveIndex(
+	placed: readonly PlacedField[],
+	done: Uint8Array,
 	options: ConversationOptions,
 ): number {
-	const skipped = options.skippedIds ?? new Set<string>();
 	if (options.editingFieldId) {
 		const editingIndex = placed.findIndex(
 			(item) =>
@@ -143,43 +146,39 @@ function findActiveIndex(
 		}
 	}
 	return placed.findIndex(
-		(item) =>
-			!isDisplayOnly(item.field) && !isCompleted(item.field, answers, skipped),
+		(item, index) => !isDisplayOnly(item.field) && done[index] !== 1,
 	);
 }
 
 function toAnsweredTurn(item: PlacedField, answers: Answers): AnsweredTurn {
 	const value = answers[item.field.id];
 	return {
+		...item,
 		kind: "answered",
-		field: item.field,
 		value,
 		skipped: isEmptyAnswer(value),
-		pageId: item.pageId,
-		pageTitle: item.pageTitle,
-		isNewPage: item.isNewPage,
 	};
 }
 
 function buildTranscript(
 	items: readonly PlacedField[],
+	answered: ReadonlyMap<PlacedField, AnsweredTurn>,
 	answers: Answers,
 ): ConversationTurn[] {
-	return items.map((item) =>
-		isDisplayOnly(item.field)
-			? {
-					kind: "statement",
-					field: item.field,
-					pageId: item.pageId,
-					pageTitle: item.pageTitle,
-					isNewPage: item.isNewPage,
-				}
-			: toAnsweredTurn(item, answers),
-	);
+	return items.map((item) => {
+		if (isDisplayOnly(item.field)) {
+			return {
+				...item,
+				kind: "statement",
+			};
+		}
+		return answered.get(item) ?? toAnsweredTurn(item, answers);
+	});
 }
 
 interface PlacedSummary {
 	activeQuestionIndex: number;
+	answered: Map<PlacedField, AnsweredTurn>;
 	answeredTurns: AnsweredTurn[];
 	progress: ConversationProgress;
 	remainingRequired: FieldDef[];
@@ -216,9 +215,10 @@ function appendPageSlot(
 function summarizePlaced(
 	placed: readonly PlacedField[],
 	answers: Answers,
-	skipped: ReadonlySet<string>,
+	done: Uint8Array,
 	activeIndex: number,
 ): PlacedSummary {
+	const answered = new Map<PlacedField, AnsweredTurn>();
 	const answeredTurns: AnsweredTurn[] = [];
 	const remainingRequired: FieldDef[] = [];
 	const visiblePages: ConversationPageSummary[] = [];
@@ -234,11 +234,13 @@ function summarizePlaced(
 			activeQuestionIndex = total;
 		}
 		total += 1;
-		const done = isCompleted(item.field, answers, skipped);
-		appendPageSlot(visiblePages, item, done);
-		if (done) {
+		const isDone = done[index] === 1;
+		appendPageSlot(visiblePages, item, isDone);
+		if (isDone) {
 			completed += 1;
-			answeredTurns.push(toAnsweredTurn(item, answers));
+			const turn = toAnsweredTurn(item, answers);
+			answered.set(item, turn);
+			answeredTurns.push(turn);
 		} else if (item.field.required) {
 			remainingRequired.push(item.field);
 		}
@@ -247,10 +249,24 @@ function summarizePlaced(
 	const percent = total === 0 ? 100 : Math.round((completed / total) * 100);
 	return {
 		activeQuestionIndex,
+		answered,
 		answeredTurns,
 		progress: { completed, percent, total },
 		remainingRequired,
 		visiblePages,
+	};
+}
+
+function questionStage(
+	active: PlacedField,
+	options: ConversationOptions,
+	questionIndex: number,
+): ConversationStage {
+	return {
+		...active,
+		kind: "question",
+		isEditing: options.editingFieldId === active.field.id,
+		questionIndex,
 	};
 }
 
@@ -261,53 +277,47 @@ function summarizePlaced(
  * - 이전 답변 수정(editingFieldId) 시 해당 질문 앞까지 기록을 보여주고, 수정 완료 후 자동으로 이어간다.
  */
 export function resolveConversation(
-	definition: FormDefinition,
+	layout: FormLayout,
 	rawAnswers: Answers,
 	options: ConversationOptions = {},
 ): ConversationState {
-	const layout = formLayout(definition);
 	const visibility = resolveVisibility(layout, rawAnswers);
 	const placed = collectVisiblePlacedFields(layout, visibility);
-	const skipped = options.skippedIds ?? new Set<string>();
-	const activeIndex = findActiveIndex(placed, visibility.answers, options);
+	const done = completionFlags(
+		placed,
+		visibility.answers,
+		options.skippedIds ?? new Set<string>(),
+	);
+	const activeIndex = findActiveIndex(placed, done, options);
 	const summary = summarizePlaced(
 		placed,
 		visibility.answers,
-		skipped,
+		done,
 		activeIndex,
 	);
 	const active = placed[activeIndex];
-
-	if (!active) {
-		return {
-			answeredTurns: summary.answeredTurns,
-			answers: visibility.answers,
-			progress: summary.progress,
-			remainingRequired: summary.remainingRequired,
-			stage: { kind: "review" },
-			transcript: buildTranscript(placed, visibility.answers),
-			visiblePages: summary.visiblePages,
-		};
-	}
-
-	return {
+	const shared = {
 		answeredTurns: summary.answeredTurns,
 		answers: visibility.answers,
 		progress: summary.progress,
 		remainingRequired: summary.remainingRequired,
-		stage: {
-			kind: "question",
-			field: active.field,
-			pageId: active.pageId,
-			pageTitle: active.pageTitle,
-			isNewPage: active.isNewPage,
-			isEditing: options.editingFieldId === active.field.id,
-			questionIndex: summary.activeQuestionIndex,
-		},
+		visibility,
+		visiblePages: summary.visiblePages,
+	};
+	if (!active) {
+		return {
+			...shared,
+			stage: { kind: "review" },
+			transcript: buildTranscript(placed, summary.answered, visibility.answers),
+		};
+	}
+	return {
+		...shared,
+		stage: questionStage(active, options, summary.activeQuestionIndex),
 		transcript: buildTranscript(
 			placed.slice(0, activeIndex),
+			summary.answered,
 			visibility.answers,
 		),
-		visiblePages: summary.visiblePages,
 	};
 }

@@ -1,6 +1,7 @@
 import { keysOf } from "@jwc/common/object";
 import { presentationModeOf } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { firstPageId } from "@jwc/form-core/logic/visibility";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
@@ -104,7 +105,7 @@ function usePreviewState(definition: FormDefinition, formId: string) {
 	const previewSlug = `preview:${formId}`;
 	const start = (): PageStep => ({
 		kind: "page",
-		pageId: firstPageId(definition),
+		pageId: firstPageId(formLayout(definition)),
 	});
 	const [step, setStep] = useState<PageStep>(start);
 	const handleReset = () => {

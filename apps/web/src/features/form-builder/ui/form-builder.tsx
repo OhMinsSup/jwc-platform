@@ -1,6 +1,6 @@
-import { buildIndex } from "@jwc/form-builder/derive";
 import type { IssueIndex } from "@jwc/form-builder/issues";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { formLayout } from "@jwc/form-core/definition/layout";
 import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { LiveRegion } from "@jwc/ui-patterns/components/live-region";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
@@ -50,7 +50,7 @@ function scrollToId(id: string): void {
 
 /** 표시 순서상 첫 오류 위치 (질문 → 페이지 → 설정 구역) */
 function firstIssueTarget(definition: FormDefinition, issues: IssueIndex) {
-	const { fields, unplaced } = buildIndex(definition);
+	const { fields, unplaced } = formLayout(definition);
 	const field = [...fields, ...unplaced].find((f) => issues.byField.has(f.id));
 	if (field) {
 		return {

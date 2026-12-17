@@ -3,7 +3,8 @@ import type { Answers, AnswerValue } from "@jwc/form-core/answers/value";
 import { isEmptyAnswer } from "@jwc/form-core/answers/value";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
-import { useState } from "react";
+import type { FormLayout } from "@jwc/form-core/definition/layout";
+import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 export function defaultWelcome(definition: FormDefinition): string {
@@ -61,19 +62,6 @@ function editingState(fieldId: string, fieldError?: string): EditState {
 	};
 }
 
-function checkCandidate(
-	definition: FormDefinition,
-	answers: Answers,
-	field: FieldDef,
-	candidate: AnswerValue | undefined,
-) {
-	return validateField(
-		definition,
-		{ ...answers, [field.id]: candidate },
-		field.id,
-	);
-}
-
 export interface ChatSkippedBinding {
 	onChange: (next: readonly string[]) => void;
 	value: readonly string[];
@@ -81,7 +69,9 @@ export interface ChatSkippedBinding {
 
 function useSkippedBinding(binding?: ChatSkippedBinding) {
 	const [local, setLocal] = useState<ReadonlySet<string>>(() => new Set());
-	const current = binding ? new Set(binding.value) : local;
+	const bound = binding?.value;
+	const boundSet = useMemo(() => (bound ? new Set(bound) : null), [bound]);
+	const current = boundSet ?? local;
 	const update = (
 		updater: (prev: ReadonlySet<string>) => ReadonlySet<string>,
 	) => {
@@ -107,7 +97,7 @@ function updateSkippedOnCommit(
 
 interface CommitContext {
 	answers: Answers;
-	definition: FormDefinition;
+	layout: FormLayout;
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
 	setEdit: Dispatch<SetStateAction<EditState>>;
 	updateSkipped: (
@@ -120,7 +110,11 @@ function commitCandidate(
 	field: FieldDef,
 	candidate: AnswerValue | undefined,
 ) {
-	const res = checkCandidate(ctx.definition, ctx.answers, field, candidate);
+	const res = validateField(
+		ctx.layout,
+		{ ...ctx.answers, [field.id]: candidate },
+		field.id,
+	);
 	if (!res.ok) {
 		const msg = res.errors[field.id] ?? "올바른 값을 입력해 주세요";
 		ctx.setEdit((prev) => ({ ...prev, error: msg }));
@@ -134,7 +128,7 @@ function commitCandidate(
 
 /** 에이전트 채팅의 답변 확정·건너뛰기·이전 답변 수정 상태를 관리한다 (저장소 독립) */
 export function useChatSession(
-	definition: FormDefinition,
+	layout: FormLayout,
 	answers: Answers,
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void,
 	skippedBinding?: ChatSkippedBinding,
@@ -144,7 +138,7 @@ export function useChatSession(
 	const [resetVersion, setResetVersion] = useState(0);
 	const ctx: CommitContext = {
 		answers,
-		definition,
+		layout,
 		onSetAnswer,
 		setEdit,
 		updateSkipped: skipped.update,
