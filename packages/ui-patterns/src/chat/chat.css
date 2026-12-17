@@ -7,7 +7,6 @@
 
 /* ── 0. 대화 컨테이너 루트 (OpenBot app-frame / conversation-panel 패턴) ── */
 .ob-chat-shell {
-	--ob-header-top: 4rem;
 	--ob-stack-inset: 12px;
 
 	container-type: inline-size;
@@ -15,13 +14,11 @@
 	display: flex;
 	width: 100%;
 	min-width: 0;
-	min-height: calc(100dvh - 11.5rem);
+	min-height: calc(100dvh - 7.5rem);
 	flex-direction: column;
 }
 
 .ob-chat-shell[data-preview="true"] {
-	--ob-header-top: 0px;
-
 	min-height: 32rem;
 }
 
@@ -111,8 +108,9 @@
 
 /* ── 2. Naver Bird 스타일 플로팅 대화 헤더 + 드로어 · 에이전트 허브 ── */
 .ob-header {
+	/* 공개 신청서 화면에는 서비스 머리 줄이 없으므로 화면 맨 위에 붙는다 */
 	position: sticky;
-	top: var(--ob-header-top);
+	top: 0;
 	z-index: 20;
 	width: 100%;
 	padding-top: 6px;

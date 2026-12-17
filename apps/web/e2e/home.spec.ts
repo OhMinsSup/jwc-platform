@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { E2E_DEFINITION, E2E_FORM } from "./fixture";
+import { E2E_CHAT_FORM, E2E_DEFINITION, E2E_FORM } from "./fixture";
 
 const HOME_DESCRIPTION =
 	"지금 접수 중인 신청서를 모았습니다. 신청서를 골라 신청하면 신청 내역과 안내를 문자로 보내드립니다.";
@@ -182,4 +182,22 @@ test("신청서 화면에는 서비스 머리 줄을 두지 않는다", async ({
 	await expect(
 		page.getByRole("link", { name: "Formpass 처음 화면", exact: true }),
 	).toHaveCount(0);
+});
+
+test("대화 신청서를 내려도 대화 머리가 빈 자리 없이 화면 맨 위에 붙는다", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 500 });
+	await page.goto(`/f/${E2E_CHAT_FORM.slug}`);
+	await page.waitForLoadState("networkidle");
+	await page.evaluate(() => {
+		document.body.style.paddingBottom = "2000px";
+		window.scrollTo(0, 400);
+	});
+	await expect
+		.poll(async () => {
+			const box = await page.locator(".ob-header").boundingBox();
+			return box?.y;
+		})
+		.toBe(0);
 });
