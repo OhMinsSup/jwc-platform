@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { cron as maintenanceCron } from "../crons/maintenance";
+import { cron as paymentPushSyncCron } from "../crons/payment-push-sync";
 import { QUEUES } from "../src/platform/server/queue-config";
 import config from "../void.config";
 
@@ -49,5 +51,16 @@ describe("Cloudflare 배포 대상과 큐 이름 계약", () => {
 				retry_delay: spec.retryDelay,
 			})),
 		);
+	});
+
+	it("등록된 Cron 작업 파일이 존재하고 3시간 입금 확인 동기화 주기를 유지한다", () => {
+		expect(
+			existsSync(new URL("../crons/maintenance.ts", import.meta.url)),
+		).toBe(true);
+		expect(
+			existsSync(new URL("../crons/payment-push-sync.ts", import.meta.url)),
+		).toBe(true);
+		expect(maintenanceCron).toBe("30 0 * * *");
+		expect(paymentPushSyncCron).toBe("0 */3 * * *");
 	});
 });

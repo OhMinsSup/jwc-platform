@@ -51,6 +51,12 @@ export const SERVER_EVENTS = {
 	"push.failed": {
 		fields: ["kind", "code", "attempts", "error", "traceId"],
 	},
+	"push.payment_synced": {
+		fields: ["formsChecked", "notified", "failedForms"],
+	},
+	"push.payment_sync_failed": {
+		fields: ["formId", "code", "error"],
+	},
 	"admin.invite_created": { fields: ["inviteId"], analytics: true },
 	"admin.signed_up": { fields: ["userId", "path"], analytics: true },
 	/** reason = 내부 거절 사유, authCode = Better Auth 오류 코드 (이메일/코드는 남기지 않는다) */

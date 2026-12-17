@@ -64,6 +64,13 @@
       "when": 1797471508809,
       "tag": "20261217013828_gray_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797474454550,
+      "tag": "20261217022734_pale_sentry",
+      "breakpoints": true
     }
   ]
 }

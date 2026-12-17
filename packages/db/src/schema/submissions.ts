@@ -26,6 +26,8 @@ export const submissionKeys = sqliteTable(
 		storedAt: integer("stored_at"),
 		/** 저장소 쓰기 임대 락 만료 시각 (같은 응답 동시 쓰기 방지) */
 		writeLockUntil: integer("write_lock_until"),
+		/** 입금 확인 웹푸시 적재 시각 (콘솔 토글과 3시간 시트 동기화의 중복 발송 방지) */
+		paymentPushNotifiedAt: integer("payment_push_notified_at"),
 	},
 	(table) => [
 		uniqueIndex("submission_keys_form_identity_uq").on(

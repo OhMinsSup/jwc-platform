@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, or } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { pushSubscriptions, submissionKeys } from "./schema/submissions";
@@ -112,6 +112,33 @@ async function countByDeviceId(
 	return row?.total ?? 0;
 }
 
+export interface PendingPaymentPushCandidate {
+	formId: string;
+	submissionId: string;
+}
+
+function listPendingPaymentPushCandidates(
+	db: Database,
+): Promise<PendingPaymentPushCandidate[]> {
+	return db
+		.select({
+			formId: submissionKeys.formId,
+			submissionId: submissionKeys.id,
+		})
+		.from(pushSubscriptions)
+		.innerJoin(
+			submissionKeys,
+			eq(pushSubscriptions.submissionId, submissionKeys.id),
+		)
+		.where(
+			and(
+				isNotNull(submissionKeys.storedAt),
+				isNull(submissionKeys.paymentPushNotifiedAt),
+			),
+		)
+		.groupBy(submissionKeys.id);
+}
+
 async function countByFormId(db: Database, formId: string): Promise<number> {
 	const row = await db
 		.select({ total: count(pushSubscriptions.id) })
@@ -157,5 +184,7 @@ export function createPushSubscriptionsRepository(db: Database) {
 			listBySubmissionIds(db, submissionIds),
 		countByDeviceId: (deviceId: string) => countByDeviceId(db, deviceId),
 		countByFormId: (formId: string) => countByFormId(db, formId),
+		listPendingPaymentPushCandidates: () =>
+			listPendingPaymentPushCandidates(db),
 	};
 }

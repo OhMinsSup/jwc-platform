@@ -50,13 +50,29 @@ export function enqueueAnnouncementPush(
 	return defaultPushService.enqueueAnnouncement(submissionIds, title, body);
 }
 
+export function enqueuePaymentConfirmedPush(
+	formTitle: string,
+	submissionId: string,
+) {
+	return defaultPushService.enqueuePaymentConfirmed(formTitle, submissionId);
+}
+
 export async function enqueuePaymentConfirmedPushBestEffort(
 	formTitle: string,
 	submissionId: string,
+	now = Date.now(),
 ): Promise<void> {
+	const claimed = await submissionsRepo.claimPaymentPushNotification(
+		submissionId,
+		now,
+	);
+	if (!claimed) {
+		return;
+	}
 	try {
 		await defaultPushService.enqueuePaymentConfirmed(formTitle, submissionId);
 	} catch (error) {
+		await submissionsRepo.releasePaymentPushNotification(submissionId, now);
 		const failure = classifyError(error);
 		log.warn("push.enqueue_failed", {
 			code: failure.code,

@@ -66,4 +66,54 @@ describe("@jwc/db 웹푸시 구독 저장소 계약", () => {
 		await formsRepo.deleteForm("f1");
 		await expect(pushRepo.countByFormId("f1")).resolves.toBe(0);
 	});
+
+	it("입금 확인 푸시 후보는 구독·저장 완료·미발송 응답만 반환하고 선점·해제가 원자 동작한다", async () => {
+		const { db } = openDb();
+		const formsRepo = createFormsRepository(db);
+		const submissionsRepo = createSubmissionsRepository(db);
+		const pushRepo = createPushSubscriptionsRepository(db);
+		await formsRepo.insertForm({
+			id: "f1",
+			slug: "camp",
+			status: "open",
+			draftDefinition: {},
+			sheetName: "camp",
+			createdAt: 1,
+			updatedAt: 1,
+		});
+		await submissionsRepo.claimKey({
+			id: "s1",
+			formId: "f1",
+			identityHash: "h1",
+			now: 10,
+		});
+		await submissionsRepo.markStored("s1", 11, 0);
+		await pushRepo.upsertSubscription({
+			id: "p1",
+			submissionId: "s1",
+			deviceId: "dev-1",
+			endpointHash: "eh-1",
+			encryptedSubscription: "enc-1",
+			createdAt: 12,
+			updatedAt: 12,
+		});
+
+		await expect(
+			pushRepo.listPendingPaymentPushCandidates(),
+		).resolves.toStrictEqual([{ formId: "f1", submissionId: "s1" }]);
+		await expect(
+			submissionsRepo.claimPaymentPushNotification("s1", 100),
+		).resolves.toBe(true);
+		await expect(
+			submissionsRepo.claimPaymentPushNotification("s1", 101),
+		).resolves.toBe(false);
+		await expect(
+			pushRepo.listPendingPaymentPushCandidates(),
+		).resolves.toStrictEqual([]);
+
+		await submissionsRepo.releasePaymentPushNotification("s1", 100);
+		await expect(
+			pushRepo.listPendingPaymentPushCandidates(),
+		).resolves.toStrictEqual([{ formId: "f1", submissionId: "s1" }]);
+	});
 });

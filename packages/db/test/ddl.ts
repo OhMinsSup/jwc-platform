@@ -43,7 +43,8 @@ CREATE TABLE submission_keys (
 	revision integer DEFAULT 1 NOT NULL,
 	created_at integer NOT NULL,
 	stored_at integer,
-	write_lock_until integer
+	write_lock_until integer,
+	payment_push_notified_at integer
 );
 CREATE UNIQUE INDEX submission_keys_form_identity_uq ON submission_keys (form_id, identity_hash);
 CREATE INDEX submission_keys_form_idx ON submission_keys (form_id);
