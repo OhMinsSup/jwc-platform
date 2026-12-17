@@ -101,7 +101,7 @@ export function importHmacKey(secret: string): Promise<CryptoKey> {
 		utf8(secret),
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
-		["sign"],
+		["sign", "verify"],
 	);
 }
 

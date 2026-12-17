@@ -1,6 +1,6 @@
 # @jwc/common
 
-앱·패키지 공용 순수 유틸. 인코딩(base64·hex, 무작위 id), Web Crypto(HKDF 용도별 키, AES-GCM, HMAC), 상수 레코드 키, FormData 텍스트 읽기를 제공합니다. 런타임 의존성이 없으며 Workers·브라우저·Node 어디서나 동작합니다. 공통 규칙은 [언어와 코드 스타일](../../docs/rules/language.md)에 있습니다.
+앱·패키지 공용 순수 유틸. 인코딩(base64·hex, 무작위 id), Web Crypto(HKDF 용도별 키, AES-GCM, HMAC), 서버 사이 서명 요청(`./signed-request`), 상수 레코드 키, FormData 텍스트 읽기를 제공합니다. 런타임 의존성이 없으며 Workers·브라우저·Node 어디서나 동작합니다. 공통 규칙은 [언어와 코드 스타일](../../docs/rules/language.md)에 있습니다.
 
 ## 규칙
 
