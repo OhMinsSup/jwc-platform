@@ -36,7 +36,7 @@ const TEMPLATES = [
 ] as const;
 type Template = (typeof TEMPLATES)[number]["value"];
 
-const SLUG_PATTERN = "[a-z0-9][a-z0-9-]{1,60}";
+const SLUG_PATTERN = "[a-z0-9][a-z0-9\\-]{1,60}";
 
 function TemplatePicker({
 	value,
