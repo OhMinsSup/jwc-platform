@@ -1,6 +1,6 @@
 # apps/sms-relay
 
-국내 고정 IP 서버(AWS Lightsail 서울)에서 Solapi 문자 발송을 대신하는 중계 서버입니다. Solapi가 국외 IP의 API 발송을 막기 때문에 둡니다. 결정 배경은 [ADR-0039](../../docs/adr/0039-sms-relay-domestic-egress.md)에 있습니다.
+국내 고정 IP 서버(AWS Lightsail 서울)에서 Solapi 문자 발송을 대신하는 중계 서버입니다. Solapi가 국외 IP의 API 발송을 막기 때문에 둡니다. 결정 기록: [ADR-0039](../../docs/adr/0039-sms-relay-domestic-egress.md). 요청·응답 계약은 [`@jwc/sms/relay`](../../packages/sms/README.md)에 있습니다.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,6 @@ flowchart LR
 | 파일                          | 하는 일                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------- |
 | `src/main.ts`                 | 조립 지점: 환경 변수 읽기, 부품 연결, 서버 시작, 신호 처리                |
-| `src/domain/send-request.ts`  | 요청 스키마와 응답 본문 계약                                              |
 | `src/domain/upstream.ts`      | Solapi 결과 → 중계 응답·기억 여부 판단 표                                 |
 | `src/server/relay.ts`         | 유스케이스: 기억한 결과 → 진행 중인 같은 요청 합치기 → 호출 → 기억 → 기록 |
 | `src/server/upstream-call.ts` | Solapi 한 번 부르기 (10초 시간 제한, 실패 본문 버리기)                    |
@@ -76,16 +75,10 @@ docker build -f apps/sms-relay/Dockerfile -t sms-relay .
 | 단계      | 기반             | 남기는 것                                                   |
 | --------- | ---------------- | ----------------------------------------------------------- |
 | `build`   | `node:24-slim`   | 이 앱과 의존 워크스페이스만 설치 → `dist/main.js` 파일 하나 |
-| `node`    | `node:24-alpine` | `strip`한 `node` 실행 파일 (128MB → 110MB)                  |
+| `node`    | `node:24-alpine` | `strip`한 `node` 실행 파일                                  |
 | `runtime` | `alpine:3.22`    | `node` + `libstdc++` + `main.js`, 사용자 `relay`(10001)     |
 
-크기 (arm64, 2026-12-17 측정):
-
-| 이미지                               | 압축 안 함 | gzip     |
-| ------------------------------------ | ---------- | -------- |
-| 이전: `node:24-slim` + `main.js`     | 347MB      | 81MB     |
-| 비교: distroless Node 24 + `main.js` | 212MB      | 52MB     |
-| **지금: alpine + strip한 node**      | **173MB**  | **49MB** |
+이미지 크기(arm64): 압축 안 함 173MB, gzip 49MB.
 
 실행 예 (루트 파일 시스템 읽기 전용, 쓰기는 `/data`만):
 

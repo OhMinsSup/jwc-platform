@@ -361,6 +361,7 @@ export default defineConfig({
 			"packages/observability",
 			"packages/performance/vitest.config.ts",
 			"packages/security",
+			"packages/sms",
 			"packages/solapi",
 			"packages/submission-store",
 			"packages/ui",

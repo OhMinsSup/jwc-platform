@@ -1,6 +1,6 @@
+import type { RelayReply, SendRequest } from "@jwc/sms/relay";
 import type { SolapiClient } from "@jwc/solapi/client";
 
-import type { RelayReply, SendRequest } from "../domain/send-request";
 import { decideUpstream } from "../domain/upstream";
 import type { Outcome } from "../domain/upstream";
 import type { Logger } from "../platform/log";
@@ -34,6 +34,17 @@ interface Delivered {
 	reply: RelayReply;
 }
 
+/** 기억에 실패해도 발송은 이미 끝났으므로 성공 응답을 지킨다 (실패로 알리면 Worker가 다시 보낸다) */
+function remember(deps: RelayDeps, key: string, reply: RelayReply): void {
+	try {
+		deps.store.save(key, reply, deps.now());
+	} catch (error) {
+		deps.log("relay.error", {
+			errorName: error instanceof Error ? error.name : "NonError",
+		});
+	}
+}
+
 export function createRelay(deps: RelayDeps): Relay {
 	// 같은 키로 동시에 들어온 요청은 진행 중인 발송 하나를 함께 기다린다
 	const inFlight = new Map<string, Promise<Delivered>>();
@@ -43,7 +54,7 @@ export function createRelay(deps: RelayDeps): Relay {
 		const result = await callUpstream(deps.solapi, message, deps.timeoutMs);
 		const decision = decideUpstream(result);
 		if (request.idempotencyKey && decision.remember) {
-			deps.store.save(request.idempotencyKey, decision.reply, deps.now());
+			remember(deps, request.idempotencyKey, decision.reply);
 		}
 		return { reply: decision.reply, outcome: decision.outcome };
 	}

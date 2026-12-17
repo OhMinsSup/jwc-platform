@@ -1,8 +1,8 @@
 import { importHmacKey } from "@jwc/common/crypto";
 import { signedRequestHeaders } from "@jwc/common/signed-request";
+import type { SendRequest } from "@jwc/sms/relay";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { SendRequest } from "../../src/domain/send-request";
 import { createApp } from "../../src/http/app";
 import { MAX_BODY_BYTES } from "../../src/http/middleware";
 import type { LogEvents } from "../../src/platform/log";

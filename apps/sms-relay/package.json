@@ -10,6 +10,7 @@
 	"dependencies": {
 		"@hono/node-server": "^2.1.13",
 		"@jwc/common": "workspace:*",
+		"@jwc/sms": "workspace:*",
 		"@jwc/solapi": "workspace:*",
 		"hono": "^5.0.3",
 		"zod": "catalog:"

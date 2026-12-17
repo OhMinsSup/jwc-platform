@@ -18,6 +18,7 @@
 - **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + 이메일/비밀번호 + SMS 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
 - **Listed / Link-only Form (목록 표시 / 링크 전용 폼)**: `forms.listed`가 `false`인 폼은 공개 첫 화면 목록·`sitemap.xml`·`llms.txt`에서 빠지고 검색에도 노출하지 않으며, 공유한 신청 링크(`/f/<slug>`)로만 들어온다. 발행 없이 폼 설정에서 바로 바꾼다(`setFormListedFn`, 감사 `form.listing_changed`).
 - **Submission Lookup (내 신청 내역 찾기)**: `/me`에서 이 기기(브라우저 `localStorage`)에 남은 신청 내역을 보이고, 다른 기기에서 신청했다면 이름 + 휴대폰 번호로 찾는다. 식별 질문이 휴대폰인 폼마다 `HMAC(formId:번호)`를 다시 계산해 저장된 키를 찾고, 짧은 글 답이 이름과 맞는 응답의 링크를 **그 번호로 문자 발송**한다. 화면에는 찾았는지와 무관하게 같은 안내만 보인다(`features/submissions/{domain,server}/lookup*`).
+- **SMS Transport (문자 보내는 길)**: 실제 발송(`SMS_MODE=live`)일 때 문자가 나가는 경로(`SMS_TRANSPORT`). `relay`는 국내 고정 IP 중계 서버(`apps/sms-relay`)를 거치고, `solapi`는 Worker가 Solapi를 직접 부른다. 어느 쪽이든 `@jwc/sms/sender`의 `SmsSender` seam 뒤의 어댑터다.
 - **Web Push Subscription (신청자 기기 웹푸시 구독)**: 로그인·개인정보 없이 `submission_keys(id)`와 브라우저 익명 기기 식별자(`deviceId`), 암호화된 `PushSubscription`을 연결한 알림 수신 단위(`push_subscriptions`). 프로토콜·검증·발송은 `@jwc/web-push`가 담당한다.
 
 ## 아키텍처 용어 (`codebase-design`)

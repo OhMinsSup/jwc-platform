@@ -1,9 +1,8 @@
 import { z } from "zod";
 
-/**
- * 중계 서버의 요청·응답 계약 (순수: I/O 없음).
- * Worker가 보내는 발송 요청. 번호는 숫자만(Worker가 이미 정규화한다).
- */
+export const RELAY_SEND_PATH = "/send";
+export const REQUEST_ID_HEADER = "x-request-id";
+
 export const SendRequestSchema = z.object({
 	to: z.string().regex(/^0\d{8,10}$/u),
 	text: z.string().min(1).max(2000),
@@ -12,7 +11,6 @@ export const SendRequestSchema = z.object({
 
 export type SendRequest = z.infer<typeof SendRequestSchema>;
 
-/** 중계 응답 본문: 성공이면 messageId, 실패면 오류 코드 (Solapi 응답 원문은 돌려주지 않는다) */
 export const RelayReplyBodySchema = z.union([
 	z.object({ messageId: z.string() }),
 	z.object({ error: z.literal("upstream"), upstreamStatus: z.number() }),
@@ -23,4 +21,9 @@ export const RelayReplyBodySchema = z.union([
 export interface RelayReply {
 	body: z.infer<typeof RelayReplyBodySchema>;
 	status: number;
+}
+
+/** 같은 요청을 다시 보내면 결과가 달라질 수 있는 상태: 429와 5xx */
+export function isRetryableStatus(status: number): boolean {
+	return status === 429 || status >= 500;
 }

@@ -1,9 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 
+import { RelayReplyBodySchema } from "@jwc/sms/relay";
+import type { RelayReply } from "@jwc/sms/relay";
 import { z } from "zod";
-
-import { RelayReplyBodySchema } from "../domain/send-request";
-import type { RelayReply } from "../domain/send-request";
 
 /**
  * 같은 idempotencyKey의 발송 결과를 24시간 기억한다 (node:sqlite, 파일 하나).

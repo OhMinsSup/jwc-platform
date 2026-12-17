@@ -5,7 +5,7 @@ import { z } from "zod";
 /**
  * Solapi 문자 발송 v4 REST 클라이언트. SDK는 Node 전용이라 fetch로 직접 부른다.
  * 인증: HMAC-SHA256(apiSecret, date + salt) — https://developers.solapi.com 의 v4 인증 규격.
- * 응답을 해석하지 않고 그대로 돌려준다: 재시도 판단은 부르는 쪽(Worker 발송기, 중계 서버)이 정한다.
+ * 응답을 해석하지 않고 그대로 돌려준다: 재시도 판단은 부르는 쪽이 정한다.
  */
 
 export const SOLAPI_SEND_URL = "https://api.solapi.com/messages/v4/send";

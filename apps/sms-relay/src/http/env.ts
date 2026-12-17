@@ -5,5 +5,3 @@ export interface RelayEnv {
 		requestId: string | undefined;
 	};
 }
-
-export const REQUEST_ID_HEADER = "x-request-id";

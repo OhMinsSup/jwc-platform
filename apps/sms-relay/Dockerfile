@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# 문자 중계 서버 이미지 (ADR-0038). 저장소 루트를 빌드 문맥으로 쓴다:
+# 문자 중계 서버 이미지. 저장소 루트를 빌드 문맥으로 쓴다:
 #   docker build -f apps/sms-relay/Dockerfile -t sms-relay .
 # 크기: 실행 단계에는 alpine + strip한 node 실행 파일 + main.js 하나만 둔다
 # (npm·yarn·corepack·node_modules 없음). 빌드 도구는 앞 단계에만 있다.
@@ -16,14 +16,16 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/sms-relay/package.json apps/sms-relay/
 COPY packages/common/package.json packages/common/
 COPY packages/solapi/package.json packages/solapi/
+COPY packages/sms/package.json packages/sms/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --ignore-scripts --filter "sms-relay..."
 COPY packages/common packages/common
 COPY packages/solapi packages/solapi
+COPY packages/sms packages/sms
 COPY apps/sms-relay apps/sms-relay
 RUN pnpm -C apps/sms-relay build
 
-# 2) node 실행 파일만 꺼내 디버그 기호를 지운다 (128MB → 110MB, 동작 같음)
+# 2) node 실행 파일만 꺼내 디버그 기호를 지운다
 FROM node:${NODE_VERSION}-alpine AS node
 RUN apk add --no-cache binutils && strip /usr/local/bin/node
 

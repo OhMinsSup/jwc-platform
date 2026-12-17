@@ -3,12 +3,12 @@ import {
 	TIMESTAMP_HEADER,
 	verifySignedRequest,
 } from "@jwc/common/signed-request";
+import { REQUEST_ID_HEADER } from "@jwc/sms/relay";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { defineMiddleware } from "hono/handler";
 
 import type { Logger, RejectReason } from "../platform/log";
-import { REQUEST_ID_HEADER } from "./env";
 import type { RelayEnv } from "./env";
 
 /** 문자 한 통 요청으로 충분한 크기. 읽는 도중에 넘으면 바로 끊고, 서명 확인(HMAC) 전에 거절한다 */

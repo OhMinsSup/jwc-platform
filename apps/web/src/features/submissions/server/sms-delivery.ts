@@ -8,10 +8,10 @@ import type {
 	NotificationKind,
 } from "@jwc/form-core/definition/definition";
 import { currentRequestId } from "@jwc/observability/scope";
+import type { SmsSender } from "@jwc/sms/sender";
 
 import { classifyError } from "../../../platform/server/errors/classify";
 import { log } from "../../../platform/server/log";
-import type { SmsSender } from "../../../platform/server/solapi";
 import { composeSms } from "../domain/submission-plan";
 import type { NotificationIntent } from "../domain/submission-plan";
 import {
@@ -64,11 +64,16 @@ async function notificationOf(
 	};
 }
 
+interface DeliveryContext {
+	kind: NotificationKind;
+	now: number;
+	traceId: string | undefined;
+}
+
 async function claimAndSend(
 	deps: SmsDeliveryDeps,
 	message: SmsNotification,
-	kind: NotificationKind,
-	now: number,
+	{ kind, now, traceId }: DeliveryContext,
 ): Promise<boolean> {
 	const mode = deps.smsMode();
 	const deliveryId = randomId();
@@ -86,7 +91,10 @@ async function claimAndSend(
 	}
 	let result: { messageId: string };
 	try {
-		result = await deps.smsSender().send(message.to, message.text);
+		result = await deps.smsSender().send(message.to, message.text, {
+			idempotencyKey: message.idempotencyKey,
+			requestId: traceId,
+		});
 	} catch (error) {
 		// 외부 발송 전/중 실패만 선점 행을 해제해 다음 재시도가 보낼 수 있게 한다
 		await deps.releaseDeliveryClaim(deliveryId).catch(() => false);
@@ -153,7 +161,11 @@ export function createSmsDelivery(deps: SmsDeliveryDeps) {
 			if (!kind.success) {
 				return "discarded";
 			}
-			const delivered = await claimAndSend(deps, payload, kind.data, now);
+			const delivered = await claimAndSend(deps, payload, {
+				kind: kind.data,
+				now,
+				traceId: message.traceId,
+			});
 			return delivered ? "sent" : "duplicate";
 		},
 	};

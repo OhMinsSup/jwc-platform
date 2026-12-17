@@ -1,6 +1,6 @@
 # `@jwc/solapi`
 
-Solapi 문자 발송 v4 REST 클라이언트입니다. SDK가 Node 전용이라 `fetch`와 Web Crypto로 직접 부르며, Cloudflare Workers와 Node 양쪽에서 동작합니다. Worker의 직접 발송과 [`apps/sms-relay`](../../apps/sms-relay) 중계 서버가 함께 씁니다([ADR-0039](../../docs/adr/0039-sms-relay-domestic-egress.md)).
+Solapi 문자 발송 v4 REST 클라이언트입니다. SDK가 Node 전용이라 `fetch`와 Web Crypto로 직접 부르며, Cloudflare Workers와 Node 양쪽에서 동작합니다. [`@jwc/sms`](../sms/README.md)의 Solapi 직접 발송 어댑터와 [`apps/sms-relay`](../../apps/sms-relay) 중계 서버가 함께 씁니다.
 
 ## 모듈 구성
 

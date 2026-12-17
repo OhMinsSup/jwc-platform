@@ -116,4 +116,30 @@ describe("문자 중계", () => {
 			expect(printed).not.toContain(secret);
 		}
 	});
+
+	it("보낸 뒤 결과 기억에 실패해도 성공을 돌려준다 (실패로 알리면 Worker가 다시 보낸다)", async () => {
+		const logs: string[] = [];
+		const store = openIdempotencyStore(":memory:");
+		const relay = createRelay({
+			solapi: {
+				send: () => Promise.resolve(Response.json({ messageId: "M1" })),
+			},
+			sender: "0212345678",
+			store: {
+				...store,
+				save: () => {
+					throw new RangeError("disk full");
+				},
+			},
+			now: () => 0,
+			log: (event, fields) => logs.push(`${event}:${JSON.stringify(fields)}`),
+		});
+		const reply = await relay.send({
+			to: TO,
+			text: TEXT,
+			idempotencyKey: "k1",
+		});
+		expect(reply).toStrictEqual({ status: 200, body: { messageId: "M1" } });
+		expect(logs[0]).toBe('relay.error:{"errorName":"RangeError"}');
+	});
 });

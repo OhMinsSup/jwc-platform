@@ -1,11 +1,11 @@
 import { causeChain, databaseErrorCode } from "@jwc/db/errors";
 import { RateLimitExceededError } from "@jwc/security/rate-limit";
+import { SmsSendError } from "@jwc/sms/sender";
 import { SubmissionStoreError } from "@jwc/submission-store";
 import type { StoreFailure } from "@jwc/submission-store";
 import { PushSendError } from "@jwc/web-push/sender";
 import { z } from "zod";
 
-import { SmsSendError } from "../solapi";
 import { ERROR_CATALOG } from "./catalog";
 import type { ErrorCode, ErrorSpec } from "./catalog";
 import { DomainError } from "./domain-error";

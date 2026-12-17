@@ -51,7 +51,9 @@ flowchart LR
   queue --> d1
   worker --> sheets["Google Sheets API (@jwc/submission-store · @jwc/google)"]
   worker -- "AES-GCM 암호화 payload" --> queue
-  queue --> solapi["Solapi SMS REST"]
+  queue -- "SMS_TRANSPORT=relay" --> relay["apps/sms-relay (국내 고정 IP)"]
+  queue -. "SMS_TRANSPORT=solapi" .-> solapi["Solapi SMS REST"]
+  relay --> solapi
   worker -. "선택" .-> ext["PostHog · Turnstile"]
 ```
 
@@ -95,6 +97,7 @@ sequenceDiagram
 | `packages/analytics`        | `@jwc/analytics`         | 브라우저 PostHog 동적 로더, 카탈로그 필터, URL 정리, Web Vitals 수집                                                            | [web](rules/web.md)                            |
 | `packages/ui`               | `@jwc/ui`                | `@ui-sdk/react` 어댑터 + Montage v4.4.0 시맨틱 토큰·타이포 스케일                                                               | [web](rules/web.md)                            |
 | `packages/ui-patterns`      | `@jwc/ui-patterns`       | `@jwc/ui`·`@jwc/form-core` 기반 재사용 UI 패턴(공통 컨트롤·폼 렌더러·에이전트 채팅 UI)                                          | [web](rules/web.md)                            |
+| `packages/sms`              | `@jwc/sms`               | 문자 발송 seam(`SmsSender`)과 어댑터(Solapi 직접·중계 서버·로그), Worker↔중계 서버 요청·응답 계약                               | [server](rules/server.md)                      |
 | `packages/solapi`           | `@jwc/solapi`            | Solapi 문자 발송 v4 REST 클라이언트(HMAC 인증, 응답 식별자 읽기)                                                                | [server](rules/server.md)                      |
 | `packages/web-push`         | `@jwc/web-push`          | Web Crypto 기반 Web Push(VAPID·aes128gcm) 암호화, 구독 검증, HTTP 발송 어댑터                                                   | [server](rules/server.md)                      |
 | `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트                                                         | [testing](rules/testing.md)                    |
@@ -119,6 +122,8 @@ flowchart LR
   common --> observability
   form-core --> ui-patterns
   ui --> ui-patterns
+  common --> sms
+  solapi --> sms
   common --> solapi
   common --> web-push
   analytics --> web
@@ -129,6 +134,7 @@ flowchart LR
   google --> web
   observability --> web
   security --> web
+  sms --> web
   submission-store --> web
   ui --> web
   ui-patterns --> web

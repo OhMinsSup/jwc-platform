@@ -1,4 +1,5 @@
-import type { RelayReply } from "./send-request";
+import { isRetryableStatus } from "@jwc/sms/relay";
+import type { RelayReply } from "@jwc/sms/relay";
 
 /**
  * Solapi 호출 결과를 중계 응답으로 바꾸는 판단 표 (순수 함수).
@@ -23,10 +24,6 @@ const NETWORK_FAILURES = {
 	timeout: { status: 504, body: { error: "upstream_timeout" } },
 	unreachable: { status: 502, body: { error: "upstream_unreachable" } },
 } as const satisfies Record<string, RelayReply>;
-
-function isRetryableStatus(status: number): boolean {
-	return status === 429 || status >= 500;
-}
 
 export function decideUpstream(result: UpstreamResult): UpstreamDecision {
 	if (result.kind !== "response") {

@@ -1,6 +1,6 @@
+import { SendRequestSchema } from "@jwc/sms/relay";
 import { Hono } from "hono";
 
-import { SendRequestSchema } from "../domain/send-request";
 import type { Logger } from "../platform/log";
 import type { Relay } from "../server/relay";
 import type { RelayEnv } from "./env";
