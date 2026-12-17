@@ -2,15 +2,17 @@
 
 실제 개발용 값을 바꾸려면 `development/.env`를 수정하고 `pnpm dev`로 서버를 다시 시작한다. 이 문서의 명령은 저장소 루트 기준이다.
 
-| 구분           | 파일                       | 명령                                      | Git 포함                  |
-| -------------- | -------------------------- | ----------------------------------------- | ------------------------- |
-| 개발           | `development/.env`         | `pnpm dev`                                | 제외: 실제 개발용 값      |
-| 개발용 예시    | `development/.env.example` | 같은 폴더의 `.env`를 만들 때 복사         | 포함: 빈 키와 예시        |
-| E2E 테스트     | `test/defaults.env`        | `pnpm -C apps/web test:e2e`               | 포함: 테스트 전용 더미 값 |
-| 퍼포먼스 검사  | `performance/.dev.vars`    | `pnpm test:performance`                   | 포함: 성능 전용 더미 값   |
-| 운영           | `production/.env`          | `pnpm env:sync`, `pnpm deploy:production` | 제외: 실제 운영 값        |
-| 운영 예시      | `production/.env.example`  | 같은 폴더의 `.env`를 만들 때 복사         | 포함: 등록할 항목의 예시  |
-| 이전 설정 보관 | `archive/`                 | 실행 시 읽지 않음                         | 전체 제외                 |
+| 구분           | 파일                                | 명령                                      | Git 포함                  |
+| -------------- | ----------------------------------- | ----------------------------------------- | ------------------------- |
+| 개발           | `development/.env`                  | `pnpm dev`                                | 제외: 실제 개발용 값      |
+| 개발용 예시    | `development/.env.example`          | 같은 폴더의 `.env`를 만들 때 복사         | 포함: 빈 키와 예시        |
+| E2E 테스트     | `test/defaults.env`                 | `pnpm -C apps/web test:e2e`               | 포함: 테스트 전용 더미 값 |
+| 퍼포먼스 검사  | `performance/.dev.vars`             | `pnpm test:performance`                   | 포함: 성능 전용 더미 값   |
+| 운영           | `production/.env`                   | `pnpm env:sync`, `pnpm deploy:production` | 제외: 실제 운영 값        |
+| 운영 예시      | `production/.env.example`           | 같은 폴더의 `.env`를 만들 때 복사         | 포함: 등록할 항목의 예시  |
+| 중계 서버 운영 | `production/sms-relay/.env`         | `infra/sms-relay/deploy.sh`               | 제외: 실제 운영 값        |
+| 중계 서버 예시 | `production/sms-relay/.env.example` | 같은 폴더의 `.env`를 만들 때 복사         | 포함: 빈 키와 설명        |
+| 이전 설정 보관 | `archive/`                          | 실행 시 읽지 않음                         | 전체 제외                 |
 
 단위 테스트(`pnpm test`)는 테스트 코드의 독립된 fixture를 사용한다. 실제 개발용 `.env`를 읽지 않는다. AI는 `pnpm dev` 대신 `pnpm -C apps/web test:e2e` 등 테스트 전용 명령을 사용한다.
 

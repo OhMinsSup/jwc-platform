@@ -103,6 +103,7 @@ sequenceDiagram
 | `packages/performance`      | `@jwc/performance`       | Core Web Vitals 실험실 측정 엔진과 `apps/web` 프로덕션 성능 예산 스위트                                                         | [testing](rules/testing.md)                    |
 | `tooling/playwright`        | `@jwc/playwright-config` | 워크스페이스 공용 Playwright 베이스 설정(`ko-KR`, `Asia/Seoul`, CI)                                                             | [testing](rules/testing.md)                    |
 | `tooling/lint-plugins`      | —                        | Oxlint 전용 규칙(`jwc/no-reexport`, `jwc/no-arbitrary-design-tokens`)                                                           | [workflow](rules/workflow.md)                  |
+| `infra/sms-relay`           | —                        | 중계 서버 인프라(Terraform): Lightsail 서울 고정 IP, Cloudflare Tunnel·DNS, 배포 스크립트                                       | [deploy](rules/deploy.md)                      |
 
 ## 의존 방향
 

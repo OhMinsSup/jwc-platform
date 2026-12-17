@@ -66,8 +66,8 @@ flowchart LR
 
 ### 인프라와 비밀값
 
-- 서버: Lightsail 서울, IPv4가 포함된 가장 작은 요금제, 고정 IP 연결. 들어오는 HTTP 포트는 열지 않는다. `cloudflared`가 바깥으로 연결해 Tunnel로만 요청을 받는다. 관리용 SSH(22)는 허용 IP를 좁혀서 연다.
-- 실행: cloud-init이 Docker를 설치하고 `cloudflared`와 `sms-relay` 컨테이너를 docker compose로 띄운다. SQLite 파일은 볼륨에 둔다.
+- 서버: Lightsail 서울, IPv4가 포함된 가장 작은 요금제, 고정 IP 연결. 인스턴스는 IPv4만 쓴다(듀얼 스택이면 Solapi로 가는 요청이 IPv6로 나가 허용 IP를 벗어날 수 있다). 들어오는 HTTP 포트는 열지 않는다. `cloudflared`가 바깥으로 연결해 Tunnel로만 요청을 받는다. 관리용 SSH(22)는 허용 IP를 좁혀서 연다.
+- 실행: cloud-init은 Docker를 설치하고 폴더만 만든다(비밀값 없음). `infra/sms-relay/deploy.sh`가 비밀값·compose 파일을 SSH로 올리고 `cloudflared`와 `sms-relay` 컨테이너를 docker compose로 띄운다. SQLite 파일은 볼륨에 둔다.
 - 이미지: GitHub Actions가 `apps/sms-relay` 이미지를 빌드해 GHCR에 올린다. 인프라 변경(Terraform)과 앱 배포(이미지 교체)를 나눈다.
 - Terraform 상태: 비공개·암호화 S3 버킷, `use_lockfile`로 잠금(DynamoDB 없음). 상태에는 Terraform이 만드는 Tunnel 토큰만 남고, 앱 비밀값은 넣지 않는다.
 - 앱 비밀값: Lightsail VM에는 IAM 역할을 붙일 수 없어 SSM에서 읽으려면 또 다른 키가 필요하다. 그래서 [ADR-0021](0021-production-secret-sync-scripts.md)처럼 배포 담당자 컴퓨터의 `config/env/production/sms-relay/.env`(Git 제외, 권한 `600`)를 원본으로 두고, 스크립트가 SSH로 VM에 올린다. 값은 출력하지 않는다.

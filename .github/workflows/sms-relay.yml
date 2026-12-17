@@ -1,0 +1,100 @@
+# 문자 중계 서버: Terraform 검사·시험과 이미지 빌드. main에 들어오면 이미지를 GHCR에 올린다.
+# terraform apply와 VM 배포(infra/sms-relay/deploy.sh)는 배포 담당자가 로컬에서 한다 (ADR-0039).
+name: sms-relay
+
+on:
+  pull_request:
+    paths:
+      - apps/sms-relay/**
+      - packages/common/**
+      - packages/sms/**
+      - packages/solapi/**
+      - infra/sms-relay/**
+      - pnpm-lock.yaml
+      - .github/workflows/sms-relay.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/sms-relay/**
+      - packages/common/**
+      - packages/sms/**
+      - packages/solapi/**
+      - infra/sms-relay/**
+      - pnpm-lock.yaml
+      - .github/workflows/sms-relay.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sms-relay-${{ github.ref }}
+  cancel-in-progress: true
+
+# 쓰기 권한(packages: write)을 받는 바깥 액션은 커밋 SHA로 고정한다 (태그는 옮겨질 수 있다)
+env:
+  IMAGE: ghcr.io/ohminssup/jwc-platform/sms-relay
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/sms-relay
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: 형식
+        run: terraform fmt -check -recursive
+
+      # 상태 버킷·클라우드 자격 증명 없이 검사한다 (시험은 가짜 공급자를 쓴다)
+      - name: 검사와 시험
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 태그: sha-<7자리>(되돌릴 때 쓰는 고정 태그), main이면 latest도
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Lightsail은 x86_64다. PR은 빌드만 확인하고 올리지 않는다
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/sms-relay/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
