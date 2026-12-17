@@ -2,11 +2,9 @@ import type { Answers } from "./answers/value";
 import type { FormDefinition, NotificationKind } from "./definition/definition";
 import type { BuiltinTemplateKey } from "./definition/reserved";
 import { formatFieldValue } from "./field-types/values";
-import { computeAmount, exemptionOf } from "./payment";
+import { computeAmount, exemptionOf, formatAmount } from "./payment";
 
 const TEMPLATE_TOKEN = /\{\{\s*(?<key>[a-z][a-z0-9_]*)\s*\}\}/gu;
-const KO_NUMBER_FORMAT = new Intl.NumberFormat("ko-KR");
-
 export interface MessageContext {
 	link: string;
 	submissionId: string;
@@ -27,7 +25,7 @@ export function messageVariables(
 	const amount = computeAmount(definition, answers);
 	const builtins: Record<BuiltinTemplateKey, string> = {
 		title: definition.title,
-		amount: amount === null ? "" : KO_NUMBER_FORMAT.format(amount),
+		amount: amount === null ? "" : formatAmount(amount),
 		account: definition.payment?.account ?? "",
 		link: context.link,
 		submission_id: context.submissionId,

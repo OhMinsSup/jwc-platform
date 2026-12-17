@@ -83,7 +83,7 @@ sequenceDiagram
 | 자리                        | 이름                     | 하는 일                                                                                        | 규칙                                           |
 | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `apps/web`                  | `web`                    | 공개 신청·관리자 콘솔(TanStack Start), 서버 함수, 큐·크론, Void 진입점                         | [server](rules/server.md), [web](rules/web.md) |
-| `packages/common`           | `@jwc/common`            | 인코딩, Web Crypto(HKDF·AES-GCM·HMAC), 레코드 키, FormData 유틸                                | [workflow](rules/workflow.md)                  |
+| `packages/common`           | `@jwc/common`            | 인코딩, Web Crypto(HKDF·AES-GCM·HMAC), 레코드 키, FormData, 로그·분석 허용 목록                | [workflow](rules/workflow.md)                  |
 | `packages/db`               | `@jwc/db`                | D1 Drizzle 스키마·도메인 쿼리·오류 분류·`node:sqlite` 테스트 어댑터                            | [database](rules/database.md)                  |
 | `packages/form-core`        | `@jwc/form-core`         | 폼 정의 스키마, 검증, 조건 분기, 회비·면제, 시트 코덱, 알림 변수(순수)                         | [form-domain](rules/form-domain.md)            |
 | `packages/form-builder`     | `@jwc/form-builder`      | 폼 편집기 순수 리듀서, 참조 전파, 오류 목록, 질문 타입별 편집 표                               | [form-domain](rules/form-domain.md)            |
@@ -105,6 +105,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
+  common --> analytics
   common --> form-builder
   form-core --> form-builder
   common --> google
@@ -113,6 +114,7 @@ flowchart LR
   common --> submission-store
   form-core --> submission-store
   google --> submission-store
+  common --> observability
   form-core --> ui-patterns
   ui --> ui-patterns
   common --> web-push

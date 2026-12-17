@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { z } from "zod";
 
+import { ID_PATTERN } from "../../../platform/identifiers";
 import { pageMeta } from "../../../platform/metadata";
 import { PublicShell } from "../../../platform/ui/public-shell";
 
@@ -22,12 +23,10 @@ export const Route = createFileRoute("/f/$slug/done")({
 	component: DonePage,
 });
 
-const VALID_SUBMISSION_ID = /^[A-Za-z0-9_-]{8,40}$/u;
-
 /** 완료 화면: 가운데 큰 제목 하나 + 다음 할 일(신청 내역 보기) 한 개. 초록은 "완료" 상태에만 쓴다 */
 function DonePage() {
 	const { id, updated } = Route.useSearch();
-	const hasValidId = VALID_SUBMISSION_ID.test(id);
+	const hasValidId = ID_PATTERN.test(id);
 	return (
 		// 완료 화면도 신청서 화면처럼 서비스 머리 줄을 두지 않는다
 		<PublicShell header={false}>

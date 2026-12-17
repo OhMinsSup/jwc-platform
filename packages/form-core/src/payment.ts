@@ -90,3 +90,15 @@ export function paymentStateOf(
 export function owesPayment(amount: number | null): boolean {
 	return amount !== 0;
 }
+
+const AMOUNT_FORMAT = new Intl.NumberFormat("ko-KR");
+
+/** 금액 숫자만 → "65,000" (알림 문구처럼 단위를 따로 적는 곳) */
+export function formatAmount(value: number): string {
+	return AMOUNT_FORMAT.format(value);
+}
+
+/** 금액 → "65,000원" */
+export function formatWon(value: number): string {
+	return `${formatAmount(value)}원`;
+}

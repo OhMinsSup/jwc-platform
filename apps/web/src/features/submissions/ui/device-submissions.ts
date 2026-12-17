@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ID_PATTERN } from "../../../platform/identifiers";
 import {
 	browserStore,
 	useBrowserStore,
@@ -9,7 +10,7 @@ const MAX_RECENT_SUBMISSIONS = 5;
 
 const DeviceSubmissionSchema = z.object({
 	formTitle: z.string().min(1).max(120),
-	submissionId: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/u),
+	submissionId: z.string().regex(ID_PATTERN),
 });
 
 export type DeviceSubmissionRecord = z.infer<typeof DeviceSubmissionSchema>;

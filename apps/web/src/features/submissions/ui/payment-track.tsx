@@ -1,7 +1,7 @@
-import { owesPayment } from "@jwc/form-core/payment";
+import { formatWon, owesPayment } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 
-import { formatCount, formatWon } from "../../../platform/format";
+import { formatCount } from "../../../platform/format";
 import type { PaymentSummary } from "../domain/payment";
 
 interface PaymentTrackProps {

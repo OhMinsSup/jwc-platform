@@ -12,6 +12,7 @@
 		"test": "vp test run"
 	},
 	"dependencies": {
+		"@jwc/common": "workspace:*",
 		"posthog-js": "1.463.0"
 	},
 	"devDependencies": {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { owesPayment, paymentDueFor, paymentStateOf } from "../src/payment";
+import {
+	formatAmount,
+	formatWon,
+	owesPayment,
+	paymentDueFor,
+	paymentStateOf,
+} from "../src/payment";
 import { retreat } from "./fixtures";
 
 const FULL = 65_000;
@@ -36,5 +42,12 @@ describe(paymentStateOf, () => {
 		expect(paymentStateOf(65_000, true)).toBe("paid");
 		expect(paymentStateOf(65_000, false)).toBe("unpaid");
 		expect(paymentStateOf(null, false)).toBe("unpaid");
+	});
+});
+
+describe(formatWon, () => {
+	it("천 단위 쉼표에 원을 붙이고, 숫자만 따로도 낸다", () => {
+		expect(formatWon(65_000)).toBe("65,000원");
+		expect(formatAmount(65_000)).toBe("65,000");
 	});
 });

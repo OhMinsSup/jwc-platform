@@ -1,4 +1,6 @@
-import { allowedFields, scrub } from "./catalog";
+import { scrubText } from "@jwc/common/allow-list";
+
+import { allowedFields } from "./catalog";
 import type { EventCatalog, EventFields } from "./catalog";
 import { currentScope } from "./scope";
 
@@ -62,7 +64,7 @@ function captureException(failure: ReportableFailure, operation: string): void {
 			$exception_list: [
 				{
 					type: failure.code,
-					value: scrub(failure.internalMessage),
+					value: scrubText(failure.internalMessage),
 					mechanism: { handled: true, synthetic: false },
 				},
 			],

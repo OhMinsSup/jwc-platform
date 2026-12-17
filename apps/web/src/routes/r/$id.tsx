@@ -1,4 +1,4 @@
-import { paymentStateOf } from "@jwc/form-core/payment";
+import { formatWon, paymentStateOf } from "@jwc/form-core/payment";
 import type { PaymentState } from "@jwc/form-core/payment";
 import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
 import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
@@ -11,7 +11,6 @@ import { submissionViewQueryOptions } from "../../features/submissions/queries";
 import { recordDeviceSubmission } from "../../features/submissions/ui/device-submissions";
 import { PublicMenuDrawer } from "../../features/submissions/ui/public-menu-drawer";
 import { track } from "../../platform/analytics/client";
-import { formatWon } from "../../platform/format";
 import { pageMeta } from "../../platform/metadata";
 import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";

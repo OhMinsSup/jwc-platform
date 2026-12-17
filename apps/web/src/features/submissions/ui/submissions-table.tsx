@@ -1,7 +1,7 @@
+import { formatWon } from "@jwc/form-core/payment";
 import { cn } from "@jwc/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { formatWon } from "../../../platform/format";
 import { DateTimeText } from "../../../platform/ui/date-time-text";
 import type { SubmissionTable } from "../domain/submission-table";
 import { SubmissionCards } from "./submission-cards";

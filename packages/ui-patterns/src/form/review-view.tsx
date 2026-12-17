@@ -9,15 +9,9 @@ import type { FormLayout } from "@jwc/form-core/definition/layout";
 import { formatFieldValue } from "@jwc/form-core/field-types/values";
 import { visibleFields } from "@jwc/form-core/logic/visibility";
 import type { Visibility } from "@jwc/form-core/logic/visibility";
-import { computeAmount, exemptionOf } from "@jwc/form-core/payment";
+import { computeAmount, exemptionOf, formatWon } from "@jwc/form-core/payment";
 import { Button } from "@jwc/ui/components/button";
 import { Pencil } from "lucide-react";
-
-const WON_FORMAT = new Intl.NumberFormat("ko-KR");
-
-function formatWon(amount: number): string {
-	return `${WON_FORMAT.format(amount)}원`;
-}
 
 /** 확인 화면이 읽는 값: 정의와, 호출자가 이미 계산한 레이아웃·표시 상태 */
 export interface ReviewSource {

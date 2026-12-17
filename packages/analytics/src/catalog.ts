@@ -3,6 +3,8 @@
  * 앱이 표를 정의해 createAnalytics에 넘긴다.
  */
 
+import { pickAllowed } from "@jwc/common/allow-list";
+
 export type EventCatalog = Record<string, readonly string[]>;
 
 export type PropValue = string | number | boolean;
@@ -13,22 +15,14 @@ export type EventProps<C extends EventCatalog, E extends keyof C> = Partial<
 
 export type FlagCatalog = Record<string, { default: boolean }>;
 
-/** 선언된 속성만 남긴다 (답변 값 같은 개인정보가 실수로 섞여도 버린다) */
+/** 선언된 속성만 남기고 문자열 값을 정리한다 (답변 값 같은 개인정보가 실수로 섞여도 버린다) */
 export function allowedProps<C extends EventCatalog, E extends keyof C>(
 	catalog: C,
 	event: E,
 	props: EventProps<C, E>,
 ): Record<string, PropValue> {
-	const allowed: readonly string[] = catalog[event] ?? [];
 	const given: Partial<Record<string, PropValue>> = props;
-	const result: Record<string, PropValue> = {};
-	for (const key of allowed) {
-		const value = given[key];
-		if (value !== undefined) {
-			result[key] = value;
-		}
-	}
-	return result;
+	return pickAllowed(catalog[event] ?? [], given);
 }
 
 /** URL을 담는 PostHog 기본 속성 (sanitizeUrl 대상) */
