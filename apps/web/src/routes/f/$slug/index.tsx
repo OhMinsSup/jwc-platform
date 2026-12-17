@@ -17,7 +17,6 @@ import {
 	stepToSearch,
 } from "../../../features/form-engine/steps";
 import { publicFormQueryOptions } from "../../../features/forms/queries";
-import { PublicMenuDrawer } from "../../../features/push/ui/public-menu-drawer";
 import { track } from "../../../platform/analytics/client";
 import { pageMeta } from "../../../platform/metadata";
 import {
@@ -119,9 +118,10 @@ function FormPage() {
 	}
 	const isChat = presentationModeOf(definition) === "chat";
 	return (
+		// 신청서 화면은 폼에만 집중하도록 서비스 머리 줄을 두지 않는다
 		<PublicShell
 			compact={isChat}
-			headerEnd={<PublicMenuDrawer vapidPublicKey={vapidPublicKey} />}
+			header={false}
 			width={isChat ? "max-w-3xl" : "max-w-2xl"}
 		>
 			{!isChat && (

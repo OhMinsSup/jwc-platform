@@ -172,3 +172,14 @@ test("카드 설명은 덮개 위에 있어 눌러도 이동하지 않고 글을
 	const selected = await page.evaluate(() => window.getSelection()?.toString());
 	expect(selected?.length).toBeGreaterThan(0);
 });
+
+test("신청서 화면에는 서비스 머리 줄을 두지 않는다", async ({ page }) => {
+	await page.goto(`/f/${E2E_FORM.slug}`);
+	await expect(
+		page.getByRole("heading", { name: E2E_DEFINITION.title }),
+	).toBeVisible();
+	await expect(page.getByRole("banner")).toHaveCount(0);
+	await expect(
+		page.getByRole("link", { name: "Formpass 처음 화면", exact: true }),
+	).toHaveCount(0);
+});
