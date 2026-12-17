@@ -9,6 +9,7 @@ mock_provider "cloudflare" {
 }
 
 variables {
+  aws_profile           = null
   ssh_public_key        = "ssh-ed25519 AAAATEST test"
   ssh_allowed_cidrs     = ["203.0.113.10/32"]
   cloudflare_account_id = "account"

@@ -19,7 +19,7 @@ output "aws_region" {
 
 output "aws_profile" {
   description = "deploy.sh가 aws CLI에 넘길 프로필 (비어 있으면 표준 방식)"
-  value       = coalesce(var.aws_profile, "")
+  value       = var.aws_profile == null ? "" : var.aws_profile
 }
 
 output "ssh_target" {
