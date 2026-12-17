@@ -26,7 +26,7 @@ read_when: 화면 라우트, UI 컴포넌트, 디자인 토큰, 폼 입력, 메�
 - 프리미티브는 `@ui-sdk/react`이며 **`@jwc/ui`가 유일한 어댑터 seam**입니다. 앱과 패턴 패키지에서 `@ui-sdk/*`를 직접 import하지 않습니다.
 - 디자인 토큰은 Montage v4.4.0 CSS-first(`packages/ui/src/styles/globals.css`·`typography.css`)가 단일 소스이며, 임의 글꼴 크기·자간·HEX 색상 유틸리티는 린트 `jwc/no-arbitrary-design-tokens`가 차단합니다.
 - `@jwc/ui-patterns`는 공통 UI 패턴뿐 아니라 제어형 폼 렌더러(`@jwc/ui-patterns/form/*`)와 에이전트 채팅 UI(`@jwc/ui-patterns/chat/*`)를 소유합니다. 앱(`apps/web`)은 초안 저장소(localStorage)·TanStack Query·Turnstile만 어댑터로 연결합니다.
-- 클라이언트 상태는 **TanStack Store(`@tanstack/react-store`)**, 서버 데이터 조회·캐시·뮤테이션은 **TanStack Query(`@tanstack/react-query` + `@tanstack/react-router-ssr-query`)**로 통합합니다 (ADR-0037).
+- 폼 빌더 편집 상태는 **TanStack Store(`@tanstack/react-store`)**, 작성 중 초안은 **`platform/ui/browser-store`(동기 localStorage + `useSyncExternalStore`)**, 서버 데이터 조회·캐시·뮤테이션은 **TanStack Query(`@tanstack/react-query` + `@tanstack/react-router-ssr-query`)**로 관리합니다 (ADR-0037, ADR-0038).
 - `useEffect`는 외부 시스템 동기화와 구독·해제에만 사용하며 남기는 이유를 코드에 적습니다. 파생 값은 렌더에서, 사용자 동작은 이벤트 핸들러에서 처리합니다.
 - 검색·AI 노출은 기본 `noindex`이며 홈과 접수 중인 공개 폼만 `apps/web/src/platform/search.ts` 정책으로 노출합니다.
 

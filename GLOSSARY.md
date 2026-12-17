@@ -6,6 +6,8 @@
 
 - **Form (폼)**: 신청을 받기 위한 단위. 초안(`draftDefinition`), 발행 버전(`publishedVersionId`), 접수 상태(`FormStatus`: `draft` | `open` | `closed`), 응답 시트 위치(`spreadsheetId`, `sheetName`)를 가진다.
 - **FormDefinition (폼 정의)**: JSON 데이터. 페이지, 질문(`FieldDef`), 표시 조건(`showIf`), 기준 질문(식별·연락처·회비), 알림 문구, 마감 일시(`closesAt`)·시간대(`timezone`)를 선언한다. 발행 후 버전 스냅샷(`form_versions`)은 불변이다.
+- **Form Layout (폼 레이아웃)**: 정의를 한 번 컴파일한 결과(`formLayout`, `@jwc/form-core/definition/layout`). 질문을 표시 순서의 **슬롯** 번호로 놓고, 슬롯별 검사기와 슬롯 번호로 바꾼 표시 조건(`SlotCondition`)을 함께 둔다. 표시·검증·대화 진행은 레이아웃과 답만 받는다 (ADR-0038).
+- **Form Responses (폼 응답 열기)**: 발행된 폼과 그 응답 시트에 묶인 저장소(`openFormResponses`, `features/forms/server/form-responses.ts`). 응답을 읽고 쓰는 서버 코드는 모두 여기서 저장소를 연다.
 - **Anchor Field (기준 질문)**: 식별(`identity`), 연락처(`contact`), 옵션별 회비(`payment`), 진입 질문(`entry`)이 참조하는 질문. 항상 표시되는 필수 질문이어야 하며 허용 필드 타입은 `@jwc/form-core/definition/anchors`가 단일 소스다.
 - **Entry Question (진입 질문)**: 신청 화면에 들어오면 첫 페이지보다 먼저 팝업으로 묻는 예/아니오 질문(`entry.fieldId`). 첫 페이지의 첫 질문이어야 하며, 답에 따른 분기는 표시 조건(`showIf`)으로 표현한다 (ADR-0031).
 - **Payment Exemption (회비 면제)**: 예/아니오 질문에 "예"로 답한 응답은 0원이고 면제 이름(`payment.exemption.label`, 예: "VIP")으로 묶인다. 0원 응답은 미납으로 세지 않는다 (ADR-0031).
