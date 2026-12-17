@@ -1,0 +1,12 @@
+# 워크플로의 바깥 액션은 커밋 SHA로 고정한다. Dependabot이 매주 새 버전의 SHA로 올리는 PR을 연다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
