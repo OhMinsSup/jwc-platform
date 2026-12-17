@@ -153,6 +153,7 @@ function SubmissionPage() {
 			/>
 			<DevicePushCard
 				className="mt-4"
+				includePaymentNotice={payment === "unpaid"}
 				submissionId={id}
 				vapidPublicKey={vapidPublicKey}
 			/>

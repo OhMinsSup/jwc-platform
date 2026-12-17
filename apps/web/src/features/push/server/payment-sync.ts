@@ -8,6 +8,7 @@ import {
 	submissionsRepo,
 } from "../../../platform/server/db";
 import { classifyError } from "../../../platform/server/errors/classify";
+import { DomainError } from "../../../platform/server/errors/domain-error";
 import { captureException, log } from "../../../platform/server/log";
 import { webPushConfig } from "../../../platform/server/runtime";
 import { publishedFormById } from "../../forms/server/definitions";
@@ -77,8 +78,8 @@ async function notifyOnePaidSubmission(
 		return false;
 	}
 	try {
-		await deps.enqueuePaymentPush(formTitle, submissionId);
-		return true;
+		const queued = await deps.enqueuePaymentPush(formTitle, submissionId);
+		return queued > 0;
 	} catch (error) {
 		await deps.releasePaymentPush(submissionId, now);
 		const failure = classifyError(error);
@@ -175,8 +176,11 @@ const defaultPaymentPushSync = createPaymentPushSync({
 				definition,
 				listRecords: () => store.list(),
 			};
-		} catch {
-			return null;
+		} catch (error) {
+			if (error instanceof DomainError && error.code === "not_found") {
+				return null;
+			}
+			throw error;
 		}
 	},
 	releasePaymentPush: submissionsRepo.releasePaymentPushNotification,

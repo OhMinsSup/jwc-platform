@@ -20,6 +20,7 @@ import type { DevicePushCapability } from "./device-push";
 
 interface DevicePushCardProps {
 	className?: string;
+	includePaymentNotice?: boolean;
 	submissionId: string;
 	vapidPublicKey: string | null;
 }
@@ -166,8 +167,29 @@ function PushToggleButton({
 	);
 }
 
-function DevicePushSummary({ subscribed }: { subscribed: boolean }) {
+const SUMMARY_COPY = {
+	payment: {
+		active: "입금 확인과 중요 안내가 등록되면 이 기기로 바로 알려드립니다.",
+		idle: "로그인 없이 이 기기에서 입금 확인과 행사 안내를 웹 알림으로 받을 수 있습니다.",
+	},
+	general: {
+		active: "중요한 행사 안내가 등록되면 이 기기로 바로 알려드립니다.",
+		idle: "로그인 없이 이 기기에서 행사 안내와 중요 알림을 웹 알림으로 받을 수 있습니다.",
+	},
+} as const;
+
+function DevicePushSummary({
+	includePaymentNotice,
+	subscribed,
+}: {
+	includePaymentNotice: boolean;
+	subscribed: boolean;
+}) {
 	const Icon = subscribed ? BellRing : Bell;
+	const group = includePaymentNotice
+		? SUMMARY_COPY.payment
+		: SUMMARY_COPY.general;
+	const detail = subscribed ? group.active : group.idle;
 	return (
 		<div className="flex min-w-0 flex-1 items-start gap-2.5">
 			<Icon
@@ -183,11 +205,7 @@ function DevicePushSummary({ subscribed }: { subscribed: boolean }) {
 						? "이 기기에서 알림을 받고 있습니다"
 						: "이 기기로 알림 받기"}
 				</h2>
-				<p className="text-muted-foreground type-label2">
-					{subscribed
-						? "입금 확인과 중요 안내가 등록되면 이 기기로 바로 알려드립니다."
-						: "로그인 없이 이 기기에서 입금 확인과 행사 안내를 웹 알림으로 받을 수 있습니다."}
-				</p>
+				<p className="text-muted-foreground type-label2">{detail}</p>
 			</div>
 		</div>
 	);
@@ -195,6 +213,7 @@ function DevicePushSummary({ subscribed }: { subscribed: boolean }) {
 
 interface DevicePushCardInnerProps {
 	className?: string;
+	includePaymentNotice: boolean;
 	submissionId: string;
 	vapidPublicKey: string;
 }
@@ -209,8 +228,13 @@ function useDevicePushCardState(submissionId: string, vapidPublicKey: string) {
 		...devicePushStatusQueryOptions(submissionId, deviceId),
 		enabled: capability === "ready",
 	});
+	const browserGranted =
+		typeof Notification !== "undefined" &&
+		Notification.permission === "granted";
 	const subscribed =
-		statusQuery.data?.ok === true && statusQuery.data.data.subscribed;
+		browserGranted &&
+		statusQuery.data?.ok === true &&
+		statusQuery.data.data.subscribed;
 	const subscribe = useSubscribeMutation({
 		deviceId,
 		onDenied: () => setCapability("denied"),
@@ -228,13 +252,17 @@ function useDevicePushCardState(submissionId: string, vapidPublicKey: string) {
 		error,
 		handleSubscribe: () => subscribe.mutate(),
 		handleUnsubscribe: () => unsubscribe.mutate(),
-		pending: subscribe.isPending || unsubscribe.isPending,
+		pending:
+			subscribe.isPending ||
+			unsubscribe.isPending ||
+			(capability === "ready" && statusQuery.isPending),
 		subscribed,
 	};
 }
 
 function DevicePushCardInner(props: DevicePushCardInnerProps) {
-	const { className, submissionId, vapidPublicKey } = props;
+	const { className, includePaymentNotice, submissionId, vapidPublicKey } =
+		props;
 	const state = useDevicePushCardState(submissionId, vapidPublicKey);
 
 	return (
@@ -246,7 +274,10 @@ function DevicePushCardInner(props: DevicePushCardInnerProps) {
 			)}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<DevicePushSummary subscribed={state.subscribed} />
+				<DevicePushSummary
+					includePaymentNotice={includePaymentNotice}
+					subscribed={state.subscribed}
+				/>
 				{state.capability === "ready" && (
 					<PushToggleButton
 						onSubscribe={state.handleSubscribe}
@@ -269,20 +300,17 @@ function DevicePushCardInner(props: DevicePushCardInnerProps) {
 }
 
 /** 신청 완료·신청 내역 화면에서 신청자 기기를 익명 deviceId로 웹푸시에 구독하는 카드 */
-export function DevicePushCard({
-	className,
-	submissionId,
-	vapidPublicKey,
-}: DevicePushCardProps) {
+export function DevicePushCard(props: DevicePushCardProps) {
 	const hydrated = useHydrated();
-	if (!(vapidPublicKey && hydrated)) {
+	if (!(props.vapidPublicKey && hydrated)) {
 		return null;
 	}
 	return (
 		<DevicePushCardInner
-			className={className}
-			submissionId={submissionId}
-			vapidPublicKey={vapidPublicKey}
+			className={props.className}
+			includePaymentNotice={props.includePaymentNotice ?? true}
+			submissionId={props.submissionId}
+			vapidPublicKey={props.vapidPublicKey}
 		/>
 	);
 }

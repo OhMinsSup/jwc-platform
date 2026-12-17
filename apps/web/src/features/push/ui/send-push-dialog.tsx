@@ -1,6 +1,3 @@
-import { keysOf } from "@jwc/common/object";
-import { Callout } from "@jwc/ui-patterns/components/callout";
-import { SegmentedControl } from "@jwc/ui-patterns/components/segmented-control";
 import { Button } from "@jwc/ui/components/button";
 import {
 	Dialog,
@@ -11,19 +8,19 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@jwc/ui/components/dialog";
-import { Input } from "@jwc/ui/components/input";
-import { Label } from "@jwc/ui/components/label";
-import { Textarea } from "@jwc/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { Bell, Loader2, Send } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { formatCount } from "../../../platform/format";
-import { PUSH_AUDIENCES } from "../domain/push-policy";
 import type { PushAudience } from "../domain/push-policy";
 import { sendFormPushFn } from "../functions/admin";
-
-type AudienceCounts = Record<PushAudience, number>;
+import {
+	AudienceField,
+	MessageFields,
+	SendPushNotice,
+} from "./send-push-fields";
+import type { AudienceCounts, SendFeedback } from "./send-push-fields";
 
 interface SendPushDialogProps {
 	audienceCounts: AudienceCounts;
@@ -32,11 +29,6 @@ interface SendPushDialogProps {
 	formTitle: string;
 	subscribedDevices: number;
 }
-
-type SendFeedback =
-	| { kind: "idle" }
-	| { kind: "error"; message: string }
-	| { kind: "sent"; queuedCount: number; targetSubmissions: number };
 
 const IDLE: SendFeedback = { kind: "idle" };
 
@@ -86,107 +78,11 @@ function useSendPushState(formId: string, defaultTitle: string) {
 	};
 }
 
-function SendPushFeedback({ feedback }: { feedback: SendFeedback }) {
-	if (feedback.kind === "error") {
-		return (
-			<Callout role="alert" tone="danger">
-				{feedback.message}
-			</Callout>
-		);
-	}
-	if (feedback.kind === "sent") {
-		return (
-			<output className="block">
-				<Callout tone="success">
-					대상 {formatCount(feedback.targetSubmissions)}건 중 구독된 기기{" "}
-					{formatCount(feedback.queuedCount)}대로 웹푸시 발송을 예약했습니다.
-				</Callout>
-			</output>
-		);
-	}
-	return null;
-}
-
-function AudienceField({
-	audience,
-	counts,
-	onChange,
-}: {
-	audience: PushAudience;
-	counts: AudienceCounts;
-	onChange: (value: PushAudience) => void;
-}) {
-	const segments = keysOf(PUSH_AUDIENCES).map((value) => ({
-		count: counts[value],
-		label: PUSH_AUDIENCES[value].label,
-		value,
-	}));
-	return (
-		<div className="space-y-1.5">
-			<span className="type-label1 block font-medium">발송 대상</span>
-			<SegmentedControl
-				className="grid w-full grid-cols-3"
-				label="웹푸시 발송 대상"
-				onChange={onChange}
-				segments={segments}
-				value={audience}
-			/>
-			<p className="text-muted-foreground type-caption1">
-				{PUSH_AUDIENCES[audience].description}
-			</p>
-		</div>
-	);
-}
-
-function MessageFields({
-	body,
-	disabled,
-	onBodyChange,
-	onTitleChange,
-	title,
-}: {
-	body: string;
-	disabled: boolean;
-	onBodyChange: (value: string) => void;
-	onTitleChange: (value: string) => void;
-	title: string;
-}) {
-	const titleId = useId();
-	const bodyId = useId();
-	return (
-		<div className="space-y-4">
-			<div className="space-y-1.5">
-				<Label htmlFor={titleId}>알림 제목</Label>
-				<Input
-					disabled={disabled}
-					id={titleId}
-					maxLength={60}
-					onChange={(event) => onTitleChange(event.target.value)}
-					required
-					value={title}
-				/>
-			</div>
-			<div className="space-y-1.5">
-				<Label htmlFor={bodyId}>알림 내용</Label>
-				<Textarea
-					disabled={disabled}
-					id={bodyId}
-					maxLength={200}
-					onChange={(event) => onBodyChange(event.target.value)}
-					placeholder="예: 집결 시간과 준비물을 신청 내역에서 확인해 주세요."
-					required
-					rows={3}
-					value={body}
-				/>
-			</div>
-		</div>
-	);
-}
-
 interface SendPushDialogBodyProps {
 	audienceCounts: AudienceCounts;
 	enabled: boolean;
 	state: ReturnType<typeof useSendPushState>;
+	subscribedDevices: number;
 }
 
 function SendPushFooter({
@@ -211,9 +107,12 @@ function SendPushFooter({
 }
 
 function SendPushDialogBody(props: SendPushDialogBodyProps) {
-	const { audienceCounts, enabled, state } = props;
+	const { audienceCounts, enabled, state, subscribedDevices } = props;
+	const targetCount = audienceCounts[state.audience];
+	const ready = enabled && subscribedDevices > 0;
 	const canSend =
-		enabled &&
+		ready &&
+		targetCount > 0 &&
 		!state.pending &&
 		state.title.trim() !== "" &&
 		state.body.trim() !== "";
@@ -234,12 +133,6 @@ function SendPushDialogBody(props: SendPushDialogBodyProps) {
 					누르면 신청 내역 화면으로 이동합니다.
 				</DialogDescription>
 			</DialogHeader>
-			{!enabled && (
-				<Callout tone="warning">
-					웹푸시 VAPID 키(VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)가 설정되지 않아
-					발송할 수 없습니다.
-				</Callout>
-			)}
 			<AudienceField
 				audience={state.audience}
 				counts={audienceCounts}
@@ -247,12 +140,17 @@ function SendPushDialogBody(props: SendPushDialogBodyProps) {
 			/>
 			<MessageFields
 				body={state.body}
-				disabled={!enabled || state.pending}
+				disabled={!ready || state.pending}
 				onBodyChange={state.handleBodyChange}
 				onTitleChange={state.handleTitleChange}
 				title={state.title}
 			/>
-			<SendPushFeedback feedback={state.feedback} />
+			<SendPushNotice
+				enabled={enabled}
+				feedback={state.feedback}
+				subscribedDevices={subscribedDevices}
+				targetCount={targetCount}
+			/>
 			<SendPushFooter canSend={canSend} pending={state.pending} />
 		</form>
 	);
@@ -269,15 +167,24 @@ export function SendPushBar({
 	const state = useSendPushState(formId, formTitle);
 	return (
 		<div className="bg-card border-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 sm:px-5">
-			<div className="flex min-w-0 items-center gap-2.5">
-				<Bell aria-hidden className="text-muted-foreground size-4 shrink-0" />
-				<p className="type-label1 text-muted-foreground">
-					웹 알림 구독 기기{" "}
-					<strong className="text-foreground font-semibold tabular-nums">
-						{formatCount(subscribedDevices)}대
-					</strong>
-					{!enabled && " · VAPID 키 미설정"}
-				</p>
+			<div className="flex min-w-0 items-start gap-2.5">
+				<Bell
+					aria-hidden
+					className="text-muted-foreground mt-0.5 size-4 shrink-0"
+				/>
+				<div className="min-w-0 space-y-0.5">
+					<p className="type-label1 text-muted-foreground">
+						웹 알림 구독 기기{" "}
+						<strong className="text-foreground font-semibold tabular-nums">
+							{formatCount(subscribedDevices)}대
+						</strong>
+						{!enabled && " · VAPID 키 미설정"}
+					</p>
+					<p className="text-muted-foreground type-caption1">
+						시트에서 납입여부를 ‘납입’으로 바꾸면 3시간 주기로 입금 확인 알림이
+						자동 발송됩니다.
+					</p>
+				</div>
 			</div>
 			<Dialog onOpenChange={state.handleResetFeedback}>
 				<DialogTrigger render={<Button size="sm" variant="outline" />}>
@@ -289,6 +196,7 @@ export function SendPushBar({
 						audienceCounts={audienceCounts}
 						enabled={enabled}
 						state={state}
+						subscribedDevices={subscribedDevices}
 					/>
 				</DialogContent>
 			</Dialog>

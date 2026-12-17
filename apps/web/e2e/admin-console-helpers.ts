@@ -197,11 +197,17 @@ export async function mockBrowserPushSupport(page: Page) {
 				configurable: true,
 				value: {},
 			});
+			let permission: NotificationPermission = "default";
 			Object.defineProperty(window, "Notification", {
 				configurable: true,
 				value: {
-					permission: "default",
-					requestPermission: () => Promise.resolve("granted"),
+					get permission() {
+						return permission;
+					},
+					requestPermission: () => {
+						permission = "granted";
+						return Promise.resolve(permission);
+					},
 				},
 			});
 			Object.defineProperty(navigator, "serviceWorker", {

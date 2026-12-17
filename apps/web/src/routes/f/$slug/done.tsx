@@ -24,11 +24,13 @@ export const Route = createFileRoute("/f/$slug/done")({
 });
 
 const rootApi = getRouteApi("__root__");
+const VALID_SUBMISSION_ID = /^[A-Za-z0-9_-]{8,40}$/u;
 
 /** 완료 화면: 가운데 큰 제목 하나 + 다음 할 일(신청 내역 보기) 한 개. 초록은 "완료" 상태에만 쓴다 */
 function DonePage() {
 	const { id, updated } = Route.useSearch();
 	const { vapidPublicKey } = rootApi.useLoaderData();
+	const hasValidId = VALID_SUBMISSION_ID.test(id);
 	return (
 		<PublicShell>
 			<div className="flex flex-col items-center py-16 text-center sm:py-24">
@@ -39,18 +41,22 @@ function DonePage() {
 				<p className="text-muted-foreground type-body1 mt-3">
 					입력하신 연락처로 안내 문자가 발송됩니다.
 				</p>
-				<Button
-					className="mt-10 px-6"
-					render={<Link params={{ id }} to="/r/$id" />}
-					size="lg"
-				>
-					신청 내역 보기
-				</Button>
-				<DevicePushCard
-					className="mt-8 w-full max-w-md"
-					submissionId={id}
-					vapidPublicKey={vapidPublicKey}
-				/>
+				{hasValidId && (
+					<Button
+						className="mt-10 px-6"
+						render={<Link params={{ id }} to="/r/$id" />}
+						size="lg"
+					>
+						신청 내역 보기
+					</Button>
+				)}
+				{hasValidId && (
+					<DevicePushCard
+						className="mt-8 w-full max-w-md"
+						submissionId={id}
+						vapidPublicKey={vapidPublicKey}
+					/>
+				)}
 				<VenueDirections className="mt-4 w-full max-w-md" variant="card" />
 			</div>
 		</PublicShell>

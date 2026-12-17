@@ -268,4 +268,49 @@ describe("웹푸시 회귀 방어: VAPID 키 교체·SW 경로 검증·중복 �
 		await markPaid("s-paid", false);
 		expect(mockEnqueuePaymentPush).toHaveBeenCalledOnce();
 	});
+
+	it("시트에서 이미 납입 완료된 신청 내역을 구독 전에 열람하면 뒤늦은 입금 확인 푸시 후보에서 제외된다", async () => {
+		const { pushSubscriptionsRepo, submissionsRepo } =
+			await import("../src/platform/server/db");
+		const { responseStore } =
+			await import("../src/features/forms/server/response-sheet");
+		const { loadSubmissionView } =
+			await import("../src/features/submissions/server/submission-view");
+
+		await submissionsRepo.claimKey({
+			id: "s-already-paid",
+			formId: "f-paid",
+			identityHash: "h-already-paid",
+			now: 10,
+		});
+		await submissionsRepo.markStored("s-already-paid", 11, 0);
+		const store = responseStore(
+			{ spreadsheetId: "test-sheet", sheetName: "paid-camp" },
+			PAID_FORM_DEFINITION,
+		);
+		await store.put({
+			id: "s-already-paid",
+			submittedAt: 1000,
+			paid: true,
+			answers: { phone: "01099998888" },
+		});
+
+		const view = await loadSubmissionView("s-already-paid");
+		expect(view.paid).toBe(true);
+
+		await pushSubscriptionsRepo.upsertSubscription({
+			id: "p-late",
+			submissionId: "s-already-paid",
+			deviceId: "dev-late-1",
+			endpointHash: "eh-late",
+			encryptedSubscription: "enc-late",
+			createdAt: 20,
+			updatedAt: 20,
+		});
+		const candidates =
+			await pushSubscriptionsRepo.listPendingPaymentPushCandidates();
+		expect(
+			candidates.some((item) => item.submissionId === "s-already-paid"),
+		).toBe(false);
+	});
 });

@@ -218,4 +218,42 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 			close();
 		}
 	});
+
+	it("동기화 도중 구독이 사라져 실제 적재 건수가 0이면 notified를 늘리지 않는다", async () => {
+		const { db, close } = createSqliteTestDb(migrationSqlList());
+		try {
+			const { pushRepo, submissionsRepo } = await seedFormWithSubscriber(db, {
+				formId: "f-zero",
+				slug: "zero",
+				submissionId: "s-zero",
+			});
+			const runSync = createPaymentPushSync({
+				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
+				enqueuePaymentPush: () => Promise.resolve(0),
+				isPushConfigured: () => true,
+				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
+				loadForm: () =>
+					Promise.resolve({
+						definition: CAMP_DEFINITION,
+						listRecords: () =>
+							Promise.resolve([
+								{
+									answers: { is_vip: false, phone: "01077778888" },
+									id: "s-zero",
+									paid: true,
+								},
+							]),
+					}),
+				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+			});
+
+			await expect(runSync(3000)).resolves.toStrictEqual({
+				failedForms: 0,
+				formsChecked: 1,
+				notified: 0,
+			});
+		} finally {
+			close();
+		}
+	});
 });
