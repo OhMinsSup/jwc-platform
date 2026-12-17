@@ -23,8 +23,8 @@ function migrationSqlList(): string[] {
 
 const { mockEnqueuePaymentPush, testEnv } = vi.hoisted(() => {
 	const enqueuePush = vi.fn<
-		(formTitle: string, submissionId: string) => Promise<void>
-	>(() => Promise.resolve());
+		(formTitle: string, submissionId: string) => Promise<boolean>
+	>(() => Promise.resolve(true));
 	const env = {
 		SITE_URL: "https://forms.example.org",
 		BETTER_AUTH_SECRET: "test-only-auth-secret-longer-than-32-characters",

@@ -7,6 +7,7 @@ import { createSqliteTestDb } from "@jwc/db/testing";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { createPaymentNotice } from "../src/features/push/server/payment-notice";
 import { createPaymentPushSync } from "../src/features/push/server/payment-sync";
 import type { PaymentSyncRecord } from "../src/features/push/server/payment-sync";
 
@@ -123,13 +124,15 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 			>(() => Promise.resolve(1));
 
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush,
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: () =>
 					Promise.resolve({ definition: CAMP_DEFINITION, listRecords }),
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: enqueuePaymentPush,
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
 			});
 
 			await expect(runSync(1000)).resolves.toStrictEqual({
@@ -180,8 +183,6 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 			});
 
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush,
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: (formId) => {
@@ -200,7 +201,11 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 							]),
 					});
 				},
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: enqueuePaymentPush,
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
 			});
 
 			await expect(runSync(1000)).resolves.toStrictEqual({
@@ -228,8 +233,6 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 				submissionId: "s-zero",
 			});
 			const runSync = createPaymentPushSync({
-				claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-				enqueuePaymentPush: () => Promise.resolve(0),
 				isPushConfigured: () => true,
 				listPendingCandidates: pushRepo.listPendingPaymentPushCandidates,
 				loadForm: () =>
@@ -244,7 +247,11 @@ describe("3시간 주기 시트 입금 확인 웹푸시 동기화", () => {
 								},
 							]),
 					}),
-				releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+				notifyPaid: createPaymentNotice({
+					claim: submissionsRepo.claimPaymentPushNotification,
+					enqueue: () => Promise.resolve(0),
+					release: submissionsRepo.releasePaymentPushNotification,
+				}),
 			});
 
 			await expect(runSync(3000)).resolves.toStrictEqual({

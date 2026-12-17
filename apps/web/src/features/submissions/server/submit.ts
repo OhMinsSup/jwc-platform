@@ -2,8 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import { submissionsRepo } from "../../../platform/server/db";
 import { dataKeys } from "../../../platform/server/runtime";
-import { publishedFormBySlug } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
+import { openFormResponsesBySlug } from "../../forms/server/form-responses";
 import { enqueueNotification } from "./notify";
 import { createSubmitter } from "./submit-runner";
 import type { SubmitResult } from "./submit-runner";
@@ -14,10 +13,7 @@ const defaultSubmit = createSubmitter({
 	clock: () => Date.now(),
 	dataKeys,
 	enqueueNotification,
-	loadForm: async (slug) => {
-		const { form, definition, sheet } = await publishedFormBySlug(slug);
-		return { form, definition, store: responseStore(sheet, definition) };
-	},
+	loadForm: openFormResponsesBySlug,
 	markStored: submissionsRepo.markStored,
 	releaseWriteLock: submissionsRepo.releaseWriteLock,
 	sleep: async (ms) => {

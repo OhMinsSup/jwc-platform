@@ -4,14 +4,13 @@ import {
 	pushSubscriptionsRepo,
 	submissionsRepo,
 } from "../../../platform/server/db";
-import { classifyError } from "../../../platform/server/errors/classify";
-import { log } from "../../../platform/server/log";
 import {
 	dataKeys,
 	pushMode,
 	webPushConfig,
 	webPushSender,
 } from "../../../platform/server/runtime";
+import { createPaymentNotice } from "./payment-notice";
 import { createPushService } from "./push-service";
 import type { RegisterDevicePushInput } from "./push-service";
 
@@ -50,36 +49,20 @@ export function enqueueAnnouncementPush(
 	return defaultPushService.enqueueAnnouncement(submissionIds, title, body);
 }
 
-export function enqueuePaymentConfirmedPush(
-	formTitle: string,
-	submissionId: string,
-) {
-	return defaultPushService.enqueuePaymentConfirmed(formTitle, submissionId);
-}
+const paymentNotice = createPaymentNotice({
+	claim: submissionsRepo.claimPaymentPushNotification,
+	enqueue: (formTitle, submissionId) =>
+		defaultPushService.enqueuePaymentConfirmed(formTitle, submissionId),
+	release: submissionsRepo.releasePaymentPushNotification,
+});
 
-export async function enqueuePaymentConfirmedPushBestEffort(
+/** 입금 확인 알림을 응답마다 한 번만 적재한다. 실패는 기록만 하고 던지지 않는다 */
+export function enqueuePaymentConfirmedPushBestEffort(
 	formTitle: string,
 	submissionId: string,
 	now = Date.now(),
-): Promise<void> {
-	const claimed = await submissionsRepo.claimPaymentPushNotification(
-		submissionId,
-		now,
-	);
-	if (!claimed) {
-		return;
-	}
-	try {
-		await defaultPushService.enqueuePaymentConfirmed(formTitle, submissionId);
-	} catch (error) {
-		await submissionsRepo.releasePaymentPushNotification(submissionId, now);
-		const failure = classifyError(error);
-		log.warn("push.enqueue_failed", {
-			code: failure.code,
-			error: failure.internalMessage,
-			kind: "payment_confirmed",
-		});
-	}
+): Promise<boolean> {
+	return paymentNotice(formTitle, submissionId, now);
 }
 
 export function deliverQueuedPush(rawMessage: unknown) {

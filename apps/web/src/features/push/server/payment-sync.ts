@@ -3,17 +3,13 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { computeAmount, owesPayment } from "@jwc/form-core/payment";
 import type { StoredSubmission } from "@jwc/submission-store";
 
-import {
-	pushSubscriptionsRepo,
-	submissionsRepo,
-} from "../../../platform/server/db";
+import { pushSubscriptionsRepo } from "../../../platform/server/db";
 import { classifyError } from "../../../platform/server/errors/classify";
 import { DomainError } from "../../../platform/server/errors/domain-error";
 import { captureException, log } from "../../../platform/server/log";
 import { webPushConfig } from "../../../platform/server/runtime";
-import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
-import { enqueuePaymentConfirmedPush } from "./push";
+import { openFormResponses } from "../../forms/server/form-responses";
+import { enqueuePaymentConfirmedPushBestEffort } from "./push";
 
 /**
  * 3시간 주기 Google Sheets 납입 상태 동기화 → 입금 확인 웹푸시 자동 적재.
@@ -32,18 +28,14 @@ interface PaymentSyncForm {
 }
 
 export interface PaymentPushSyncDeps {
-	claimPaymentPush: (submissionId: string, now: number) => Promise<boolean>;
-	enqueuePaymentPush: (
-		formTitle: string,
-		submissionId: string,
-	) => Promise<number>;
 	isPushConfigured: () => boolean;
 	listPendingCandidates: () => Promise<readonly PendingPaymentPushCandidate[]>;
 	loadForm: (formId: string) => Promise<PaymentSyncForm | null>;
-	releasePaymentPush: (
+	notifyPaid: (
+		formTitle: string,
 		submissionId: string,
-		claimedAt: number,
-	) => Promise<void>;
+		now: number,
+	) => Promise<boolean>;
 }
 
 export interface PaymentPushSyncSummary {
@@ -67,31 +59,6 @@ function groupByForm(
 	return grouped;
 }
 
-async function notifyOnePaidSubmission(
-	deps: PaymentPushSyncDeps,
-	formTitle: string,
-	submissionId: string,
-	now: number,
-): Promise<boolean> {
-	const claimed = await deps.claimPaymentPush(submissionId, now);
-	if (!claimed) {
-		return false;
-	}
-	try {
-		const queued = await deps.enqueuePaymentPush(formTitle, submissionId);
-		return queued > 0;
-	} catch (error) {
-		await deps.releasePaymentPush(submissionId, now);
-		const failure = classifyError(error);
-		log.warn("push.enqueue_failed", {
-			code: failure.code,
-			error: failure.internalMessage,
-			kind: "payment_confirmed",
-		});
-		return false;
-	}
-}
-
 async function syncSingleForm(
 	deps: PaymentPushSyncDeps,
 	formId: string,
@@ -113,12 +80,7 @@ async function syncSingleForm(
 			continue;
 		}
 		// oxlint-disable-next-line no-await-in-loop -- D1 선점과 큐 적재를 건별로 안전하게 격리한다
-		const sent = await notifyOnePaidSubmission(
-			deps,
-			loaded.definition.title,
-			record.id,
-			now,
-		);
+		const sent = await deps.notifyPaid(loaded.definition.title, record.id, now);
 		if (sent) {
 			notified += 1;
 		}
@@ -164,18 +126,12 @@ export function createPaymentPushSync(deps: PaymentPushSyncDeps) {
 }
 
 const defaultPaymentPushSync = createPaymentPushSync({
-	claimPaymentPush: submissionsRepo.claimPaymentPushNotification,
-	enqueuePaymentPush: enqueuePaymentConfirmedPush,
 	isPushConfigured: () => webPushConfig() !== null,
 	listPendingCandidates: pushSubscriptionsRepo.listPendingPaymentPushCandidates,
 	loadForm: async (formId) => {
 		try {
-			const { definition, sheet } = await publishedFormById(formId);
-			const store = responseStore(sheet, definition);
-			return {
-				definition,
-				listRecords: () => store.list(),
-			};
+			const { definition, store } = await openFormResponses(formId);
+			return { definition, listRecords: store.list };
 		} catch (error) {
 			if (error instanceof DomainError && error.code === "not_found") {
 				return null;
@@ -183,7 +139,7 @@ const defaultPaymentPushSync = createPaymentPushSync({
 			throw error;
 		}
 	},
-	releasePaymentPush: submissionsRepo.releasePaymentPushNotification,
+	notifyPaid: enqueuePaymentConfirmedPushBestEffort,
 });
 
 export function syncPaymentConfirmedPushes(

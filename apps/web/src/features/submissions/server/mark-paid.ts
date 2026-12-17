@@ -1,13 +1,10 @@
-import { isStoredKey } from "@jwc/db/submissions";
 import { computeAmount, owesPayment } from "@jwc/form-core/payment";
 import { SubmissionStoreError } from "@jwc/submission-store";
 
-import { submissionsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
-import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
 import { enqueuePaymentConfirmedPushBestEffort } from "../../push/server/push";
+import { openSubmission } from "./open-submission";
 
 const SHEET_ROW_MISSING_MESSAGE =
 	"시트에서 응답 행을 찾을 수 없습니다 (행이 삭제되었을 수 있습니다)";
@@ -17,13 +14,11 @@ export async function markPaid(
 	submissionId: string,
 	paid: boolean,
 ): Promise<void> {
-	const key = await submissionsRepo.findKey(submissionId);
-	if (!isStoredKey(key)) {
+	const opened = await openSubmission(submissionId);
+	if (!opened) {
 		throw domainError("not_found", "응답을 찾을 수 없습니다");
 	}
-	const { definition, sheet } = await publishedFormById(key.formId);
-	const store = responseStore(sheet, definition);
-	const record = await store.get(submissionId);
+	const { definition, record, store } = opened;
 	if (!record) {
 		throw domainError("not_found", SHEET_ROW_MISSING_MESSAGE);
 	}

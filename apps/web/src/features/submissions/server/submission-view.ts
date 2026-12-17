@@ -1,4 +1,3 @@
-import { isStoredKey } from "@jwc/db/submissions";
 import { isAcceptingResponses } from "@jwc/form-core/definition/acceptance";
 
 import {
@@ -6,12 +5,11 @@ import {
 	submissionsRepo,
 } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
-import { publishedFormById } from "../../forms/server/definitions";
-import { responseStore } from "../../forms/server/response-sheet";
 import { splitEditDraft } from "../domain/edit-lock";
 import type { EditDraft } from "../domain/edit-lock";
 import { buildSubmissionView } from "../domain/submission-view";
 import type { SubmissionView } from "../domain/submission-view";
+import { openSubmission } from "./open-submission";
 
 const NOT_FOUND_MESSAGE = "신청 내역을 찾을 수 없습니다";
 
@@ -28,15 +26,11 @@ async function suppressStalePaymentPush(id: string): Promise<void> {
 
 /** 링크 id로 D1 키 · 발행된 폼 · 저장소 레코드를 함께 읽는다. 하나라도 없으면 not_found */
 async function loadStoredSubmission(id: string) {
-	const key = await submissionsRepo.findKey(id);
-	if (!isStoredKey(key)) {
+	const opened = await openSubmission(id);
+	if (!opened?.record) {
 		throw domainError("not_found", NOT_FOUND_MESSAGE);
 	}
-	const { definition, form, sheet } = await publishedFormById(key.formId);
-	const record = await responseStore(sheet, definition).get(id);
-	if (!record) {
-		throw domainError("not_found", NOT_FOUND_MESSAGE);
-	}
+	const { definition, form, key, record } = opened;
 	const accepting = isAcceptingResponses(definition, form.status, Date.now());
 	return { accepting, definition, form, key, record };
 }

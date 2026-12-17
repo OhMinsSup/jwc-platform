@@ -7,7 +7,7 @@ import { messageLog, submissionKeys } from "./schema/submissions";
  * 응답 키와 SMS 발송 기록(D1). 답변/납입 원본은 응답 저장소이며, 여기에는 유니크·멱등·동시성 제어만 둔다.
  */
 
-type SubmissionKeyRow = typeof submissionKeys.$inferSelect;
+export type SubmissionKeyRow = typeof submissionKeys.$inferSelect;
 type MessageLogInsert = typeof messageLog.$inferInsert;
 
 interface ClaimedSubmissionKey {
