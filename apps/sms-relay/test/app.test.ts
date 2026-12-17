@@ -107,6 +107,26 @@ describe("중계 HTTP", () => {
 		expect(response.status).toBe(413);
 	});
 
+	it("길이를 밝히지 않은 큰 스트림 본문도 413 (끝까지 읽지 않는다)", async () => {
+		const { app } = await setup();
+		const chunk = new Uint8Array(1024).fill(97);
+		let pulled = 0;
+		const stream = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				pulled += 1;
+				controller.enqueue(chunk);
+			},
+		});
+		const request = new Request("http://relay/send", {
+			method: "POST",
+			body: stream,
+			duplex: "half",
+		});
+		const response = await app.fetch(request);
+		expect(response.status).toBe(413);
+		expect(pulled).toBeLessThan(64);
+	});
+
 	it("다른 주소는 404", async () => {
 		const { app } = await setup();
 		const response = await app.request("/admin");
