@@ -19,11 +19,12 @@ export function useTurnScrollRef() {
 		if (!node) {
 			return noop;
 		}
-		const stopScroll = mountedRef.current
-			? scrollActiveTurnIntoView(node)
-			: noop;
-		mountedRef.current = true;
 		const stopKeyboardFollow = keepActiveTurnAboveKeyboard(node);
+		if (!mountedRef.current) {
+			mountedRef.current = true;
+			return stopKeyboardFollow;
+		}
+		const stopScroll = scrollActiveTurnIntoView(node);
 		return () => {
 			stopScroll();
 			stopKeyboardFollow();

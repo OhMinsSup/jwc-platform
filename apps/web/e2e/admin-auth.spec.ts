@@ -228,9 +228,9 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		};
 		await mockBrowserPushSupport(page);
 		await submitVipForm(page, { ...vip, isVip: true });
-		// 완료 화면에는 머리 줄(메뉴)이 없으므로 신청 내역 화면에서 알림을 켠다
+		// 완료 화면에는 머리 줄(메뉴)이 없으므로 신청 내역 화면 헤더의 알림 아이콘에서 알림을 켠다
 		await page.getByRole("link", { name: "신청 내역 보기" }).click();
-		await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
+		await page.getByRole("button", { name: "이 기기 알림 설정" }).click();
 		await page.getByRole("button", { name: "알림 켜기" }).click();
 		await expect(
 			page.getByText("이 기기에서 알림을 받고 있습니다"),

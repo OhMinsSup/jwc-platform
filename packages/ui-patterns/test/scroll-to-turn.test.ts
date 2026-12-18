@@ -7,7 +7,10 @@ import {
 	vi,
 } from "vite-plus/test";
 
-import { keepActiveTurnAboveKeyboard } from "../src/chat/scroll-to-turn";
+import {
+	keepActiveTurnAboveKeyboard,
+	scrollActiveTurnIntoView,
+} from "../src/chat/scroll-to-turn";
 
 /** 미리보기 전체 화면처럼 내부 스크롤 컨테이너 안에 대화 셸·현재 질문·입력창을 둔다 */
 function mountChat() {
@@ -82,5 +85,83 @@ describe("키보드가 열리고 닫힐 때 현재 질문 맞추기", () => {
 		vi.advanceTimersToNextFrame();
 
 		expect(scrollTo).not.toHaveBeenCalled();
+	});
+});
+
+describe("메시지 스트리밍 중 높이 확장 스크롤 추적", () => {
+	let triggerResize: ((height: number) => void) | null = null;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				private readonly listener: (
+					entries: { contentRect: DOMRectReadOnly }[],
+				) => void;
+				private active = false;
+				constructor(
+					listener: (entries: { contentRect: DOMRectReadOnly }[]) => void,
+				) {
+					this.listener = listener;
+				}
+				observe() {
+					this.active = true;
+					triggerResize = (height) => {
+						if (this.active) {
+							this.listener([{ contentRect: new DOMRect(0, 0, 320, height) }]);
+						}
+					};
+				}
+				disconnect() {
+					this.active = false;
+					triggerResize = null;
+				}
+			},
+		);
+	});
+
+	afterEach(() => {
+		triggerResize = null;
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = "";
+	});
+
+	it("스트리밍 중 높이가 커지면 auto 스크롤로 끝까지 추적하고, 축소나 사용자 휠 조작 시에는 추적하지 않는다", () => {
+		const { container, scrollTo, turn } = mountChat();
+		let height = 80;
+		vi.spyOn(turn, "getBoundingClientRect").mockImplementation(
+			() => new DOMRect(0, 0, 320, height),
+		);
+
+		const stop = scrollActiveTurnIntoView(turn);
+		vi.advanceTimersToNextFrame();
+		vi.advanceTimersToNextFrame();
+		expect(scrollTo).toHaveBeenCalledWith(
+			expect.objectContaining({ behavior: "smooth" }),
+		);
+
+		scrollTo.mockClear();
+		vi.advanceTimersByTime(1200);
+		height = 180;
+		triggerResize?.(height);
+		vi.advanceTimersToNextFrame();
+		expect(scrollTo).toHaveBeenCalledWith(
+			expect.objectContaining({ behavior: "auto" }),
+		);
+
+		scrollTo.mockClear();
+		height = 120;
+		triggerResize?.(height);
+		vi.advanceTimersToNextFrame();
+		expect(scrollTo).not.toHaveBeenCalled();
+
+		container.dispatchEvent(new Event("wheel"));
+		height = 240;
+		triggerResize?.(height);
+		vi.advanceTimersToNextFrame();
+		expect(scrollTo).not.toHaveBeenCalled();
+		stop();
 	});
 });

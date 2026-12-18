@@ -113,6 +113,9 @@ export interface CspSources {
 
 const FONT_CDN = "https://cdn.jsdelivr.net";
 const TURNSTILE = "https://challenges.cloudflare.com";
+/** Cloudflare 엣지가 자동 주입하는 Web Analytics 비콘 스크립트·수집 출처 */
+const CF_INSIGHTS_SCRIPT = "https://static.cloudflareinsights.com";
+const CF_INSIGHTS_CONNECT = "https://cloudflareinsights.com";
 
 /**
  * 항상 여는 PostHog 출처(US 수집 + 리플레이/설정 스크립트).
@@ -143,13 +146,20 @@ export function cspDirectives(sources: CspSources): CspDirectives {
 	const turnstile = sources.turnstile ? [TURNSTILE] : [];
 	return {
 		"default-src": ["'self'"],
-		"script-src": ["'self'", "'unsafe-inline'", ...posthog, ...turnstile],
+		"script-src": [
+			"'self'",
+			"'unsafe-inline'",
+			...posthog,
+			CF_INSIGHTS_SCRIPT,
+			...turnstile,
+		],
 		"style-src": ["'self'", "'unsafe-inline'", FONT_CDN],
 		"font-src": ["'self'", FONT_CDN, "data:"],
 		"img-src": ["'self'", "data:", "blob:", ...posthog],
 		"connect-src": [
 			"'self'",
 			...posthog,
+			CF_INSIGHTS_CONNECT,
 			...(sources.dev ? ["ws:", "wss:"] : []),
 		],
 		"frame-src": turnstile,
@@ -165,7 +175,6 @@ export function cspDirectives(sources: CspSources): CspDirectives {
 /** 개인정보가 보이는 화면 (no-store, noindex) */
 export const PRIVATE_PATHS: readonly RegExp[] = [
 	/^\/r\//u,
-	/^\/me(?:\/|$)/u,
 	/^\/admin(?:\/|$)/u,
 	/^\/_serverFn(?:\/|$)/u,
 	/^\/api\/auth(?:\/|$)/u,

@@ -13,6 +13,7 @@ interface ChatNavDrawerProps {
 	conversation: ConversationState;
 	definition: FormDefinition;
 	githubUrl?: string;
+	hasSavedDraft?: boolean;
 	isEditingSubmission?: boolean;
 	onOpenChange: (open: boolean) => void;
 	onOpenLookup?: () => void;
@@ -44,7 +45,9 @@ export function ChatNavDrawer(props: ChatNavDrawerProps) {
 	const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 	const isEditingSubmission = Boolean(props.isEditingSubmission);
 	const canReset =
-		props.conversation.answeredTurns.length > 0 || isEditingSubmission;
+		props.conversation.answeredTurns.length > 0 ||
+		Boolean(props.hasSavedDraft) ||
+		isEditingSubmission;
 	const showReset = canReset && Boolean(props.onReset);
 	return (
 		<>

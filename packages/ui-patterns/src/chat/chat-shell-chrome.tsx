@@ -66,7 +66,6 @@ export interface ChatShellDrawerProps {
 	activeSubmissionId?: string;
 	assistantName: string;
 	badge?: ReactNode;
-	extraBody?: ReactNode;
 	footerAction?: ReactNode;
 	formTitle: string;
 	githubUrl?: string;
@@ -161,7 +160,6 @@ export function ChatShellDrawer(props: ChatShellDrawerProps) {
 						onSelectSubmission={handleSelectSubmission}
 						submissions={props.submissions}
 					/>
-					{props.extraBody}
 					<div className="mt-auto pt-2">
 						<VenueDirections className="rounded-3xl" variant="compact" />
 					</div>

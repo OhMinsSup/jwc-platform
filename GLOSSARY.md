@@ -17,7 +17,7 @@
 - **Payment Due / Payment Summary (회비·납입 현황)**: 폼 정의의 회비 규칙(금액·면제)에서 파생되는 응답별 금액·그룹(`paymentDueFor`, `@jwc/form-core/payment`)과 응답 목록의 전체/미납 집계(`summarizePayment`, `features/submissions/domain/payment.ts`).
 - **Admin Access (관리자 접근)**: 허용 목록(`ADMIN_EMAILS`, `ADMIN_PHONES`) + 초대(`admin_invites`) + 이메일/비밀번호 + SMS 인증 + 감사 기록(`audit_log`)으로 구성된 관리자 인증·권한 경계.
 - **Listed / Link-only Form (목록 표시 / 링크 전용 폼)**: `forms.listed`가 `false`인 폼은 공개 첫 화면 목록·`sitemap.xml`·`llms.txt`에서 빠지고 검색에도 노출하지 않으며, 공유한 신청 링크(`/f/<slug>`)로만 들어온다. 발행 없이 폼 설정에서 바로 바꾼다(`setFormListedFn`, 감사 `form.listing_changed`).
-- **Submission Lookup (내 신청 내역 찾기)**: `/me`와 대화 서랍에서 이 기기(브라우저 `localStorage`)에 남은 신청 내역을 채팅방처럼 열고, 다른 기기에서 신청했다면 이름 + 휴대폰 번호로 6자리 SMS 인증번호(`lookup_verifications`, WebOTP `@도메인 #코드`)를 받아 본인 확인 뒤 일치하는 신청 내역을 이 기기로 동기화해 바로 조회·수정한다. 인증번호 요청 응답에서는 일치 여부를 드러내지 않는다(`features/submissions/{domain,server}/lookup*`).
+- **Submission Lookup (내 신청 내역 찾기)**: 대화 서랍에서 이 기기(브라우저 `localStorage`)에 남은 신청 내역을 채팅방처럼 열고, 다른 기기에서 신청했다면 이름 + 휴대폰 번호로 6자리 SMS 인증번호(`lookup_verifications`, WebOTP `@도메인 #코드`)를 받아 본인 확인 뒤 일치하는 신청 내역을 이 기기로 동기화해 바로 조회·수정한다. 인증번호 요청 응답에서는 일치 여부를 드러내지 않는다(`features/submissions/{domain,server}/lookup*`).
 - **SMS Transport (문자 보내는 길)**: 실제 발송(`SMS_MODE=live`)일 때 문자가 나가는 경로(`SMS_TRANSPORT`). `relay`는 국내 고정 IP 중계 서버(`apps/sms-relay`)를 거치고, `solapi`는 Worker가 Solapi를 직접 부른다. 어느 쪽이든 `@jwc/sms/sender`의 `SmsSender` seam 뒤의 어댑터다.
 - **Web Push Subscription (신청자 기기 웹푸시 구독)**: 로그인·개인정보 없이 `submission_keys(id)`와 브라우저 익명 기기 식별자(`deviceId`), 암호화된 `PushSubscription`을 연결한 알림 수신 단위(`push_subscriptions`). 프로토콜·검증·발송은 `@jwc/web-push`가 담당한다.
 

@@ -15,11 +15,14 @@ import { SubmissionLookupDialog } from "../submissions/ui/lookup-form";
 import { useLoadSubmissionToDraft } from "./edit-submission-button";
 import {
 	clearDraft,
+	readDraftPending,
 	setDraftAnswer,
+	setDraftPending,
 	setDraftSkipped,
 	useDraft,
 	useDraftEdit,
 	useDraftSkipped,
+	useHasDraftPending,
 } from "./store";
 import { useSubmit } from "./use-submit";
 
@@ -124,12 +127,34 @@ function useDraftHandlers(slug: string) {
 			setDraftAnswer(slug, fieldId, value),
 		[slug],
 	);
-	const handleSetSkipped = useCallback(
+	const handleReset = useCallback(() => clearDraft(slug), [slug]);
+	return { handleReset, handleSetAnswer };
+}
+
+const EMPTY_PENDING: Answers = {};
+
+function useChatDraftBindings(slug: string, preview: boolean) {
+	const skipped = useDraftSkipped(slug);
+	const hasPending = useHasDraftPending(slug);
+	const onPendingChange = useCallback(
+		(fieldId: string, value: AnswerValue | undefined) =>
+			setDraftPending(slug, fieldId, value),
+		[slug],
+	);
+	const onSkippedChange = useCallback(
 		(next: readonly string[]) => setDraftSkipped(slug, next),
 		[slug],
 	);
-	const handleReset = useCallback(() => clearDraft(slug), [slug]);
-	return { handleReset, handleSetAnswer, handleSetSkipped };
+	return {
+		pending: preview
+			? undefined
+			: {
+					hasValue: hasPending,
+					onChange: onPendingChange,
+					value: hasPending ? readDraftPending(slug) : EMPTY_PENDING,
+				},
+		skipped: { onChange: onSkippedChange, value: skipped },
+	};
 }
 
 function useRunnerBindings(
@@ -139,7 +164,6 @@ function useRunnerBindings(
 	const { onStepChange, preview = false, slug } = props;
 	const { definition, editId } = editable;
 	const answers = useDraft(slug);
-	const skipped = useDraftSkipped(slug);
 	const human = useHumanCheck(
 		preview ? null : (props.turnstileSiteKey ?? null),
 	);
@@ -158,8 +182,7 @@ function useRunnerBindings(
 		(fieldId: string) => setErrors((cur) => withoutFieldError(cur, fieldId)),
 		[],
 	);
-	const { handleReset, handleSetAnswer, handleSetSkipped } =
-		useDraftHandlers(slug);
+	const { handleReset, handleSetAnswer } = useDraftHandlers(slug);
 	return {
 		answers,
 		errors,
@@ -169,7 +192,6 @@ function useRunnerBindings(
 		handleFormSubmit,
 		handleReset,
 		handleSetAnswer,
-		skipped: { onChange: handleSetSkipped, value: skipped },
 		submitState: {
 			error: submit.error,
 			humanWidget: human.widget,
@@ -184,14 +206,16 @@ function ChatModeStage(props: {
 	definition: FormDefinition;
 	editId: string | undefined;
 	preview: boolean;
+	slug: string;
 	state: ReturnType<typeof useRunnerBindings>;
 	turnstileSiteKey: string | null;
 }) {
 	const navigate = useNavigate();
 	const submissions = useDeviceSubmissions();
 	const loadToDraft = useLoadSubmissionToDraft();
+	const chatDraft = useChatDraftBindings(props.slug, props.preview);
 	const [lookupOpen, setLookupOpen] = useState(false);
-	const handleSelectSubmission = (submissionId: string) => {
+	const onSelect = (submissionId: string) => {
 		navigate({ params: { id: submissionId }, to: "/r/$id" }).catch(() => false);
 	};
 	return (
@@ -207,11 +231,12 @@ function ChatModeStage(props: {
 				isEditingSubmission={Boolean(props.editId)}
 				onOpenLookup={props.preview ? undefined : () => setLookupOpen(true)}
 				onReset={props.state.handleReset}
-				onSelectSubmission={props.preview ? undefined : handleSelectSubmission}
+				onSelectSubmission={props.preview ? undefined : onSelect}
 				onSetAnswer={props.state.handleSetAnswer}
 				onSubmit={props.state.handleChatSubmit}
+				pending={chatDraft.pending}
 				preview={props.preview}
-				skipped={props.state.skipped}
+				skipped={chatDraft.skipped}
 				submissions={props.preview ? undefined : submissions}
 				submitState={props.state.submitState}
 			/>
@@ -245,6 +270,7 @@ export function FormRunner(props: FormRunnerProps) {
 				definition={definition}
 				editId={editable.editId}
 				preview={preview}
+				slug={props.slug}
 				state={state}
 				turnstileSiteKey={props.turnstileSiteKey ?? null}
 			/>

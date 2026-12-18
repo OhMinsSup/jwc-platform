@@ -144,8 +144,10 @@ test("플로팅 대화 헤더의 좌측 내비게이션 드로어·길찾기와 
 	await page.locator("#chat-field-name").fill("홍길동");
 	await page.getByRole("button", { name: "답변 보내기" }).click();
 	await expect(page.locator("#chat-field-phone")).toBeVisible();
+	await page.locator("#chat-field-phone").fill("010-1234");
+	await expect(page.getByText("임시저장")).toBeVisible();
 
-	// localStorage 초안이 새로고침 뒤에도 SSR 하이드레이션 오류 없이 복원된다
+	// localStorage 초안과 작성 중 입력값이 새로고침 뒤에도 SSR 하이드레이션 오류 없이 복원된다
 	const savedDraft = await page.evaluate(
 		(slug) => localStorage.getItem(`jwc-form-drafts:${slug}`),
 		E2E_CHAT_FORM.slug,
@@ -153,7 +155,7 @@ test("플로팅 대화 헤더의 좌측 내비게이션 드로어·길찾기와 
 	expect(savedDraft).toContain("홍길동");
 	await page.reload();
 	await page.waitForLoadState("networkidle");
-	await expect(page.locator("#chat-field-phone")).toBeVisible();
+	await expect(page.locator("#chat-field-phone")).toHaveValue("010-1234");
 	expect(hydrationErrors).toStrictEqual([]);
 
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();

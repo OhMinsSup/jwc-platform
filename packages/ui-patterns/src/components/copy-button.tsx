@@ -49,25 +49,44 @@ function useClipboardCopy(text: string) {
 }
 
 /**
- * 클립보드 복사. 성공 여부를 아이콘과 스크린리더 문구로 알린다.
+ * 클립보드 복사. 성공 여부를 아이콘·라벨과 스크린리더 문구로 알린다.
  * React 19 ref cleanup 함수로 별도 useEffect 없이 언마운트 시 타이머를 정리한다.
  */
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({
+	text,
+	label,
+	showLabel = false,
+}: {
+	label: string;
+	showLabel?: boolean;
+	text: string;
+}) {
 	const { copied, copy, bindTimerCleanup } = useClipboardCopy(text);
 	const Icon = copied ? Check : Copy;
 	return (
-		<Button
-			aria-label={label}
-			className="relative z-10 h-7 w-7"
-			onClick={copy}
-			size="icon"
-			title={label}
-			variant="ghost"
-		>
-			<Icon aria-hidden className="h-3.5 w-3.5" />
+		<span className="inline-flex items-center">
+			<Button
+				aria-label={label}
+				className={
+					showLabel
+						? "type-caption1 relative z-10 h-8 shrink-0 gap-1 rounded-full px-3 font-medium"
+						: "relative z-10 h-7 w-7"
+				}
+				onClick={copy}
+				size={showLabel ? "xs" : "icon"}
+				title={label}
+				type="button"
+				variant={showLabel ? "outline" : "ghost"}
+			>
+				<Icon
+					aria-hidden
+					className={copied ? "text-success-ink h-3.5 w-3.5" : "h-3.5 w-3.5"}
+				/>
+				{showLabel && <span>{copied ? "복사됨" : "복사"}</span>}
+			</Button>
 			<span aria-live="polite" className="sr-only" ref={bindTimerCleanup}>
 				{copied ? "복사했습니다" : ""}
 			</span>
-		</Button>
+		</span>
 	);
 }

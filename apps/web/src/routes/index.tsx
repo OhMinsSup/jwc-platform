@@ -1,7 +1,7 @@
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarX, ReceiptText } from "lucide-react";
+import { ArrowRight, CalendarX } from "lucide-react";
 
 import type { listOpenFormsFn } from "../features/forms/functions/public";
 import { openFormsQueryOptions } from "../features/forms/queries";
@@ -83,13 +83,6 @@ function Intro() {
 				접수 중인 신청서를 골라 신청하세요. 신청 내역과 안내는 문자로
 				보내드립니다.
 			</p>
-			<Link
-				className="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring-halo type-label1 mt-5 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors focus-visible:ring-3 focus-visible:outline-none"
-				to="/me"
-			>
-				<ReceiptText aria-hidden className="size-4" />
-				이미 신청했다면 내 신청 내역 보기
-			</Link>
 		</section>
 	);
 }

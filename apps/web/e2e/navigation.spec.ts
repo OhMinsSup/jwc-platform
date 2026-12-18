@@ -5,7 +5,7 @@ for (const fail of [false, true]) {
 	test(`이동 중 즉시 상태를 알리고 ${fail ? "실패" : "성공"} 후 해제한다`, async ({
 		page,
 	}) => {
-		await page.goto("/me");
+		await page.goto("/design-system");
 		await page.waitForLoadState("networkidle");
 		let resume: (() => void) | undefined;
 		// oxlint-disable-next-line promise/avoid-new -- 로더 응답을 단언 이후에 해제하는 결정적 E2E 게이트다.

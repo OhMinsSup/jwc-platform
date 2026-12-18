@@ -1,12 +1,35 @@
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Badge } from "@jwc/ui/components/badge";
 import { Button } from "@jwc/ui/components/button";
-import { cn } from "@jwc/ui/lib/utils";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@jwc/ui/components/dialog";
 import { Bell, BellOff, BellRing, Loader2 } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 
 import type { DevicePushCapability } from "./device-push";
 import { useDevicePushSectionState } from "./use-device-push-state";
 import type { PushVisualState } from "./use-device-push-state";
+
+function noopUnsubscribe() {
+	// 수화 여부는 마운트 이후 변하지 않는다
+}
+
+function subscribeNothing() {
+	return noopUnsubscribe;
+}
+
+function useHydrated(): boolean {
+	return useSyncExternalStore(
+		subscribeNothing,
+		() => true,
+		() => false,
+	);
+}
 
 interface DevicePushSectionProps {
 	includePaymentNotice: boolean;
@@ -81,88 +104,119 @@ function UnsupportedNotice({
 	);
 }
 
-function StatusMeta({
-	includePaymentNotice,
-	visualState,
-}: {
-	includePaymentNotice: boolean;
-	visualState: PushVisualState;
+function TriggerGlyph(props: {
+	capability: DevicePushCapability;
+	enabled: boolean;
 }) {
-	const active = visualState !== "idle";
-	const Icon = active ? BellRing : Bell;
-	const meta = STATE_META[visualState];
-	return (
-		<div className="space-y-2">
-			<div className="flex items-start justify-between gap-2">
-				<div className="flex min-w-0 items-center gap-2">
-					<Icon
-						aria-hidden
-						className={cn(
-							"size-4 shrink-0",
-							active ? "text-primary" : "text-muted-foreground",
-						)}
-					/>
-					<span className="type-body2 font-semibold">{meta.heading}</span>
-				</div>
-				<Badge
-					className="shrink-0 rounded-full"
-					variant={active ? "default" : "secondary"}
-				>
-					{meta.badge}
-				</Badge>
-			</div>
-			<p className="text-muted-foreground type-label2 leading-relaxed">
-				{includePaymentNotice ? meta.payment : meta.general}
-			</p>
-		</div>
+	if (props.capability === "denied") {
+		return <BellOff aria-hidden className="text-muted-foreground size-4" />;
+	}
+	if (props.enabled) {
+		return <BellRing aria-hidden className="text-primary size-4" />;
+	}
+	return <Bell aria-hidden className="size-4" />;
+}
+
+function PushActionGlyph(props: { enabled: boolean; pending: boolean }) {
+	if (props.pending) {
+		return <Loader2 aria-hidden className="size-4 animate-spin" />;
+	}
+	return props.enabled ? (
+		<BellOff aria-hidden className="size-4" />
+	) : (
+		<Bell aria-hidden className="size-4" />
 	);
 }
 
-/** 통합 메뉴 드로어 안에 배치하는 익명 기기 웹푸시 설정 블록 */
+function PushDialogBody(props: {
+	includePaymentNotice: boolean;
+	state: ReturnType<typeof useDevicePushSectionState>;
+}) {
+	const { state } = props;
+	const enabled = state.visualState !== "idle";
+	const meta = STATE_META[state.visualState];
+	return (
+		<DialogContent className="sm:max-w-xs">
+			<DialogHeader>
+				<div className="flex items-center gap-2 pr-6">
+					<DialogTitle className="type-body1 font-bold">
+						{meta.heading}
+					</DialogTitle>
+					<Badge
+						className="shrink-0 rounded-full"
+						variant={enabled ? "default" : "secondary"}
+					>
+						{meta.badge}
+					</Badge>
+				</div>
+				<DialogDescription className="type-label2 pt-1 leading-relaxed">
+					{props.includePaymentNotice ? meta.payment : meta.general}
+				</DialogDescription>
+			</DialogHeader>
+			{state.capability === "ready" ? (
+				<Button
+					className="w-full rounded-full"
+					disabled={state.pending}
+					onClick={enabled ? state.handleUnsubscribe : state.handleSubscribe}
+					size="default"
+					type="button"
+					variant={enabled ? "outline" : "default"}
+				>
+					<PushActionGlyph enabled={enabled} pending={state.pending} />
+					{enabled ? "알림 끄기" : "알림 켜기"}
+				</Button>
+			) : (
+				<UnsupportedNotice capability={state.capability} />
+			)}
+			{state.error && (
+				<Callout role="alert" tone="danger">
+					{state.error}
+				</Callout>
+			)}
+		</DialogContent>
+	);
+}
+
+/** 헤더에 배치하는 익명 기기 웹푸시 아이콘 버튼 + 컴팩트 설정 팝업 */
 export function DevicePushSection(props: DevicePushSectionProps) {
+	const [open, setOpen] = useState(false);
+	const hydrated = useHydrated();
 	const state = useDevicePushSectionState(
 		props.targetSubmissionIds,
 		props.vapidPublicKey,
 	);
-	const enabled = state.visualState !== "idle";
-	let icon = <Bell aria-hidden className="size-4" />;
-	if (state.pending) {
-		icon = <Loader2 aria-hidden className="size-4 animate-spin" />;
-	} else if (enabled) {
-		icon = <BellOff aria-hidden className="size-4" />;
-	}
-
+	const visualState: PushVisualState = hydrated ? state.visualState : "idle";
+	const capability: DevicePushCapability = hydrated
+		? state.capability
+		: "unsupported";
+	const enabled = visualState !== "idle";
+	const meta = STATE_META[visualState];
 	return (
-		<section aria-label="이 기기 알림 설정" className="space-y-3">
-			<h3 className="text-muted-foreground type-caption1 px-1 font-semibold">
-				이 기기 알림
-			</h3>
-			<div className="bg-raised/60 border-border space-y-3.5 rounded-2xl border p-4">
-				<StatusMeta
+		<>
+			<Button
+				aria-haspopup="dialog"
+				aria-label="이 기기 알림 설정"
+				className="ob-header-circle relative size-10 rounded-full p-0"
+				onClick={() => setOpen(true)}
+				size="icon"
+				title={meta.heading}
+				type="button"
+				variant="ghost"
+			>
+				<TriggerGlyph capability={capability} enabled={enabled} />
+				{enabled && (
+					<span
+						aria-hidden
+						className="bg-primary ring-background absolute top-2 right-2 size-2 rounded-full ring-2"
+					/>
+				)}
+			</Button>
+			<Dialog onOpenChange={setOpen} open={open}>
+				<PushDialogBody
 					includePaymentNotice={props.includePaymentNotice}
-					visualState={state.visualState}
+					state={state}
 				/>
-				{state.capability === "ready" ? (
-					<Button
-						className="w-full"
-						disabled={state.pending}
-						onClick={enabled ? state.handleUnsubscribe : state.handleSubscribe}
-						size="default"
-						type="button"
-						variant={enabled ? "outline" : "default"}
-					>
-						{icon}
-						{enabled ? "알림 끄기" : "알림 켜기"}
-					</Button>
-				) : (
-					<UnsupportedNotice capability={state.capability} />
-				)}
-				{state.error && (
-					<Callout role="alert" tone="danger">
-						{state.error}
-					</Callout>
-				)}
-			</div>
-		</section>
+			</Dialog>
+		</>
 	);
 }

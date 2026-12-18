@@ -1,4 +1,5 @@
 import { formatWon, owesPayment } from "@jwc/form-core/payment";
+import { CopyButton } from "@jwc/ui-patterns/components/copy-button";
 import { Button } from "@jwc/ui/components/button";
 
 import { formatCount } from "../../../platform/format";
@@ -203,9 +204,12 @@ export function PaymentTrack({
 			</div>
 			<Track summary={summary} />
 			<Groups groupLabel={groupLabel} summary={summary} />
-			<p className="text-muted-foreground border-rule type-label2 border-t pt-4">
-				입금 계좌 <span className="text-foreground">{account}</span>
-			</p>
+			<div className="text-muted-foreground border-rule type-label2 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+				<p className="min-w-0">
+					입금 계좌 <span className="text-foreground">{account}</span>
+				</p>
+				<CopyButton label="계좌번호 복사" showLabel text={account} />
+			</div>
 		</section>
 	);
 }

@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
-import { Route as MeRouteImport } from './routes/me'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
@@ -46,11 +45,6 @@ const DesignSystemRoute = DesignSystemRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MeRoute = MeRouteImport.update({
-  id: '/me',
-  path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -158,7 +152,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/me': typeof MeRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sw.js': typeof SwDotjsRoute
@@ -183,7 +176,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/me': typeof MeRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sw.js': typeof SwDotjsRoute
@@ -207,7 +199,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/me': typeof MeRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sw.js': typeof SwDotjsRoute
@@ -234,7 +225,6 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/llms.txt'
-    | '/me'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sw.js'
@@ -259,7 +249,6 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/llms.txt'
-    | '/me'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sw.js'
@@ -282,7 +271,6 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/llms.txt'
-    | '/me'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sw.js'
@@ -308,7 +296,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignSystemRoute: typeof DesignSystemRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
-  MeRoute: typeof MeRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SwDotjsRoute: typeof SwDotjsRoute
@@ -344,13 +331,6 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/me': {
-      id: '/me'
-      path: '/me'
-      fullPath: '/me'
-      preLoaderRoute: typeof MeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -530,7 +510,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignSystemRoute: DesignSystemRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
-  MeRoute: MeRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SwDotjsRoute: SwDotjsRoute,

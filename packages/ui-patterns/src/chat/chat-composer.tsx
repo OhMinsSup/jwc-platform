@@ -18,6 +18,7 @@ import {
 	LongTextComposerBody,
 	SingleLineComposerBody,
 } from "./chat-composer-parts";
+import { useDraftAnswer } from "./chat-session";
 import { commitKeepingKeyboard } from "./keyboard-handoff";
 
 /** 하단 채팅 입력창(composer)으로 입력하는 텍스트 계열 필드 */
@@ -124,6 +125,7 @@ interface ChatComposerProps {
 	isEditing: boolean;
 	onCancelEdit: () => void;
 	onClearError: () => void;
+	onDraftChange?: (next: AnswerValue | undefined) => void;
 	onSkip: () => void;
 	onSubmitValue: (value: AnswerValue | undefined) => void;
 }
@@ -133,19 +135,22 @@ function useComposerInput(
 	initialValue: AnswerValue | undefined,
 	error: string | null,
 	onClearError: () => void,
+	onDraftChange?: (next: AnswerValue | undefined) => void,
 ) {
-	const [draft, setDraft] = useState<AnswerValue | undefined>(initialValue);
+	const [draft, updateDraft] = useDraftAnswer(
+		initialValue,
+		error,
+		onClearError,
+		onDraftChange,
+	);
 	const [liveError, setLiveError] = useState<string | null>(null);
 	const handleValueChange = (next: AnswerValue | undefined) => {
-		setDraft(next);
+		updateDraft(next);
 		setLiveError(
 			field.type === "phone" && typeof next === "string"
 				? validatePhoneDraft(next)
 				: null,
 		);
-		if (error) {
-			onClearError();
-		}
 	};
 	const handleBlur = () => {
 		if (
@@ -195,8 +200,15 @@ function useComposerCommit(
  * 바깥 입력 바(.ob-composer-dock)는 질문마다 다시 만들지 않도록 ChatView가 감싼다.
  */
 export function ChatComposer(props: ChatComposerProps) {
-	const { error, field, initialValue, isEditing, onClearError } = props;
-	const state = useComposerInput(field, initialValue, error, onClearError);
+	const { error, field, initialValue, isEditing, onClearError, onDraftChange } =
+		props;
+	const state = useComposerInput(
+		field,
+		initialValue,
+		error,
+		onClearError,
+		onDraftChange,
+	);
 	const ime = useImeEnterSubmit();
 	const commit = useComposerCommit(ime.formRef, state, props);
 	const inputId = `chat-field-${field.id}`;

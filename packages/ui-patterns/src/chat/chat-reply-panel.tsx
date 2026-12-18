@@ -1,7 +1,7 @@
 import type { AnswerValue } from "@jwc/form-core/answers/value";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import type { ConversationProgress } from "@jwc/form-core/logic/conversation";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
 import { FIELD_RENDERERS } from "../form/fields/registry";
 import {
@@ -16,6 +16,7 @@ import {
 	PromptFooter,
 	useFieldPromptSequence,
 } from "./chat-prompt-parts";
+import { useDraftAnswer } from "./chat-session";
 
 const PICKER_LOADING = (
 	<output className="block min-h-28" aria-label="입력 항목을 불러오는 중" />
@@ -148,6 +149,7 @@ interface ChatReplyPanelProps {
 	isEditing: boolean;
 	onCancelEdit: () => void;
 	onClearError: () => void;
+	onDraftChange?: (next: AnswerValue | undefined) => void;
 	onSkip: () => void;
 	onSubmitValue: (value: AnswerValue | undefined) => void;
 	progress: ConversationProgress;
@@ -169,33 +171,17 @@ function PromptError({ error }: { error: string | null }) {
 	);
 }
 
-function useBufferedAnswer(
-	initialValue: AnswerValue | undefined,
-	error: string | null,
-	onClearError: () => void,
-) {
-	const [buffered, setBuffered] = useState<AnswerValue | undefined>(
-		initialValue,
-	);
-	const update = (next: AnswerValue | undefined) => {
-		setBuffered(next);
-		if (error) {
-			onClearError();
-		}
-	};
-	return [buffered, update] as const;
-}
-
 /**
  * 통합 질문·응답 카드.
  * 설명 말풍선 → 질문 타이틀·선택지 카드(또는 피커)·진행 도트·액션 필을 순차 표시한다.
  */
 export function ChatReplyPanel(props: ChatReplyPanelProps) {
 	const { error, field, isEditing, responding = false } = props;
-	const [buffered, handleBufferedChange] = useBufferedAnswer(
+	const [buffered, handleBufferedChange] = useDraftAnswer(
 		props.initialValue,
 		error,
 		props.onClearError,
+		props.onDraftChange,
 	);
 	const needsConfirm = needsExplicitConfirm(field);
 	const { intro, seq } = useFieldPromptSequence(field, true, responding);

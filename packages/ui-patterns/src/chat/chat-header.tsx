@@ -13,6 +13,7 @@ interface ChatHeaderProps {
 	conversation: ConversationState;
 	definition: FormDefinition;
 	githubUrl?: string;
+	hasSavedDraft?: boolean;
 	isEditingSubmission?: boolean;
 	onOpenLookup?: () => void;
 	onReset?: () => void;
@@ -71,11 +72,23 @@ export function ChatHeader(props: ChatHeaderProps) {
 				mood={done ? "done" : "listening"}
 				onOpenDrawer={() => setDrawerOpen(true)}
 				statusSlot={
-					<HeaderProgressIndicator
-						completed={conversation.progress.completed}
-						done={done}
-						total={conversation.progress.total}
-					/>
+					<>
+						{props.hasSavedDraft && (
+							<span className="text-muted-foreground type-caption2 inline-flex shrink-0 items-center gap-1 px-1.5">
+								<Check
+									aria-hidden="true"
+									className="text-success-ink size-3"
+									strokeWidth={2.5}
+								/>
+								<span>임시저장</span>
+							</span>
+						)}
+						<HeaderProgressIndicator
+							completed={conversation.progress.completed}
+							done={done}
+							total={conversation.progress.total}
+						/>
+					</>
 				}
 			/>
 			<ChatNavDrawer

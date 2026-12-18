@@ -1,5 +1,20 @@
 const HEADER_BREATHING_PX = 16;
-const LAZY_SETTLE_MS = 400;
+const BOTTOM_BREATHING_PX = 12;
+const STREAM_SETTLE_MS = 3000;
+const SCROLL_KEYS = new Set([
+	"ArrowDown",
+	"ArrowUp",
+	"End",
+	"Home",
+	"PageDown",
+	"PageUp",
+]);
+
+interface ScrollContext {
+	container: HTMLElement | null;
+	shell: HTMLElement;
+	turnEl: HTMLElement;
+}
 
 function prefersReducedMotion(): boolean {
 	return (
@@ -20,6 +35,14 @@ function findScrollContainer(element: HTMLElement): HTMLElement | null {
 		parent = parent.parentElement;
 	}
 	return null;
+}
+
+function resolveScrollContext(turnEl: HTMLElement): ScrollContext | null {
+	const shell = turnEl.closest<HTMLElement>(".ob-chat-shell");
+	if (!shell) {
+		return null;
+	}
+	return { container: findScrollContainer(shell), shell, turnEl };
 }
 
 /**
@@ -59,7 +82,7 @@ function measureBand(shell: HTMLElement, container: HTMLElement | null) {
 		composer ? composer.getBoundingClientRect().top : range.bottom,
 	);
 	return {
-		// 레이아웃 바닥: iOS는 키보드 아래도 레이아웃이고, 대화 끝의 키보드 높이 여백이 그 자리를 채운다
+		bottomEdge,
 		layoutBottom: container
 			? container.getBoundingClientRect().bottom
 			: window.innerHeight,
@@ -68,12 +91,9 @@ function measureBand(shell: HTMLElement, container: HTMLElement | null) {
 	};
 }
 
-function computeTargetTop(
-	turnEl: HTMLElement,
-	shell: HTMLElement,
-	container: HTMLElement | null,
-): number {
-	const { layoutBottom, topEdge, visibleHeight } = measureBand(
+function computeTargetTop(ctx: ScrollContext): number {
+	const { container, shell, turnEl } = ctx;
+	const { bottomEdge, layoutBottom, topEdge, visibleHeight } = measureBand(
 		shell,
 		container,
 	);
@@ -88,27 +108,36 @@ function computeTargetTop(
 			currentScroll + (turnRect.top - topEdge) - HEADER_BREATHING_PX,
 		);
 	}
-	// 질문이 들어가면 대화 끝(입력창)을 화면 바닥에 맞춘다. 문서 끝까지 내리면 공개 화면은 바닥글까지 올라와 질문이 위로 밀린다
-	return clamp(
-		currentScroll + (shell.getBoundingClientRect().bottom - layoutBottom),
-	);
+	const shellBottomTarget =
+		currentScroll + (shell.getBoundingClientRect().bottom - layoutBottom);
+	const turnBottomTarget =
+		currentScroll + (turnRect.bottom - bottomEdge) + BOTTOM_BREATHING_PX;
+	return clamp(Math.max(shellBottomTarget, turnBottomTarget));
 }
 
-function performScroll(turnEl: HTMLElement, focusInput: boolean): void {
-	const shell = turnEl.closest<HTMLElement>(".ob-chat-shell");
-	if (!shell) {
-		return;
-	}
-	const container = findScrollContainer(shell);
-	const top = computeTargetTop(turnEl, shell, container);
-	const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
+function scrollToTarget(
+	container: HTMLElement | null,
+	top: number,
+	behavior: ScrollBehavior,
+): void {
 	if (container && typeof container.scrollTo === "function") {
 		container.scrollTo({ top, behavior });
 	} else if (typeof window.scrollTo === "function") {
 		window.scrollTo({ top, behavior });
 	}
-	if (focusInput) {
-		shell
+}
+
+function performScroll(
+	ctx: ScrollContext,
+	options: { behavior: ScrollBehavior; focusInput: boolean },
+): void {
+	const top = computeTargetTop(ctx);
+	const behavior: ScrollBehavior = prefersReducedMotion()
+		? "auto"
+		: options.behavior;
+	scrollToTarget(ctx.container, top, behavior);
+	if (options.focusInput) {
+		ctx.shell
 			.querySelector<HTMLInputElement | HTMLTextAreaElement>(
 				".ob-composer input, .ob-composer textarea",
 			)
@@ -117,66 +146,152 @@ function performScroll(turnEl: HTMLElement, focusInput: boolean): void {
 }
 
 function noop() {
-	// SSR 또는 첫 마운트에서는 해제할 스크롤 예약이 없다
+	// SSR 또는 대화 셸 밖에서는 해제할 스크롤 예약이 없다
 }
 
-/**
- * 새 질문·응답 카드·확인 화면으로 전환된 뒤 가장 가까운 스크롤 컨테이너만 부드럽게 이동한다.
- * 지연 로드 피커(날짜·시간)가 직후에 펼쳐져도 짧은 시간 동안 높이를 추적해 끝까지 자연스럽게 맞춘다.
- */
-export function scrollActiveTurnIntoView(turnEl: HTMLElement): () => void {
-	if (typeof window === "undefined") {
-		return noop;
+function isEditableElement(target: EventTarget | null): boolean {
+	if (!(target instanceof HTMLElement)) {
+		return false;
 	}
-	let secondFrame = 0;
-	const firstFrame = window.requestAnimationFrame(() => {
-		secondFrame = window.requestAnimationFrame(() =>
-			performScroll(turnEl, true),
-		);
-	});
-	// 높이가 실제로 바뀐 때만(지연 로드 피커가 펼쳐질 때) 다시 맞춘다.
-	// observe 직후의 첫 알림까지 받으면 막 시작한 부드러운 스크롤을 같은 목표로 다시 시작해 움직임이 끊긴다
-	let lastHeight = turnEl.getBoundingClientRect().height;
-	const observer =
-		typeof ResizeObserver === "undefined"
-			? null
-			: new ResizeObserver(() => {
-					const { height } = turnEl.getBoundingClientRect();
-					if (Math.abs(height - lastHeight) < 1) {
-						return;
-					}
-					lastHeight = height;
-					performScroll(turnEl, false);
-				});
-	observer?.observe(turnEl);
-	const stopTimer = window.setTimeout(
-		() => observer?.disconnect(),
-		LAZY_SETTLE_MS,
+	return (
+		target.tagName === "INPUT" ||
+		target.tagName === "TEXTAREA" ||
+		target.tagName === "SELECT" ||
+		target.isContentEditable
 	);
-	return () => {
-		window.cancelAnimationFrame(firstFrame);
-		if (secondFrame !== 0) {
-			window.cancelAnimationFrame(secondFrame);
+}
+
+function bindScrollCancel(
+	scrollTarget: EventTarget,
+	onCancel: () => void,
+): () => void {
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (SCROLL_KEYS.has(event.key) && !isEditableElement(event.target)) {
+			onCancel();
 		}
-		window.clearTimeout(stopTimer);
-		observer?.disconnect();
+	};
+	scrollTarget.addEventListener("wheel", onCancel, { passive: true });
+	scrollTarget.addEventListener("touchmove", onCancel, { passive: true });
+	window.addEventListener("keydown", onKeyDown);
+	return () => {
+		scrollTarget.removeEventListener("wheel", onCancel);
+		scrollTarget.removeEventListener("touchmove", onCancel);
+		window.removeEventListener("keydown", onKeyDown);
 	};
 }
 
+function readObservedHeight(
+	entries: readonly ResizeObserverEntry[] | undefined,
+	turnEl: HTMLElement,
+): number {
+	const entry = entries?.[0];
+	return entry
+		? entry.contentRect.height
+		: turnEl.getBoundingClientRect().height;
+}
+
+function startGrowthObserver(
+	ctx: ScrollContext,
+	onGrow: () => void,
+): ResizeObserver | null {
+	if (typeof ResizeObserver === "undefined") {
+		return null;
+	}
+	let lastHeight = ctx.turnEl.getBoundingClientRect().height;
+	const observer = new ResizeObserver((entries) => {
+		const height = readObservedHeight(entries, ctx.turnEl);
+		if (height <= lastHeight + 1) {
+			lastHeight = Math.min(lastHeight, height);
+			return;
+		}
+		lastHeight = height;
+		onGrow();
+	});
+	observer.observe(ctx.turnEl);
+	return observer;
+}
+
+function createTurnScrollRunner(ctx: ScrollContext, focusInput: boolean) {
+	let firstFrame = 0;
+	let secondFrame = 0;
+	let growthFrame = 0;
+	let stopTimer = 0;
+	let observer: ResizeObserver | null = null;
+	let unbindCancel = noop;
+	let stopped = false;
+
+	const scheduleGrow = () => {
+		if (stopped) {
+			return;
+		}
+		window.cancelAnimationFrame(growthFrame);
+		growthFrame = window.requestAnimationFrame(() => {
+			if (!stopped) {
+				performScroll(ctx, { behavior: "auto", focusInput: false });
+			}
+		});
+	};
+
+	const stop = () => {
+		if (stopped) {
+			return;
+		}
+		stopped = true;
+		window.cancelAnimationFrame(firstFrame);
+		window.cancelAnimationFrame(secondFrame);
+		window.cancelAnimationFrame(growthFrame);
+		window.clearTimeout(stopTimer);
+		observer?.disconnect();
+		unbindCancel();
+	};
+
+	unbindCancel = bindScrollCancel(ctx.container ?? window, stop);
+	firstFrame = window.requestAnimationFrame(() => {
+		if (stopped) {
+			return;
+		}
+		secondFrame = window.requestAnimationFrame(() => {
+			if (stopped) {
+				return;
+			}
+			performScroll(ctx, { behavior: "smooth", focusInput });
+			observer = startGrowthObserver(ctx, scheduleGrow);
+			stopTimer = window.setTimeout(stop, STREAM_SETTLE_MS);
+		});
+	});
+	return stop;
+}
+
+/**
+ * 새 질문·응답 카드·확인 화면으로 전환된 뒤 가장 가까운 스크롤 컨테이너를 맞춘다.
+ * 전환 직후 한 번 부드럽게 이동하고, 이어지는 타이핑·줄바꿈·지연 로드 피커 확장은
+ * 높이가 커질 때만 프레임 단위로 즉시(auto) 추적해 끊김 없이 끝까지 보이게 유지한다.
+ * 사용자가 직접 스크롤(wheel·touchmove·스크롤 키)하면 초기 이동과 추적을 즉시 멈춘다.
+ */
+export function scrollActiveTurnIntoView(
+	turnEl: HTMLElement,
+	options: { focusInput?: boolean } = {},
+): () => void {
+	if (typeof window === "undefined") {
+		return noop;
+	}
+	const ctx = resolveScrollContext(turnEl);
+	if (!ctx) {
+		return noop;
+	}
+	return createTurnScrollRunner(ctx, options.focusInput ?? true);
+}
+
 /** 입력 포커스가 대화 입력창(composer) 안에 있을 때만 키보드로 인한 화면 변화로 본다 */
-function isComposerFocused(turnEl: HTMLElement): boolean {
-	const composer = turnEl
-		.closest<HTMLElement>(".ob-chat-shell")
-		?.querySelector<HTMLElement>(".ob-composer");
+function isComposerFocused(shell: HTMLElement): boolean {
+	const composer = shell.querySelector<HTMLElement>(".ob-composer");
 	return Boolean(composer?.contains(document.activeElement));
 }
 
 function observeContainerResize(
-	turnEl: HTMLElement,
+	container: HTMLElement | null,
 	onResize: () => void,
 ): ResizeObserver | null {
-	const shell = turnEl.closest<HTMLElement>(".ob-chat-shell");
-	const container = shell ? findScrollContainer(shell) : null;
 	if (!container || typeof ResizeObserver === "undefined") {
 		return null;
 	}
@@ -202,17 +317,23 @@ export function keepActiveTurnAboveKeyboard(turnEl: HTMLElement): () => void {
 	if (typeof window === "undefined") {
 		return noop;
 	}
+	const ctx = resolveScrollContext(turnEl);
+	if (!ctx) {
+		return noop;
+	}
 	let frame = 0;
 	const realign = () => {
-		if (!isComposerFocused(turnEl)) {
+		if (!isComposerFocused(ctx.shell)) {
 			return;
 		}
 		window.cancelAnimationFrame(frame);
-		frame = window.requestAnimationFrame(() => performScroll(turnEl, false));
+		frame = window.requestAnimationFrame(() =>
+			performScroll(ctx, { behavior: "auto", focusInput: false }),
+		);
 	};
 	const viewport = window.visualViewport;
 	viewport?.addEventListener("resize", realign);
-	const observer = observeContainerResize(turnEl, realign);
+	const observer = observeContainerResize(ctx.container, realign);
 	return () => {
 		viewport?.removeEventListener("resize", realign);
 		observer?.disconnect();

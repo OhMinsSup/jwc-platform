@@ -67,6 +67,37 @@ export interface ChatSkippedBinding {
 	value: readonly string[];
 }
 
+export interface ChatPendingBinding {
+	hasValue?: boolean;
+	onChange: (fieldId: string, value: AnswerValue | undefined) => void;
+	value: Answers;
+}
+
+/**
+ * 입력 중인 질문의 로컬 편집 상태.
+ * 사용자가 아직 편집하지 않았으면 외부 initialValue(하이드레이션 복원 포함)를 그대로 따르고,
+ * 한 번 편집한 뒤에는 로컬 값(빈 문자열·undefined 포함)이 우선한다.
+ */
+export function useDraftAnswer(
+	initialValue: AnswerValue | undefined,
+	error: string | null,
+	onClearError: () => void,
+	onDraftChange?: (next: AnswerValue | undefined) => void,
+) {
+	const [edited, setEdited] = useState<{
+		value: AnswerValue | undefined;
+	} | null>(null);
+	const value = edited ? edited.value : initialValue;
+	const update = (next: AnswerValue | undefined) => {
+		setEdited({ value: next });
+		onDraftChange?.(next);
+		if (error) {
+			onClearError();
+		}
+	};
+	return [value, update] as const;
+}
+
 function useSkippedBinding(binding?: ChatSkippedBinding) {
 	const [local, setLocal] = useState<ReadonlySet<string>>(() => new Set());
 	const bound = binding?.value;

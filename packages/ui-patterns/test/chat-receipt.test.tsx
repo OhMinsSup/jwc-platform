@@ -167,10 +167,37 @@ describe("채팅 서랍 메뉴·초기화 확인·신청 내역 채팅방", () =
 		expect(screen.getByRole("heading", { name: "신청 내역" })).toBeDefined();
 		expect(screen.getByText("홍길동")).toBeDefined();
 		expect(screen.getByText("65,000원")).toBeDefined();
-		expect(screen.getByText("국민 123-456")).toBeDefined();
+		expect(screen.getByRole("button", { name: "계좌번호 복사" })).toBeDefined();
 
 		await user.click(screen.getByRole("button", { name: "대화 메뉴 열기" }));
 		await user.click(screen.getByRole("button", { name: /청년부 소모임/u }));
 		expect(onSelect).toHaveBeenCalledWith("sub-0002");
+	});
+
+	it("작성 중인 입력값을 자동 임시저장하고 복원하며 헤더에 임시저장 상태를 표시한다", async () => {
+		const user = userEvent.setup();
+		const onPendingChange =
+			vi.fn<(fieldId: string, value: AnswerValue | undefined) => void>();
+		render(
+			<ChatView
+				answers={{}}
+				assistantName="쭈리"
+				definition={DEFINITION}
+				onSetAnswer={() => {}}
+				onSubmit={() => {}}
+				pending={{
+					onChange: onPendingChange,
+					value: { name: "임시이름" },
+				}}
+				submitState={{ error: null, pending: false, ready: true }}
+			/>,
+		);
+
+		const input = screen.getByRole<HTMLInputElement>("textbox");
+		expect(input.value).toBe("임시이름");
+		expect(screen.getByText("임시저장")).toBeDefined();
+
+		await user.type(input, "!");
+		expect(onPendingChange).toHaveBeenLastCalledWith("name", "임시이름!");
 	});
 });

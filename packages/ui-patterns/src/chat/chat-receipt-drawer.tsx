@@ -21,6 +21,7 @@ export function ReceiptHeader(props: {
 	formTitle: string;
 	onOpenDrawer: () => void;
 	payment: PaymentState | null;
+	pushAction?: ReactNode;
 }) {
 	return (
 		<ChatShellHeader
@@ -29,9 +30,15 @@ export function ReceiptHeader(props: {
 			mood="done"
 			onOpenDrawer={props.onOpenDrawer}
 			statusSlot={
-				props.payment ? (
-					<StatusBadge className="shrink-0" {...PAYMENT_BADGE[props.payment]} />
-				) : undefined
+				<>
+					{props.payment && (
+						<StatusBadge
+							className="shrink-0"
+							{...PAYMENT_BADGE[props.payment]}
+						/>
+					)}
+					{props.pushAction}
+				</>
 			}
 		/>
 	);
@@ -81,7 +88,6 @@ interface ReceiptDrawerProps {
 	onOpenLookup?: () => void;
 	onSelectSubmission?: (submissionId: string) => void;
 	open: boolean;
-	pushSection?: ReactNode;
 	submissions?: readonly ChatSubmissionRoom[];
 }
 
@@ -101,13 +107,6 @@ export function ReceiptDrawer(props: ReceiptDrawerProps) {
 				<Badge className="shrink-0 rounded-full" variant="secondary">
 					접수 완료
 				</Badge>
-			}
-			extraBody={
-				props.pushSection !== undefined && props.pushSection !== null ? (
-					<div className="bg-card border-border rounded-3xl border p-3.5">
-						{props.pushSection}
-					</div>
-				) : undefined
 			}
 			formTitle={props.formTitle}
 			githubUrl={props.githubUrl}

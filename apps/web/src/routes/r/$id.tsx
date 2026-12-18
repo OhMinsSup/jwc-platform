@@ -87,7 +87,7 @@ function buildPushIds(
 	];
 }
 
-function renderPushSection(
+function renderPushAction(
 	vapidPublicKey: string | null,
 	id: string,
 	submissions: readonly { submissionId: string }[],
@@ -136,7 +136,7 @@ function SubmissionPage() {
 				onOpenLookup={() => setLookupOpen(true)}
 				onSelectSubmission={nav.handleSelectSubmission}
 				paid={view.paid}
-				pushSection={renderPushSection(vapidPublicKey, id, submissions, unpaid)}
+				pushAction={renderPushAction(vapidPublicKey, id, submissions, unpaid)}
 				submissions={submissions}
 				submittedAt={<DateTimeText value={view.submittedAt} />}
 			/>

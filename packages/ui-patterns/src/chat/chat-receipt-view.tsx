@@ -3,6 +3,7 @@ import type { PaymentState } from "@jwc/form-core/payment";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { CopyButton } from "../components/copy-button";
 import { VenueDirections } from "../components/map-directions";
 import { AgentAvatar } from "./agent-avatar";
 import type { ChatSubmissionRoom } from "./chat-drawer-rooms";
@@ -28,9 +29,35 @@ export interface ChatReceiptViewProps {
 	onOpenLookup?: () => void;
 	onSelectSubmission?: (submissionId: string) => void;
 	paid: boolean;
-	pushSection?: ReactNode;
+	pushAction?: ReactNode;
 	submissions?: readonly ChatSubmissionRoom[];
 	submittedAt: ReactNode;
+}
+
+function UnpaidAccountCard(props: { account: string | null; amount: number }) {
+	return (
+		<div className="ob-bubble-agent space-y-2">
+			<p className="type-body2">
+				아래 계좌로 납부해 주시면 확인 후 입금 완료로 반영됩니다.
+			</p>
+			<div className="bg-raised border-border rounded-2xl border p-3.5">
+				<p className="type-body2 flex flex-wrap items-baseline justify-between gap-2">
+					<span className="text-muted-foreground">납부 금액</span>
+					<strong className="type-headline2 font-bold tabular-nums">
+						{formatWon(props.amount)}
+					</strong>
+				</p>
+				{props.account && (
+					<div className="mt-2 flex items-center justify-between gap-2">
+						<p className="type-body2 min-w-0 font-semibold [overflow-wrap:anywhere] tabular-nums">
+							{props.account}
+						</p>
+						<CopyButton label="계좌번호 복사" showLabel text={props.account} />
+					</div>
+				)}
+			</div>
+		</div>
+	);
 }
 
 function PaymentSummaryBubble(props: {
@@ -57,26 +84,7 @@ function PaymentSummaryBubble(props: {
 		);
 	}
 	if (props.payment === "unpaid" && props.amount !== null) {
-		return (
-			<div className="ob-bubble-agent space-y-2">
-				<p className="type-body2">
-					아래 계좌로 납부해 주시면 확인 후 입금 완료로 반영됩니다.
-				</p>
-				<div className="bg-raised border-border rounded-2xl border p-3.5">
-					<p className="type-body2 flex flex-wrap items-baseline justify-between gap-2">
-						<span className="text-muted-foreground">납부 금액</span>
-						<strong className="type-headline2 font-bold tabular-nums">
-							{formatWon(props.amount)}
-						</strong>
-					</p>
-					{props.account && (
-						<p className="type-body2 mt-1.5 font-semibold [overflow-wrap:anywhere] tabular-nums">
-							{props.account}
-						</p>
-					)}
-				</div>
-			</div>
-		);
+		return <UnpaidAccountCard account={props.account} amount={props.amount} />;
 	}
 	return null;
 }
@@ -194,6 +202,7 @@ export function ChatReceiptView(props: ChatReceiptViewProps) {
 				formTitle={props.formTitle}
 				onOpenDrawer={() => setDrawerOpen(true)}
 				payment={payment}
+				pushAction={props.pushAction}
 			/>
 			<ReceiptDrawer
 				assistantName={props.assistantName}
@@ -206,7 +215,6 @@ export function ChatReceiptView(props: ChatReceiptViewProps) {
 				onOpenLookup={props.onOpenLookup}
 				onSelectSubmission={props.onSelectSubmission}
 				open={drawerOpen}
-				pushSection={props.pushSection}
 				submissions={props.submissions}
 			/>
 			<ReceiptThread

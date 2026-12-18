@@ -96,20 +96,19 @@ describe("앱 CSP", () => {
 		expect(csp).toContain("frame-src 'none'");
 	});
 
-	it("PostHog 키가 없는 환경에서도 PostHog 두 출처는 연다", () => {
+	it("PostHog 키가 없는 환경에서도 PostHog 두 출처와 Cloudflare Web Analytics 출처를 연다", () => {
 		const csp = buildCsp(
 			cspDirectives({ dev: false, posthogHost: null, turnstile: false }),
 		);
-		// 환경마다 키 설정이 달라도 PostHog 요청이 CSP에 막히지 않게 두 출처는 항상 연다
 		expect(csp).toContain(
-			"connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com; ",
+			"connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; ",
 		);
 		expect(csp).toContain(
-			"script-src 'self' 'unsafe-inline' https://us.i.posthog.com https://us-assets.i.posthog.com; ",
+			"script-src 'self' 'unsafe-inline' https://us.i.posthog.com https://us-assets.i.posthog.com https://static.cloudflareinsights.com; ",
 		);
 	});
 
-	it("다른 PostHog 수집 주소를 쓰면 기본 두 출처에 더한다 (중복 없이)", () => {
+	it("다른 PostHog 수집 주소를 쓰면 기본 출처에 중복 없이 더한다", () => {
 		const csp = buildCsp(
 			cspDirectives({
 				dev: false,
@@ -118,7 +117,7 @@ describe("앱 CSP", () => {
 			}),
 		);
 		expect(csp).toContain(
-			"connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://eu.i.posthog.com https://eu-assets.i.posthog.com; ",
+			"connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://cloudflareinsights.com; ",
 		);
 	});
 
