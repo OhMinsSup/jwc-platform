@@ -16,7 +16,8 @@
 		"test:e2e:install": "playwright install --with-deps --only-shell chromium",
 		"with-env": "dotenv --no-expand -o -e ../../config/env/development/.env --",
 		"with-env:test": "dotenv --no-expand -o -e ../../config/env/test/defaults.env --",
-		"db:seed-admin": "pnpm with-env tsx scripts/seed-dev-admin.ts"
+		"db:seed-admin": "pnpm with-env tsx scripts/seed-dev-admin.ts",
+		"verify:migration": "tsx scripts/verify-live-migration.ts"
 	},
 	"dependencies": {
 		"@jwc/analytics": "workspace:*",

@@ -21,7 +21,7 @@ function withConditionalPage(): FormDefinition {
 			page.id === "support"
 				? {
 						...page,
-						showIf: { op: "equals", fieldId: "department", value: "youth1" },
+						showIf: { op: "equals", fieldId: "gender", value: "male" },
 					}
 				: page,
 		),
@@ -67,7 +67,7 @@ describe("페이지 이동", () => {
 
 	it("조건부 페이지가 숨겨지면 건너뛴다", () => {
 		const definition = withConditionalPage();
-		const answers = { ...validRetreatAnswers, department: "youth2" };
+		const answers = { ...validRetreatAnswers, gender: "female" };
 		expect(nextStep(definition, answers, "attendance")).toStrictEqual({
 			kind: "review",
 		});
@@ -89,7 +89,7 @@ describe("페이지 이동", () => {
 					...first,
 					showIf: {
 						op: "not",
-						condition: { op: "answered", fieldId: "department" },
+						condition: { op: "answered", fieldId: "gender" },
 					},
 				},
 				second,

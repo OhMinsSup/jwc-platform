@@ -32,7 +32,7 @@ const fieldBase = {
 	required: z.boolean().default(false),
 	/** 시트 헤더. 없으면 label을 쓴다. */
 	columnHeader: z.string().trim().min(1).max(100).optional(),
-	placeholder: z.string().max(100).optional(),
+	placeholder: z.string().max(200).optional(),
 	showIf: ConditionSchema.optional(),
 };
 

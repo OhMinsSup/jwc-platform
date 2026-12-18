@@ -146,7 +146,7 @@ describe(previewFields, () => {
 			"inviter",
 			"phone",
 			"gender",
-			"department",
+			"age_group",
 		]);
 	});
 

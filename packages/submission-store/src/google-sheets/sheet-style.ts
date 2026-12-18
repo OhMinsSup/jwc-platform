@@ -83,40 +83,176 @@ export const VALUE_FORMATS: Record<CellValueKind, ValueFormat> = {
 	},
 };
 
-/** 열 너비(px). 새 열에만 건다 */
+/** 열 종류별 기본 최소 너비(px) */
 const SYSTEM_WIDTHS: Record<SystemColumnKey, number> = {
-	id: 50,
-	submittedAt: 170,
-	paid: 60,
+	id: 115,
+	submittedAt: 200,
+	paid: 104,
 };
 
-const FIELD_WIDTHS: Record<FieldType, number> = {
-	short_text: 90,
-	long_text: 300,
-	number: 80,
-	phone: 104,
-	email: 180,
-	single_choice: 90,
-	multi_choice: 150,
-	boolean: 60,
-	date: 150,
-	time: 110,
-	datetime: 220,
-	rating: 60,
-	statement: 90,
-};
+const FIELD_COLUMN_STYLES: Record<FieldType, { width: number; wrap: boolean }> =
+	{
+		short_text: { width: 160, wrap: true },
+		long_text: { width: 340, wrap: true },
+		number: { width: 100, wrap: false },
+		phone: { width: 140, wrap: false },
+		email: { width: 220, wrap: false },
+		single_choice: { width: 120, wrap: false },
+		multi_choice: { width: 240, wrap: true },
+		boolean: { width: 110, wrap: false },
+		date: { width: 160, wrap: false },
+		time: { width: 120, wrap: false },
+		datetime: { width: 240, wrap: false },
+		rating: { width: 90, wrap: false },
+		statement: { width: 120, wrap: false },
+	};
 
 /** 일시 답변을 나눈 열(날짜·시간)의 너비 */
 const PART_WIDTHS: Record<SheetPart, number> = {
-	date: 150,
-	time: 110,
+	date: 160,
+	time: 120,
 };
 
-export function columnWidthOf(column: SheetColumn): number {
-	if (column.kind === "system") {
-		return SYSTEM_WIDTHS[column.key];
+const MAX_COLUMN_WIDTH = 380;
+const MAX_DROPDOWN_WIDTH = 260;
+const MAX_SHORT_TEXT_WIDTH = 260;
+const MAX_MULTI_CHOICE_WIDTH = 320;
+const HEADER_PADDING = 46;
+const DROPDOWN_PADDING = 52;
+const TEXT_PADDING = 28;
+const WIDE_CHAR_PX = 13;
+const NARROW_CHAR_PX = 8;
+const ASCII_LIMIT = 0x7f;
+const BMP_LIMIT = 0xff_ff;
+const NEWLINE_CODE = 0x0a;
+
+function estimateTextWidth(text: string): number {
+	let max = 0;
+	let lineWidth = 0;
+	for (let i = 0; i < text.length; i += 1) {
+		const code = text.codePointAt(i) ?? 0;
+		if (code > BMP_LIMIT) {
+			i += 1;
+		}
+		if (code === NEWLINE_CODE) {
+			if (lineWidth > max) {
+				max = lineWidth;
+			}
+			lineWidth = 0;
+		} else {
+			lineWidth += code > ASCII_LIMIT ? WIDE_CHAR_PX : NARROW_CHAR_PX;
+		}
 	}
-	return column.part === "whole"
-		? FIELD_WIDTHS[column.field.type]
-		: PART_WIDTHS[column.part];
+	return lineWidth > max ? lineWidth : max;
+}
+
+function maxTextWidth(texts: readonly string[]): number {
+	let max = 0;
+	for (const text of texts) {
+		const width = estimateTextWidth(text);
+		if (width > max) {
+			max = width;
+		}
+	}
+	return max;
+}
+
+function fieldContentWidth(
+	column: Extract<SheetColumn, { kind: "field" }>,
+): number {
+	if (column.part !== "whole") {
+		return PART_WIDTHS[column.part];
+	}
+	const { field } = column;
+	const base = FIELD_COLUMN_STYLES[field.type].width;
+	if (field.type === "boolean") {
+		const longest = maxTextWidth([
+			field.trueLabel ?? "예",
+			field.falseLabel ?? "아니요",
+		]);
+		return Math.min(
+			MAX_DROPDOWN_WIDTH,
+			Math.max(base, longest + DROPDOWN_PADDING),
+		);
+	}
+	if (field.type === "single_choice") {
+		const longest = maxTextWidth(field.options.map((opt) => opt.label));
+		return Math.min(
+			MAX_DROPDOWN_WIDTH,
+			Math.max(base, longest + DROPDOWN_PADDING),
+		);
+	}
+	if (field.type === "multi_choice") {
+		const pair = field.options
+			.slice(0, 2)
+			.map((opt) => opt.label)
+			.join(", ");
+		return Math.min(
+			MAX_MULTI_CHOICE_WIDTH,
+			Math.max(base, estimateTextWidth(pair) + TEXT_PADDING),
+		);
+	}
+	if (field.type === "short_text" && field.placeholder) {
+		return Math.min(
+			MAX_SHORT_TEXT_WIDTH,
+			Math.max(base, estimateTextWidth(field.placeholder) + TEXT_PADDING),
+		);
+	}
+	return base;
+}
+
+export function shouldWrapColumn(column: SheetColumn): boolean {
+	return (
+		column.kind === "field" &&
+		column.part === "whole" &&
+		FIELD_COLUMN_STYLES[column.field.type].wrap
+	);
+}
+
+function updateRowWidths(
+	row: readonly (string | number | boolean | null)[],
+	widths: Int32Array,
+	cap: number,
+): void {
+	const limit = Math.min(row.length, widths.length);
+	for (let col = 0; col < limit; col += 1) {
+		const prev = widths[col] ?? 0;
+		const cell = row[col];
+		if (prev >= cap || typeof cell !== "string" || cell.length === 0) {
+			continue;
+		}
+		const w = estimateTextWidth(cell);
+		if (w > prev) {
+			widths[col] = w;
+		}
+	}
+}
+
+/** 본문 행을 단일 행 우선 패스로 훑어 열별 최대 텍스트 너비(px) 배열을 만든다 */
+export function computeSampleColumnWidths(
+	rows: readonly (readonly (string | number | boolean | null)[])[] | undefined,
+	columnCount: number,
+): Int32Array {
+	const widths = new Int32Array(columnCount);
+	if (!rows || rows.length === 0) {
+		return widths;
+	}
+	const cap = MAX_COLUMN_WIDTH - TEXT_PADDING;
+	for (const row of rows) {
+		updateRowWidths(row, widths, cap);
+	}
+	return widths;
+}
+
+export function columnWidthOf(
+	column: SheetColumn,
+	sampleTextWidth = 0,
+): number {
+	const base =
+		column.kind === "system"
+			? SYSTEM_WIDTHS[column.key]
+			: fieldContentWidth(column);
+	const headerMin = estimateTextWidth(column.header) + HEADER_PADDING;
+	const sampleMin = sampleTextWidth > 0 ? sampleTextWidth + TEXT_PADDING : 0;
+	return Math.min(MAX_COLUMN_WIDTH, Math.max(base, headerMin, sampleMin));
 }

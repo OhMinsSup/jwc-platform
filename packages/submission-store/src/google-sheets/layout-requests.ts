@@ -106,7 +106,7 @@ function tableRequests(
 }
 
 function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
-	const { index, width, numberFormat } = column;
+	const { index, width, numberFormat, wrapText } = column;
 	const requests: unknown[] = [];
 	if (width !== null) {
 		requests.push({
@@ -122,7 +122,17 @@ function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
 			},
 		});
 	}
-	if (numberFormat !== null) {
+	if (numberFormat !== null || wrapText) {
+		const userEnteredFormat: Record<string, unknown> = {};
+		const fields: string[] = [];
+		if (numberFormat !== null) {
+			userEnteredFormat.numberFormat = numberFormat;
+			fields.push("userEnteredFormat.numberFormat");
+		}
+		if (wrapText) {
+			userEnteredFormat.wrapStrategy = "WRAP";
+			fields.push("userEnteredFormat.wrapStrategy");
+		}
 		requests.push({
 			repeatCell: {
 				range: {
@@ -131,8 +141,8 @@ function columnRequests(sheetId: number, column: ColumnPlan): unknown[] {
 					startColumnIndex: index,
 					endColumnIndex: index + 1,
 				},
-				cell: { userEnteredFormat: { numberFormat } },
-				fields: "userEnteredFormat.numberFormat",
+				cell: { userEnteredFormat },
+				fields: fields.join(","),
 			},
 		});
 	}

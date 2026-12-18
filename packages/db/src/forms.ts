@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ne, sql } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { isUniqueViolation } from "./errors";
@@ -221,6 +221,24 @@ async function updateFormState(
 		.where(eq(forms.id, id));
 }
 
+function findPreviousVersion(
+	db: Database,
+	formId: string,
+	currentVersionId: string,
+): Promise<FormVersionRow | undefined> {
+	return db
+		.select()
+		.from(formVersions)
+		.where(
+			and(
+				eq(formVersions.formId, formId),
+				ne(formVersions.id, currentVersionId),
+			),
+		)
+		.orderBy(desc(formVersions.version))
+		.get();
+}
+
 export function createFormsRepository(db: Database) {
 	return {
 		listForms: () => listForms(db),
@@ -236,6 +254,8 @@ export function createFormsRepository(db: Database) {
 			db.select().from(forms).where(eq(forms.slug, slug)).get(),
 		findVersion: (id: string): Promise<FormVersionRow | undefined> =>
 			db.select().from(formVersions).where(eq(formVersions.id, id)).get(),
+		findPreviousVersion: (formId: string, currentVersionId: string) =>
+			findPreviousVersion(db, formId, currentVersionId),
 		latestVersionNumber: (formId: string) => latestVersionNumber(db, formId),
 		insertForm: (row: FormInsertRow) => insertForm(db, row),
 		updateDraft: async (

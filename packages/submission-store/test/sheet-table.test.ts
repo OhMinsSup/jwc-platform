@@ -31,11 +31,9 @@ function record(id: string, overrides: Record<string, unknown> = {}) {
 		name: "홍길동",
 		phone: "010-1234-5678",
 		gender: "male",
-		department: "youth1",
 		age_group: "y95",
 		stay_type: "full",
-		tf_team: "none",
-		can_ride: false,
+		tf_team: ["praise"],
 		...overrides,
 	});
 	if (!validation.ok) {
@@ -110,11 +108,18 @@ describe("시트 저장소 (Sheets as DB)", () => {
 			sheets,
 			TAB,
 			definition(),
-			record("s1", { stay_type: "day", arrival_at: "2027-01-16T10:00" }),
+			record("s1", {
+				stay_type: "day",
+				ride_mode: "pickup",
+				pickup_date: "2027-01-15",
+				pickup_time: "19:00",
+				pickup_place: "gyeonggi_gwangju",
+			}),
 		);
 		const parsed = await readRecord(sheets, TAB, definition(), "s1");
 		expect(parsed?.answers.stay_type).toBe("day");
-		expect(parsed?.answers.arrival_at).toBe("2027-01-16T10:00");
+		expect(parsed?.answers.pickup_date).toBe("2027-01-15");
+		expect(parsed?.answers.pickup_time).toBe("19:00");
 		expect(grid[1]?.at(-1)).toBe("중요");
 	});
 

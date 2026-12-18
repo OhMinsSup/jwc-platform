@@ -16,18 +16,20 @@ import { planExemptionHighlight } from "./exemption-highlight";
 import type { ExemptionHighlightPlan } from "./exemption-highlight";
 import {
 	columnWidthOf,
-	TABLE_COLUMN_TYPES,
+	computeSampleColumnWidths,
+	shouldWrapColumn,
 	VALUE_FORMATS,
 } from "./sheet-style";
-import type { NumberFormat, TableColumnType } from "./sheet-style";
+import type { NumberFormat } from "./sheet-style";
+import { buildTableColumns, syncExistingTableColumns } from "./table-sync";
+import type { TableColumnSpec } from "./table-sync";
 
 /**
- * 응답 탭 준비 계획 (순수 함수). 지금 탭 상태 + 정의 → "무엇을 할지"를 값으로 돌려준다.
- * 응답은 시트의 "표"(데이터 테이블)로 둔다: 머리글 색·줄무늬·필터·열 타입·드롭다운을 표가 관리한다.
- * 실행(API 요청으로 바꾸기)은 layout-requests.ts, 읽기/쓰기는 sheet-layout.ts가 한다.
+ * 응답 탭 준비 계획 (순수 함수). 탭 상태 + 정의 → 레이아웃 계획 값.
+ * 응답은 시트의 "표"(데이터 테이블)로 두며, 머리글 색·줄무늬·필터·열 타입·드롭다운을 표가 관리한다.
  *
- * 운영자가 고친 것은 덮지 않는다:
- * - A1에서 시작하는 표가 있으면 그 표를 쓴다. 새 열이 생길 때만 범위를 넓히고, 기존 열의 타입은 그대로 둔다.
+ * 운영자 설정 보존 규칙:
+ * - A1에서 시작하는 표가 있으면 그 표를 쓴다. 새 열 추가나 관리 열의 타입·선택지 변경 시 갱신하며, 운영자 추가 열은 그대로 둔다.
  * - 열 너비와 글자 서식은 새 열에만 건다. 날짜·시간 서식은 값이 일련번호라 기존 열에도 다시 건다.
  * - A1이 아닌 곳에 다른 표가 있는 탭은 겹칠 수 있어 표를 만들지 않고 1행 고정만 한다.
  */
@@ -35,24 +37,16 @@ import type { NumberFormat, TableColumnType } from "./sheet-style";
 export interface TabState {
 	/** 탭이 없으면 undefined */
 	info: SheetInfo | undefined;
-	/** 지금 1행의 헤더 (탭이 없으면 빈 배열) */
+	/** 현재 1행의 헤더 (탭이 없으면 빈 배열) */
 	headers: string[];
+	/** 신규 탭 여부. true이면 모든 열에 초기 너비·서식을 적용한다 */
+	isNewTab?: boolean;
 	/** 값이 있는 행 수 (머리글 포함) */
 	rowCount: number;
+	/** 열 너비 추정에 참고할 본문 행 (선택) */
+	sampleRows?: readonly (readonly (string | number | boolean | null)[])[];
 	/** 스프레드시트의 모든 표 이름 (표 이름은 스프레드시트 안에서 겹칠 수 없다) */
 	tableNames: ReadonlySet<string>;
-}
-
-interface TableColumnSpec {
-	columnIndex: number;
-	columnName: string;
-	columnType: TableColumnType;
-	dataValidationRule?: {
-		condition: {
-			type: "ONE_OF_LIST";
-			values: { userEnteredValue: string }[];
-		};
-	};
 }
 
 export type TablePlan =
@@ -82,6 +76,8 @@ export interface ColumnPlan {
 	numberFormat: NumberFormat | null;
 	/** 걸 너비(px). null이면 건드리지 않는다 */
 	width: number | null;
+	/** 본문 셀 자동 줄바꿈(WRAP)을 적용할지 여부 */
+	wrapText: boolean;
 }
 
 export interface SheetLayoutPlan {
@@ -124,50 +120,6 @@ export function tableNameFor(
 	return name;
 }
 
-function tableColumnSpec(
-	column: SheetColumn | undefined,
-	definition: FormDefinition,
-	header: string,
-	index: number,
-): TableColumnSpec {
-	const base = { columnIndex: index, columnName: header };
-	if (!column) {
-		return { ...base, columnType: "TEXT" };
-	}
-	const cell = columnCellOf(column, definition);
-	if (cell.choices === null) {
-		return { ...base, columnType: TABLE_COLUMN_TYPES[cell.value] };
-	}
-	return {
-		...base,
-		columnType: "DROPDOWN",
-		dataValidationRule: {
-			condition: {
-				type: "ONE_OF_LIST",
-				values: cell.choices.map((value) => ({ userEnteredValue: value })),
-			},
-		},
-	};
-}
-
-function tableColumns(
-	columnsByHeader: ReadonlyMap<string, SheetColumn>,
-	definition: FormDefinition,
-	headers: string[],
-	from: number,
-): TableColumnSpec[] {
-	return headers
-		.slice(from)
-		.map((header, offset) =>
-			tableColumnSpec(
-				columnsByHeader.get(header),
-				definition,
-				header,
-				from + offset,
-			),
-		);
-}
-
 interface TableInput {
 	columnsByHeader: ReadonlyMap<string, SheetColumn>;
 	definition: FormDefinition;
@@ -176,25 +128,33 @@ interface TableInput {
 	tab: TabState;
 }
 
-/** 이미 있는 응답 표: 새 열이 생길 때만 넓힌다 (기존 열 속성은 운영자 설정 그대로) */
+const EMPTY_FLAGS = new Uint8Array(0);
+
+/** 이미 있는 응답 표: 새 열이 생기거나 관리 열의 타입·선택지가 바뀌면 갱신한다 */
 function planExistingTable(
 	own: TableInfo,
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
 	definition: FormDefinition,
 	headers: string[],
-): TablePlan {
-	const end = own.range.endColumnIndex ?? 0;
-	if (headers.length <= end) {
-		return { action: "keep" };
+): { changedFlags: Uint8Array; table: TablePlan } {
+	const synced = syncExistingTableColumns(
+		own,
+		columnsByHeader,
+		definition,
+		headers,
+	);
+	if (!synced.needsUpdate) {
+		return { changedFlags: synced.changedFlags, table: { action: "keep" } };
 	}
+	const end = Math.max(own.range.endColumnIndex ?? 0, headers.length);
 	return {
-		action: "extend",
-		tableId: own.tableId,
-		range: { ...own.range, endColumnIndex: headers.length },
-		columnProperties: [
-			...own.columnProperties,
-			...tableColumns(columnsByHeader, definition, headers, end),
-		],
+		changedFlags: synced.changedFlags,
+		table: {
+			action: "extend",
+			tableId: own.tableId,
+			range: { ...own.range, endColumnIndex: end },
+			columnProperties: synced.columnProperties,
+		},
 	};
 }
 
@@ -214,21 +174,24 @@ function planTable({
 	headers,
 	sheetName,
 	tab,
-}: TableInput): TablePlan {
+}: TableInput): { changedFlags: Uint8Array; table: TablePlan } {
 	const own = ownTableOf(tab.info);
 	if (own) {
 		return planExistingTable(own, columnsByHeader, definition, headers);
 	}
 	if ((tab.info?.tables.length ?? 0) > 0) {
-		return { action: "skip" };
+		return { changedFlags: EMPTY_FLAGS, table: { action: "skip" } };
 	}
 	return {
-		action: "create",
-		name: tableNameFor(sheetName, tab.tableNames),
-		rowCount: Math.max(tab.rowCount, MIN_TABLE_ROWS),
-		columns: tableColumns(columnsByHeader, definition, headers, 0),
-		removeBandingIds: bandingsAtOrigin(tab.info),
-		clearBasicFilter: tab.info?.hasBasicFilter ?? false,
+		changedFlags: EMPTY_FLAGS,
+		table: {
+			action: "create",
+			name: tableNameFor(sheetName, tab.tableNames),
+			rowCount: Math.max(tab.rowCount, MIN_TABLE_ROWS),
+			columns: buildTableColumns(columnsByHeader, definition, headers, 0),
+			removeBandingIds: bandingsAtOrigin(tab.info),
+			clearBasicFilter: tab.info?.hasBasicFilter ?? false,
+		},
 	};
 }
 
@@ -236,23 +199,35 @@ function planColumns(
 	columnsByHeader: ReadonlyMap<string, SheetColumn>,
 	definition: FormDefinition,
 	headers: string[],
-	firstNewColumn: number,
+	tab: {
+		changedFlags: Uint8Array;
+		firstNewColumn: number;
+		sampleRows: TabState["sampleRows"];
+	},
 ): ColumnPlan[] {
-	return headers.flatMap((header, index) => {
+	const sampleWidths = computeSampleColumnWidths(
+		tab.sampleRows,
+		headers.length,
+	);
+	const result: ColumnPlan[] = [];
+	for (let index = 0; index < headers.length; index += 1) {
+		const header = headers[index] ?? "";
 		const column = columnsByHeader.get(header);
 		if (!column) {
-			return [];
+			continue;
 		}
-		const isNew = index >= firstNewColumn;
+		const isNew = index >= tab.firstNewColumn;
 		const format = VALUE_FORMATS[columnCellOf(column, definition).value];
-		return [
-			{
-				index,
-				width: isNew ? columnWidthOf(column) : null,
-				numberFormat: isNew || format.reapply ? format.numberFormat : null,
-			},
-		];
-	});
+		const reapplyFormat =
+			isNew || format.reapply || tab.changedFlags[index] === 1;
+		result.push({
+			index,
+			width: isNew ? columnWidthOf(column, sampleWidths[index] ?? 0) : null,
+			numberFormat: reapplyFormat ? format.numberFormat : null,
+			wrapText: isNew && shouldWrapColumn(column),
+		});
+	}
+	return result;
 }
 
 export function planSheetLayout(
@@ -260,11 +235,11 @@ export function planSheetLayout(
 	sheetName: string,
 	tab: TabState,
 ): SheetLayoutPlan {
-	const firstNewColumn = tab.headers.length;
+	const firstNewColumn = tab.isNewTab ? 0 : tab.headers.length;
 	const plan = sheetPlan(definition);
 	const headers = [...tab.headers, ...missingHeaders(plan, tab.headers)];
 	const columnsByHeader = plan.byHeader;
-	const table = planTable({
+	const { changedFlags, table } = planTable({
 		columnsByHeader,
 		definition,
 		headers,
@@ -279,7 +254,11 @@ export function planSheetLayout(
 		columns:
 			table.action === "skip"
 				? []
-				: planColumns(columnsByHeader, definition, headers, firstNewColumn),
+				: planColumns(columnsByHeader, definition, headers, {
+						firstNewColumn,
+						changedFlags,
+						sampleRows: tab.sampleRows,
+					}),
 		exemptionHighlight:
 			table.action === "skip"
 				? { action: "none" }

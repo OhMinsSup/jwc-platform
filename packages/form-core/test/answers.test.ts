@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { validateAnswers, validatePage } from "../src/answers/validate";
+import { parseFormDefinition } from "../src/definition/definition";
 import { formLayout } from "../src/definition/layout";
 import {
 	formatPhone,
@@ -13,15 +14,44 @@ import { resolveVisibility, visibleFields } from "../src/logic/visibility";
 import { minutesOfDay } from "../src/time";
 import { retreat, validRetreatAnswers } from "./fixtures";
 
+function withDateTimeField() {
+	const base = retreat();
+	const parsed = parseFormDefinition({
+		...base,
+		fields: [
+			...base.fields,
+			{
+				id: "arrival_at",
+				type: "datetime",
+				label: "도착 일시",
+				min: "2027-01-14T06:00",
+				max: "2027-01-17T22:00",
+				stepMinutes: 30,
+			},
+		],
+		pages: base.pages.map((page) =>
+			page.id === "attendance"
+				? { ...page, fieldIds: [...page.fieldIds, "arrival_at"] }
+				: page,
+		),
+	});
+	if (!parsed.ok) {
+		throw new Error("datetime fixture invalid");
+	}
+	return parsed.definition;
+}
+
 describe(validateAnswers, () => {
 	const definition = retreat();
+	const dateTimeDef = withDateTimeField();
 	const withArrival = (arrival_at: string) =>
-		validateAnswers(definition, { ...validRetreatAnswers, arrival_at });
+		validateAnswers(dateTimeDef, { ...validRetreatAnswers, arrival_at });
 
 	it("정상 답변을 통과시키고 전화번호를 정규화한다", () => {
 		const result = validateAnswers(definition, validRetreatAnswers);
 		expect(result.ok).toBe(true);
 		expect(result.answers.phone).toBe("01012345678");
+		expect(result.answers.tf_team).toStrictEqual(["praise", "media"]);
 	});
 
 	it("필수 항목 누락을 보고한다", () => {
@@ -41,20 +71,50 @@ describe(validateAnswers, () => {
 		expect(!result.ok && result.errors.gender).toBe("목록에서 선택해주세요");
 	});
 
-	it("전체 참석이면 참석일시 필드를 숨기고 답변도 버린다", () => {
+	it("차량 지원 가능을 고르면 차량 지원 항목만 보이고 픽업 항목은 숨겨 버린다", () => {
 		const result = validateAnswers(definition, {
 			...validRetreatAnswers,
-			stay_type: "full",
+			ride_mode: "offer",
+			ride_date: "2027-01-15",
+			ride_time: "19:00",
+			ride_origin: "church",
+			ride_seats: "s3",
+			ride_return: true,
+			ride_details: "죽전역 경유 가능",
 		});
 		expect(result.ok).toBe(true);
-		expect(result.answers.arrival_at).toBeUndefined();
-		expect(result.answers.arrival_note).toBeUndefined();
+		expect(result.answers).toMatchObject({
+			ride_date: "2027-01-15",
+			ride_time: "19:00",
+			ride_origin: "church",
+			ride_seats: "s3",
+			ride_return: true,
+			ride_details: "죽전역 경유 가능",
+		});
+		expect(result.answers.pickup_date).toBeUndefined();
+		expect(result.answers.pickup_time).toBeUndefined();
+		expect(result.answers.pickup_place).toBeUndefined();
 	});
 
-	it("부분 참석인데 참석일시가 없으면 필수 오류", () => {
-		const { arrival_at: _, ...rest } = validRetreatAnswers;
+	it("픽업 요청인데 픽업 날짜·시간·장소가 없으면 필수 오류", () => {
+		const {
+			pickup_date: _d,
+			pickup_time: _t,
+			pickup_place: _p,
+			...rest
+		} = validRetreatAnswers;
 		const result = validateAnswers(definition, rest);
-		expect(!result.ok && result.errors.arrival_at).toBe("필수 항목입니다");
+		expect(!result.ok && result.errors.pickup_date).toBe("필수 항목입니다");
+		expect(!result.ok && result.errors.pickup_time).toBe("필수 항목입니다");
+		expect(!result.ok && result.errors.pickup_place).toBe("필수 항목입니다");
+	});
+
+	it("차량/픽업을 선택하지 않아도(개별 이동) 통과하며 상세 답변은 버린다", () => {
+		const { ride_mode: _, ...rest } = validRetreatAnswers;
+		const result = validateAnswers(definition, rest);
+		expect(result.ok).toBe(true);
+		expect(result.answers.pickup_time).toBeUndefined();
+		expect(result.answers.pickup_place).toBeUndefined();
 	});
 
 	it("datetime 범위를 경계값으로 검사한다", () => {
@@ -102,16 +162,15 @@ describe(validateAnswers, () => {
 		expect(Object.keys(result.ok ? {} : result.errors)).toStrictEqual([
 			"phone",
 			"gender",
-			"department",
 			"age_group",
 		]);
 	});
 
-	it("숨김이 연쇄된다: 차량 불가 → 상세 숨김", () => {
+	it("숨김이 연쇄된다: 픽업 요청 → 차량 상세 숨김", () => {
 		const layout = formLayout(definition);
 		const state = resolveVisibility(layout, {
 			...validRetreatAnswers,
-			can_ride: false,
+			ride_mode: "pickup",
 			ride_details: "x",
 		});
 		expect(visibleFields(layout, state).map((field) => field.id)).not.toContain(

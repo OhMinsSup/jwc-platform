@@ -26,6 +26,15 @@ function collectionOf(
 	return records;
 }
 
+function cloneRecord(record: StoredSubmission): StoredSubmission {
+	return {
+		id: record.id,
+		answers: structuredClone(record.answers),
+		paid: record.paid,
+		issues: structuredClone(record.issues),
+	};
+}
+
 function putRecord(
 	collections: Collections,
 	name: string,
@@ -53,12 +62,12 @@ export function createMemorySubmissionStore(): SubmissionStore {
 		},
 		get: (target, id) => {
 			const record = collections.get(target.collection)?.get(id);
-			return Promise.resolve(record ? structuredClone(record) : null);
+			return Promise.resolve(record ? cloneRecord(record) : null);
 		},
 		list: (target) => {
 			const records = collections.get(target.collection);
 			return Promise.resolve(
-				records ? [...records.values()].map((r) => structuredClone(r)) : [],
+				records ? [...records.values()].map(cloneRecord) : [],
 			);
 		},
 		put: (target, record) => {

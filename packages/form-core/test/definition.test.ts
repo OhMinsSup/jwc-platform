@@ -41,9 +41,10 @@ describe(parseFormDefinition, () => {
 
 	it("페이지에 배치되지 않은 필드를 거부한다", () => {
 		const input = clone();
-		input.pages[2] = {
-			...itemAt(input.pages, 2),
-			fieldIds: ["tf_team", "can_ride"],
+		const attendance = itemAt(input.pages, 1);
+		input.pages[1] = {
+			...attendance,
+			fieldIds: attendance.fieldIds.filter((id) => id !== "ride_details"),
 		};
 		expect(issuesOf(input).join(",")).toContain(
 			"배치되지 않은 필드: ride_details",
@@ -61,7 +62,7 @@ describe(parseFormDefinition, () => {
 
 	it("조건부 필드를 identity로 쓰면 거부한다", () => {
 		const input = clone();
-		input.identity = { fieldId: "arrival_note" };
+		input.identity = { fieldId: "pickup_time" };
 		expect(issuesOf(input).length).toBeGreaterThan(0);
 	});
 
@@ -110,20 +111,32 @@ describe("이전 정의 호환성", () => {
 });
 
 describe("수련회 예시 정의", () => {
-	it("섬김 지원은 화면 이름만 바꾸고 시트 열 이름(TF팀)과 질문 id는 그대로 둔다", () => {
+	it("소속 없이 또래만 받고, 섬김 영역은 체크박스 다중 선택이며 시트 열 이름은 '섬김 지원'이다", () => {
+		expect(
+			retreat2026Definition.fields.some((item) => item.id === "department"),
+		).toBe(false);
 		const field = retreat2026Definition.fields.find(
 			(item) => item.id === "tf_team",
 		);
-		expect(field).toMatchObject({ label: "섬김 지원", columnHeader: "TF팀" });
+		expect(field).toMatchObject({
+			type: "multi_choice",
+			label: "섬김 영역",
+			columnHeader: "섬김 지원",
+		});
 		expect(
-			field?.type === "single_choice" && field.options.map((o) => o.label),
-		).toStrictEqual([
-			"없음",
-			"행정팀",
-			"프로그램팀",
-			"찬양팀",
-			"미디어팀",
-			"자막팀",
-		]);
+			field?.type === "multi_choice" && field.options.map((o) => o.label),
+		).toStrictEqual(["행정팀", "프로그램팀", "찬양팀", "미디어팀", "자막팀"]);
+	});
+
+	it("또래 선택지는 최신 또래(08또래)부터 내림차순(86또래)으로 정렬된다", () => {
+		const age = retreat2026Definition.fields.find(
+			(item) => item.id === "age_group",
+		);
+		const labels =
+			age?.type === "single_choice" ? age.options.map((o) => o.label) : [];
+		expect(labels[0]).toBe("08또래");
+		expect(labels[8]).toBe("00또래");
+		expect(labels[9]).toBe("99또래");
+		expect(labels.at(-1)).toBe("86또래");
 	});
 });

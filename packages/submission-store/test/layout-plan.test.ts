@@ -13,7 +13,6 @@ import type {
 	SheetLayoutPlan,
 	TabState,
 } from "../src/google-sheets/layout-plan";
-import { VALUE_FORMATS } from "../src/google-sheets/sheet-style";
 
 const TAB = "신청자목록";
 
@@ -49,7 +48,6 @@ function ownTable(endColumnIndex: number): TableInfo {
 			startColumnIndex: 0,
 			endColumnIndex,
 		},
-		// 운영자가 바꾼 열 타입 (그대로 보존돼야 한다)
 		columnProperties: [
 			{ columnIndex: 0, columnName: "ID", columnType: "TEXT" },
 		],
@@ -87,12 +85,9 @@ describe("응답 표 만들기", () => {
 
 	it("값 종류는 표 열 타입, 선택지는 드롭다운 열이 된다", () => {
 		const result = plan({});
-		// 일시 질문은 날짜 열·시간 열로 나뉘어 표에서 각각 날짜·시간 값으로 고칠 수 있다
-		expect(tableColumn(result, "참석일자")?.columnType).toBe("DATE");
-		expect(tableColumn(result, "참석시간")?.columnType).toBe("TIME");
-		expect(tableColumn(result, "참석일시")).toBeUndefined();
 		expect(tableColumn(result, "이름")?.columnType).toBe("TEXT");
-		expect(tableColumn(result, "납입여부")).toStrictEqual({
+		expect(tableColumn(result, "섬김 지원")?.columnType).toBe("TEXT");
+		expect(tableColumn(result, "납입여부")).toMatchObject({
 			columnIndex: HEADERS.indexOf("납입여부"),
 			columnName: "납입여부",
 			columnType: "DROPDOWN",
@@ -240,11 +235,10 @@ describe("회비 면제(VIP) 첫 번째 컬럼 강조 조건부 서식", () => {
 	});
 
 	it("면제 설정이 없는 폼은 조건부 서식을 만들지 않는다", () => {
+		const { payment } = retreat2026Definition;
 		const noExemption = parseFormDefinition({
 			...retreat2026Definition,
-			payment: retreat2026Definition.payment
-				? { ...retreat2026Definition.payment, exemption: undefined }
-				: undefined,
+			payment: payment ? { ...payment, exemption: undefined } : undefined,
 		});
 		if (!noExemption.ok) {
 			throw new Error("fixture invalid");
@@ -259,68 +253,47 @@ describe("회비 면제(VIP) 첫 번째 컬럼 강조 조건부 서식", () => {
 	});
 });
 
-describe("이전 버전의 통짜 '참석일시' 열이 있는 표", () => {
-	it("표를 넓혀 날짜(DATE)·시간(TIME) 열을 더하고, 기존 '참석일시' 열 속성은 그대로 둔다", () => {
-		const legacy = HEADERS.filter((header) => header !== "참석시간").map(
-			(header) => (header === "참석일자" ? "참석일시" : header),
-		);
-		const table = {
-			...ownTable(legacy.length),
-			columnProperties: [
-				{
-					columnIndex: legacy.indexOf("참석일시"),
-					columnName: "참석일시",
-					columnType: "DATE_TIME",
-				},
-			],
-		};
-		const result = plan({ info: info({ tables: [table] }), headers: legacy });
-		if (result.table.action !== "extend") {
-			throw new Error("extend 계획이어야 합니다");
-		}
-		const added = result.table.columnProperties.slice(1);
-		expect(
-			added.map((column) => [column.columnName, column.columnType]),
-		).toStrictEqual([
-			["참석일자", "DATE"],
-			["참석시간", "TIME"],
-		]);
-		expect(result.table.columnProperties[0]?.columnType).toBe("DATE_TIME");
-	});
-});
-
 describe("열 서식", () => {
-	it("새 열에만 너비를 걸고, 날짜 서식은 기존 열에도 다시 건다", () => {
+	it("새 열에만 너비를 걸고 기존 열 너비는 건드리지 않는다", () => {
 		const result = plan({
 			info: info({ tables: [ownTable(HEADERS.length)] }),
 			headers: HEADERS,
 		});
 		expect(result.columns.every((column) => column.width === null)).toBe(true);
-		const arrival = result.columns.find(
-			(column) => column.index === HEADERS.indexOf("참석일자"),
-		);
-		expect(arrival?.numberFormat).toStrictEqual(
-			VALUE_FORMATS.date.numberFormat,
-		);
 	});
 
 	it("이전 버전 헤더(응답 ID·제출일시·수정일시)가 있으면 열을 더하지 않는다", () => {
 		const legacy = ["응답 ID", "제출일시", "수정일시", ...HEADERS.slice(2)];
 		const result = plan({ info: info(), headers: legacy, rowCount: 3 });
 		expect(result.headers).toStrictEqual(legacy);
-		// 관리하지 않는 수정일시 열은 열 서식 계획에 없다
 		expect(result.columns.some((column) => column.index === 2)).toBe(false);
+	});
+
+	it("새 탭은 선택지·예시·입력 내용이 가려지지 않게 열 너비를 넉넉히 잡고 서술/다중선택 열에 줄바꿈을 건다", () => {
+		const result = plan({});
+		const widthOf = (header: string) =>
+			result.columns.find((col) => col.index === HEADERS.indexOf(header))
+				?.width ?? 0;
+		const wrapOf = (header: string) =>
+			result.columns.find((col) => col.index === HEADERS.indexOf(header))
+				?.wrapText ?? false;
+		expect(widthOf("VIP")).toBeGreaterThanOrEqual(150);
+		expect(widthOf("픽업장소")).toBeGreaterThanOrEqual(170);
+		expect(widthOf("픽업일자")).toBeGreaterThanOrEqual(160);
+		expect(widthOf("차량정보")).toBeGreaterThanOrEqual(340);
+		expect([
+			wrapOf("차량정보"),
+			wrapOf("섬김 지원"),
+			wrapOf("성별"),
+		]).toStrictEqual([true, true, false]);
 	});
 });
 
 describe(tableNameFor, () => {
-	it("글자·숫자·밑줄만 남기고, 숫자로 시작하면 접두어를 붙인다", () => {
+	it("글자·숫자·밑줄만 남기고 숫자로 시작하면 접두어를 붙이며, 겹치면 번호를 붙인다", () => {
 		expect(tableNameFor("2026 여름-수련회", new Set())).toBe(
 			"표_2026_여름_수련회",
 		);
-	});
-
-	it("스프레드시트 안에서 겹치면 번호를 붙인다", () => {
 		expect(tableNameFor("신청", new Set(["신청", "신청_2"]))).toBe("신청_3");
 	});
 });

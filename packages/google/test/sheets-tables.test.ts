@@ -85,6 +85,7 @@ describe("Sheets 클라이언트: 값 형식과 표", () => {
 		expect(plain).toStrictEqual({
 			title: "신청",
 			sheetId: 0,
+			index: 0,
 			bandings: [
 				{
 					bandedRangeId: 7,

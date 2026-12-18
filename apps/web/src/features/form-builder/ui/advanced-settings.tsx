@@ -9,6 +9,7 @@ import {
 	FormRow,
 } from "@jwc/ui-patterns/components/form-controls";
 import { Input } from "@jwc/ui/components/input";
+import { Textarea } from "@jwc/ui/components/textarea";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 
@@ -111,19 +112,32 @@ export function AdvancedSettings({
 			<IdInput field={field} />
 			{OPTIONAL_TEXTS.filter((spec) => spec.shows(field)).map((spec) => (
 				<FormRow hint={spec.hint?.(field)} key={spec.key} label={spec.label}>
-					{(ids) => (
-						<Input
-							aria-describedby={ids.describedBy}
-							id={ids.inputId}
-							onChange={(event) =>
-								onPatch({ [spec.key]: event.target.value || undefined })
-							}
-							placeholder={
-								spec.key === "columnHeader" ? field.label : undefined
-							}
-							value={field[spec.key] ?? ""}
-						/>
-					)}
+					{(ids) =>
+						spec.key === "placeholder" && field.type === "long_text" ? (
+							<Textarea
+								aria-describedby={ids.describedBy}
+								id={ids.inputId}
+								maxLength={200}
+								onChange={(event) =>
+									onPatch({ placeholder: event.target.value || undefined })
+								}
+								rows={2}
+								value={field.placeholder ?? ""}
+							/>
+						) : (
+							<Input
+								aria-describedby={ids.describedBy}
+								id={ids.inputId}
+								onChange={(event) =>
+									onPatch({ [spec.key]: event.target.value || undefined })
+								}
+								placeholder={
+									spec.key === "columnHeader" ? field.label : undefined
+								}
+								value={field[spec.key] ?? ""}
+							/>
+						)
+					}
 				</FormRow>
 			))}
 		</Disclosure>

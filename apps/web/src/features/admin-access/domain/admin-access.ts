@@ -9,6 +9,8 @@ export const AUDIT_ACTION_LABELS = {
 	"form.status_changed": "접수 상태 변경",
 	"form.listing_changed": "목록 표시 변경",
 	"form.sheet_changed": "응답 시트 변경",
+	"form.sheet_migrated": "응답 시트 마이그레이션",
+	"form.draft_upgraded": "초안 구조 업그레이드",
 	"form.deleted": "폼 삭제",
 	"submission.paid_changed": "납입 상태 변경",
 	"push.sent": "웹푸시 발송",

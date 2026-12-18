@@ -1,15 +1,16 @@
 import type { FormDefinitionInput } from "../definition/definition";
+import { RETREAT_RIDE_FIELD_IDS, RETREAT_RIDE_FIELDS } from "./retreat-ride";
 
 const AGE_GROUP_FIRST = 86;
 const AGE_GROUP_LAST_NEXT_CENTURY = 8;
 
-/** 86또래 ~ 08또래 */
+/** 08또래 ~ 86또래 (최신 또래순) */
 function ageGroupOptions() {
 	const years: number[] = [];
-	for (let year = AGE_GROUP_FIRST; year <= 99; year += 1) {
+	for (let year = AGE_GROUP_LAST_NEXT_CENTURY; year >= 0; year -= 1) {
 		years.push(year);
 	}
-	for (let year = 0; year <= AGE_GROUP_LAST_NEXT_CENTURY; year += 1) {
+	for (let year = 99; year >= AGE_GROUP_FIRST; year -= 1) {
 		years.push(year);
 	}
 	return years.map((year) => {
@@ -19,12 +20,6 @@ function ageGroupOptions() {
 }
 
 const IS_VIP = { op: "equals", fieldId: "is_vip", value: true } as const;
-
-const PARTIAL_ATTENDANCE = {
-	op: "notEquals",
-	fieldId: "stay_type",
-	value: "full",
-} as const;
 
 /**
  * 2027 겨울 청년부 수련회 신청서 (2027년 1월 14일(목) ~ 1월 17일(일), 광림수도원).
@@ -46,7 +41,7 @@ export const retreat2026Definition: FormDefinitionInput = {
 			type: "boolean",
 			label: "친구의 소개로 초대받은 VIP이신가요?",
 			description:
-				"VIP로 초대받으셨다면 회비 없이 참석하실 수 있어요. 초대해 준 친구를 알려주세요.",
+				"친구의 소개로 오시는 VIP 분은 회비 없이 함께하실 수 있어요.\n해당 여부를 알려주세요.",
 			columnHeader: "VIP",
 			required: true,
 			trueLabel: "네, 초대받았어요",
@@ -56,14 +51,15 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "vip_welcome",
 			type: "statement",
 			label: "VIP로 초대받으셨어요",
-			description: "회비 없이 참석하실 수 있어요. 함께해 주셔서 감사합니다.",
+			description: "회비 없이 참석하실 수 있어요.\n함께해 주셔서 감사합니다.",
 			showIf: IS_VIP,
 		},
 		{
 			id: "inviter",
 			type: "short_text",
 			label: "초대해 준 친구",
-			description: "초대해 준 친구의 이름(또래·소속을 함께 적어주시면 좋아요)",
+			description:
+				"초대해 준 친구의 이름과 또래를 함께 적어주시면 연결해 드리기 좋아요.",
 			columnHeader: "초대자",
 			required: true,
 			maxLength: 50,
@@ -74,6 +70,7 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "name",
 			type: "short_text",
 			label: "이름",
+			description: "접수 확인과 명찰 제작에 사용될 실명을 입력해 주세요.",
 			required: true,
 			minLength: 2,
 			maxLength: 20,
@@ -82,6 +79,8 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "phone",
 			type: "phone",
 			label: "전화번호",
+			description:
+				"신청 완료 안내와 수정 링크를 문자로 보내드려요.\n본인 휴대전화 번호를 입력해 주세요.",
 			columnHeader: "연락처",
 			required: true,
 			placeholder: "010-0000-0000",
@@ -90,6 +89,7 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "gender",
 			type: "single_choice",
 			label: "성별",
+			description: "숙소 배정에 참고할 성별을 선택해 주세요.",
 			required: true,
 			display: "chips",
 			options: [
@@ -98,21 +98,10 @@ export const retreat2026Definition: FormDefinitionInput = {
 			],
 		},
 		{
-			id: "department",
-			type: "single_choice",
-			label: "소속",
-			required: true,
-			display: "chips",
-			options: [
-				{ value: "youth1", label: "청년1부" },
-				{ value: "youth2", label: "청년2부" },
-				{ value: "other", label: "기타" },
-			],
-		},
-		{
 			id: "age_group",
 			type: "single_choice",
 			label: "또래",
+			description: "조 편성과 방 배정에 참고할 또래를 선택해 주세요.",
 			required: true,
 			display: "dropdown",
 			options: ageGroupOptions(),
@@ -121,6 +110,8 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "stay_type",
 			type: "single_choice",
 			label: "숙박 형태",
+			description:
+				"참석 일정에 따라 수련회 회비가 달라져요.\n해당하는 숙박 형태를 선택해 주세요.",
 			columnHeader: "숙박형태",
 			required: true,
 			display: "cards",
@@ -131,57 +122,22 @@ export const retreat2026Definition: FormDefinitionInput = {
 				{ value: "day", label: "무박", description: "숙박 없이 당일만 참석" },
 			],
 		},
-		{
-			id: "arrival_at",
-			type: "datetime",
-			label: "참석(픽업) 희망 일시",
-			columnHeader: "참석일시",
-			required: true,
-			min: "2027-01-14T06:00",
-			max: "2027-01-17T22:00",
-			stepMinutes: 30,
-			showIf: PARTIAL_ATTENDANCE,
-		},
-		{
-			id: "arrival_note",
-			type: "long_text",
-			label: "추가 안내 사항",
-			columnHeader: "픽업메모",
-			maxLength: 500,
-			placeholder: "예: 금요일 저녁 7시 이후 도착 예정",
-			showIf: PARTIAL_ATTENDANCE,
-		},
+		...RETREAT_RIDE_FIELDS,
 		{
 			id: "tf_team",
-			type: "single_choice",
-			label: "섬김 지원",
-			columnHeader: "TF팀",
-			display: "chips",
+			type: "multi_choice",
+			label: "섬김 영역",
+			description:
+				"수련회를 함께 만들어 갈 섬김 영역을 골라 주세요.\n여러 팀을 중복 선택할 수 있고, 선택하지 않아도 괜찮아요.",
+			columnHeader: "섬김 지원",
+			required: false,
 			options: [
-				{ value: "none", label: "없음" },
 				{ value: "admin", label: "행정팀" },
 				{ value: "program", label: "프로그램팀" },
 				{ value: "praise", label: "찬양팀" },
 				{ value: "media", label: "미디어팀" },
 				{ value: "caption", label: "자막팀" },
 			],
-		},
-		{
-			id: "can_ride",
-			type: "boolean",
-			label: "차량 지원 가능 여부",
-			columnHeader: "차량지원",
-			trueLabel: "가능",
-			falseLabel: "불가",
-		},
-		{
-			id: "ride_details",
-			type: "long_text",
-			label: "차량 지원 상세",
-			columnHeader: "차량정보",
-			maxLength: 500,
-			placeholder: "탑승 가능 인원, 출발 위치 등",
-			showIf: { op: "equals", fieldId: "can_ride", value: true },
 		},
 	],
 	pages: [
@@ -195,19 +151,18 @@ export const retreat2026Definition: FormDefinitionInput = {
 				"name",
 				"phone",
 				"gender",
-				"department",
 				"age_group",
 			],
 		},
 		{
 			id: "attendance",
-			title: "참석 정보",
-			fieldIds: ["stay_type", "arrival_at", "arrival_note"],
+			title: "참석 및 이동 정보",
+			fieldIds: ["stay_type", ...RETREAT_RIDE_FIELD_IDS],
 		},
 		{
 			id: "support",
 			title: "봉사 및 지원",
-			fieldIds: ["tf_team", "can_ride", "ride_details"],
+			fieldIds: ["tf_team"],
 		},
 	],
 	payment: {

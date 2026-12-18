@@ -35,11 +35,9 @@ const RAW = {
 	name: "홍길동",
 	phone: "010-1234-5678",
 	gender: "male",
-	department: "youth1",
 	age_group: "y95",
 	stay_type: "full",
-	tf_team: "none",
-	can_ride: false,
+	tf_team: ["praise"],
 };
 
 function admitted() {

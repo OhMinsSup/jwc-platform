@@ -27,13 +27,13 @@ const field = (definition: FormDefinition, id: string) =>
 
 describe(renameField, () => {
 	it("propagates to pages and conditions", () => {
-		const next = renameField(retreat(), "stay_type", "stay");
+		const next = renameField(retreat(), "ride_mode", "ride");
 		expect(parseFormDefinition(next).ok).toBe(true);
-		expect(next.pages[1]?.fieldIds[0]).toBe("stay");
-		expect(field(next, "arrival_at")?.showIf).toStrictEqual({
-			op: "notEquals",
-			fieldId: "stay",
-			value: "full",
+		expect(next.pages[1]?.fieldIds[1]).toBe("ride");
+		expect(field(next, "pickup_time")?.showIf).toStrictEqual({
+			op: "equals",
+			fieldId: "ride",
+			value: "pickup",
 		});
 	});
 
@@ -96,13 +96,14 @@ describe(removeField, () => {
 	it("drops conditions that referenced it and clears payment anchor", () => {
 		const next = removeField(retreat(), "stay_type");
 		expect(field(next, "stay_type")).toBeUndefined();
-		expect(field(next, "arrival_at")?.showIf).toBeUndefined();
 		expect(next.pages[1]?.fieldIds).not.toContain("stay_type");
 		expect(next.payment?.amount).toStrictEqual({
 			kind: "byOption",
 			fieldId: "",
 			amounts: {},
 		});
+		const withoutRide = removeField(retreat(), "ride_mode");
+		expect(field(withoutRide, "pickup_time")?.showIf).toBeUndefined();
 	});
 
 	it("surfaces a cleared identity as a validation error instead of guessing", () => {
@@ -114,10 +115,14 @@ describe(removeField, () => {
 	it("lists every place that will be affected", () => {
 		const refs = referencesTo(retreat(), "stay_type");
 		expect(refs).toStrictEqual(
+			expect.arrayContaining(["선택지별 결제 금액", "알림 문구의 변수"]),
+		);
+		expect(referencesTo(retreat(), "ride_mode")).toStrictEqual(
 			expect.arrayContaining([
-				'질문 "참석(픽업) 희망 일시"의 표시 조건',
-				"선택지별 결제 금액",
-				"알림 문구의 변수",
+				'질문 "출발 희망 날짜"의 표시 조건',
+				'질문 "참석(픽업) 희망 날짜"의 표시 조건',
+				'질문 "참석(픽업) 희망 시간"의 표시 조건',
+				'질문 "픽업 장소"의 표시 조건',
 			]),
 		);
 		expect(referencesTo(retreat(), "tf_team")).toStrictEqual([]);
@@ -128,19 +133,26 @@ describe(updateOptionRefs, () => {
 	it("renames option values in conditions and payment amounts", () => {
 		const next = updateOptionRefs(retreat(), "stay_type", "full", "all_days");
 		expect(parseFormDefinition(next).ok).toBe(true);
-		expect(field(next, "arrival_at")?.showIf).toMatchObject({
-			value: "all_days",
-		});
 		expect(next.payment?.amount).toMatchObject({
 			amounts: { all_days: 65_000, n2d3: 55_000 },
+		});
+		const rideNext = updateOptionRefs(
+			retreat(),
+			"ride_mode",
+			"pickup",
+			"need_ride",
+		);
+		expect(field(rideNext, "pickup_time")?.showIf).toMatchObject({
+			value: "need_ride",
 		});
 	});
 
 	it("removing an option drops the condition leaf and its amount", () => {
 		const next = updateOptionRefs(retreat(), "stay_type", "full", null);
-		expect(field(next, "arrival_at")?.showIf).toBeUndefined();
 		const amount = next.payment?.amount;
 		expect(amount?.kind === "byOption" && "full" in amount.amounts).toBe(false);
+		const rideNext = updateOptionRefs(retreat(), "ride_mode", "pickup", null);
+		expect(field(rideNext, "pickup_time")?.showIf).toBeUndefined();
 	});
 });
 
@@ -217,9 +229,12 @@ describe(valueChoicesOf, () => {
 	});
 
 	it("maps yes/no labels back to booleans", () => {
-		const canRide = field(retreat(), "can_ride");
-		const listed = canRide ? valueChoicesOf(canRide) : null;
-		expect(listed?.choices.map((c) => c.label)).toStrictEqual(["가능", "불가"]);
+		const isVip = field(retreat(), "is_vip");
+		const listed = isVip ? valueChoicesOf(isVip) : null;
+		expect(listed?.choices.map((c) => c.label)).toStrictEqual([
+			"네, 초대받았어요",
+			"아니요",
+		]);
 		expect(listed?.parse("false")).toBe(false);
 	});
 

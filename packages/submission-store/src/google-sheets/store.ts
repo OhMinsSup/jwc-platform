@@ -3,6 +3,7 @@ import { GoogleAuthError } from "@jwc/google/service-account";
 import { SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
 
+import type { SheetMigratableStore } from "../migration-port";
 import { SubmissionStoreError } from "../port";
 import type {
 	StoredSubmission,
@@ -10,6 +11,10 @@ import type {
 	SubmissionWrite,
 } from "../port";
 import { ensureSheetLayout } from "./sheet-layout";
+import {
+	applyGoogleSheetMigration,
+	previewGoogleSheetMigration,
+} from "./sheet-migration";
 import {
 	readAllRecords,
 	readRecord,
@@ -76,22 +81,40 @@ async function guarded<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
-export function createGoogleSheetsStore(client: SheetsClient): SubmissionStore {
+async function requirePaidUpdate(
+	client: SheetsClient,
+	collection: string,
+	id: string,
+	paid: boolean,
+): Promise<void> {
+	const found = await writePaidCell(client, collection, id, paid);
+	if (!found) {
+		throw new SubmissionStoreError("not_found", "응답을 찾을 수 없습니다");
+	}
+}
+
+async function getStoredRecord(
+	client: SheetsClient,
+	collection: string,
+	definition: Parameters<typeof readRecord>[2],
+	id: string,
+): Promise<StoredSubmission | null> {
+	const row = await readRecord(client, collection, definition, id);
+	return row ? toStored(row) : null;
+}
+
+export function createGoogleSheetsStore(
+	client: SheetsClient,
+): SubmissionStore & SheetMigratableStore {
 	return {
 		prepare: (target) =>
 			guarded(async () => {
 				await ensureSheetLayout(client, target.collection, target.definition);
 			}),
 		get: (target, id) =>
-			guarded(async () => {
-				const row = await readRecord(
-					client,
-					target.collection,
-					target.definition,
-					id,
-				);
-				return row ? toStored(row) : null;
-			}),
+			guarded(() =>
+				getStoredRecord(client, target.collection, target.definition, id),
+			),
 		list: (target) =>
 			guarded(async () => {
 				const rows = await readAllRecords(
@@ -106,14 +129,24 @@ export function createGoogleSheetsStore(client: SheetsClient): SubmissionStore {
 				writeRecord(client, target.collection, target.definition, record),
 			),
 		setPaid: (target, id, paid) =>
-			guarded(async () => {
-				const found = await writePaidCell(client, target.collection, id, paid);
-				if (!found) {
-					throw new SubmissionStoreError(
-						"not_found",
-						"응답을 찾을 수 없습니다",
-					);
-				}
-			}),
+			guarded(() => requirePaidUpdate(client, target.collection, id, paid)),
+		previewMigration: (target, options) =>
+			guarded(() =>
+				previewGoogleSheetMigration(
+					client,
+					target.collection,
+					target.definition,
+					options,
+				),
+			),
+		migrate: (target, options) =>
+			guarded(() =>
+				applyGoogleSheetMigration(
+					client,
+					target.collection,
+					target.definition,
+					options,
+				),
+			),
 	};
 }

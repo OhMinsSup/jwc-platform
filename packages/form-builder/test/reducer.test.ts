@@ -138,10 +138,11 @@ describe("pages", () => {
 	it("removing a page moves its questions to the previous page", () => {
 		const next = run(retreat(), { type: "page/remove", pageId: "attendance" });
 		expect(next.pages.map((p) => p.id)).toStrictEqual(["personal", "support"]);
-		expect(next.pages[0]?.fieldIds.slice(-3)).toStrictEqual([
-			"stay_type",
-			"arrival_at",
-			"arrival_note",
+		expect(next.pages[0]?.fieldIds.slice(-4)).toStrictEqual([
+			"ride_details",
+			"pickup_date",
+			"pickup_time",
+			"pickup_place",
 		]);
 		expect(next.fields).toHaveLength(retreat().fields.length);
 	});

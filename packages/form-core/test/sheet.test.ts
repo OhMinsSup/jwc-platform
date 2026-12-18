@@ -20,7 +20,7 @@ import {
 	systemColumnIndex,
 } from "../src/sheet/columns";
 import { createSheetRowParser, toSheetRow } from "../src/sheet/rows";
-import { retreat, validRetreatAnswers } from "./fixtures";
+import { retreat, retreatWithDateTime, validRetreatAnswers } from "./fixtures";
 
 // 2026-05-01 12:00:00 KST (금)
 const SUBMITTED = Date.UTC(2026, 4, 1, 3, 0, 0);
@@ -29,9 +29,12 @@ const ARRIVAL_DATE_SERIAL = 46_402;
 const ARRIVAL_TIME_SERIAL = 14.5 / 24;
 
 describe("시트 코덱", () => {
-	const definition = retreat();
+	const definition = retreatWithDateTime();
 	const plan = sheetPlan(definition);
-	const validation = validateAnswers(definition, validRetreatAnswers);
+	const validation = validateAnswers(definition, {
+		...validRetreatAnswers,
+		arrival_at: "2027-01-15T14:30",
+	});
 	const record = {
 		id: "sub_1",
 		submittedAt: SUBMITTED,
@@ -302,8 +305,8 @@ describe(partHeader, () => {
 
 describe("나눈 열 이름의 겹침", () => {
 	const clashing = {
-		...retreat(),
-		fields: retreat().fields.map((field) =>
+		...retreatWithDateTime(),
+		fields: retreatWithDateTime().fields.map((field) =>
 			field.id === "arrival_note"
 				? { ...field, columnHeader: "참석시간" }
 				: field,
