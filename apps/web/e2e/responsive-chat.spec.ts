@@ -121,7 +121,7 @@ test("컨테이너 쿼리: 320px 초소형 화면과 1280px 데스크톱에서 �
 	await expect(page.locator(".ob-composer-icon-pill")).toBeVisible();
 });
 
-test("플로팅 대화 헤더의 좌측 내비게이션 드로어·에이전트 허브·길찾기와 localStorage 새로고침 하이드레이션이 정상 동작한다", async ({
+test("플로팅 대화 헤더의 좌측 내비게이션 드로어·길찾기와 localStorage 새로고침 하이드레이션이 정상 동작한다", async ({
 	page,
 }) => {
 	const hydrationErrors: string[] = [];
@@ -158,7 +158,7 @@ test("플로팅 대화 헤더의 좌측 내비게이션 드로어·에이전트 
 
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	await expect(
-		page.getByRole("navigation", { name: "신청 단계" }),
+		page.getByRole("region", { name: "광림수도원 길찾기" }),
 	).toBeVisible();
 	await expect(
 		page.getByRole("link", { name: "네이버 지도에서 광림수도원 길찾기" }),
@@ -166,29 +166,7 @@ test("플로팅 대화 헤더의 좌측 내비게이션 드로어·에이전트 
 	await expect(
 		page.getByRole("link", { name: "카카오맵에서 광림수도원 길찾기" }),
 	).toBeVisible();
-	await expect(
-		page
-			.getByRole("region", { name: "입력한 답변" })
-			.getByRole("button", { name: /홍길동/u }),
-	).toBeVisible();
-	await page.getByRole("button", { name: "에이전트 정보 열기" }).click();
-
-	await expect(
-		page.getByRole("heading", { name: "확인할 항목" }),
-	).toBeVisible();
-	await expect(
-		page.getByRole("link", { name: "네이버 지도에서 광림수도원 길찾기" }),
-	).toBeVisible();
-	await expect(
-		page.getByRole("link", { name: "카카오맵에서 광림수도원 길찾기" }),
-	).toBeVisible();
-	await page.getByRole("radio", { name: "신청서 안내" }).click();
-	await expect(
-		page.getByRole("heading", { name: "신청서 안내" }),
-	).toBeVisible();
-	await page.getByRole("radio", { name: "대화 도구" }).click();
-	await expect(page.getByRole("heading", { name: "대화 도구" })).toBeVisible();
-	await page.getByRole("button", { name: "닫기" }).click();
+	await page.keyboard.press("Escape");
 });
 
 test("에이전트 모드 전체 상호작용: 빈 선택값 전송·새로고침 건너뜀 유지·답변 수정/취소·장문 줄바꿈/Enter·초기화가 정상 동작한다", async ({
@@ -237,9 +215,11 @@ test("에이전트 모드 전체 상호작용: 빈 선택값 전송·새로고�
 		page.getByRole("definition").filter({ hasText: "첫째 줄\n둘째 줄" }),
 	).toBeVisible();
 
-	// 6. 좌측 드로어 "처음부터 다시" 클릭 시 첫 질문으로 돌아가고 로컬 초안이 비워진다
+	// 6. 좌측 드로어 "처음부터 다시" 클릭 시 확인 창이 열리고 확인하면 첫 질문으로 돌아가고 로컬 초안이 비워진다
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	await page.getByRole("button", { name: "처음부터 다시" }).click();
+	await expect(page.getByText("처음부터 다시 작성할까요?")).toBeVisible();
+	await page.getByRole("button", { name: "처음부터 시작" }).click();
 	await expect(
 		page.getByRole("radio", { name: /전 일정 참석/u }),
 	).toBeVisible();

@@ -18,7 +18,7 @@ for (const fail of [false, true]) {
 		});
 		try {
 			await page
-				.getByRole("link", { name: "신청서 목록", exact: true })
+				.getByRole("link", { name: "Formpass 처음 화면", exact: true })
 				.click();
 			await expect(
 				page.getByRole("status", { name: "페이지 이동" }),

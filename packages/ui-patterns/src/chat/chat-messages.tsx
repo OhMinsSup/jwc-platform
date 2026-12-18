@@ -4,12 +4,19 @@ import type {
 	ConversationProgress,
 	ConversationTurn,
 } from "@jwc/form-core/logic/conversation";
-import { Badge } from "@jwc/ui/components/badge";
 import { Button } from "@jwc/ui/components/button";
 import { Separator } from "@jwc/ui/components/separator";
 import { Pencil } from "lucide-react";
 
 import { AgentAvatar, TypingDots } from "./agent-avatar";
+import {
+	AgentAuthorRow,
+	AgentIntroBubble,
+	useFieldPromptSequence,
+} from "./chat-prompt-parts";
+import { formatAgentIntroLines } from "./chat-prompt-text";
+import { TypedText } from "./typewriter";
+import type { TypewriterSequenceState } from "./typewriter";
 
 /** 대화 오프닝: 대형 스쿼클 아바타 + 신청서 제목(공개 라우트 유일 h1) + 인사 문구 */
 export function WelcomePitch({
@@ -61,80 +68,104 @@ export function PageDivider({ title }: { title: string }) {
 }
 
 interface AgentQuestionBubbleProps {
+	active?: boolean;
 	assistantName: string;
 	field: FieldDef;
 	isEditing?: boolean;
-	showAuthor?: boolean;
-	active?: boolean;
 	progress?: ConversationProgress;
 	responding?: boolean;
+	showAuthor?: boolean;
 }
 
-function QuestionBubbleBox({
+function titleBubbleAttrs(
+	active: boolean,
+	responding: boolean,
+	seq: TypewriterSequenceState,
+	withIntro: boolean,
+) {
+	const standalone = !withIntro;
+	return {
+		"data-pending":
+			withIntro && active && !seq.secondStarted ? "true" : undefined,
+		"data-responding": standalone && responding ? "true" : undefined,
+		"data-streamed": "true",
+		"data-thinking": standalone && seq.thinking ? "true" : undefined,
+	};
+}
+
+function TitleBubble({
+	active,
 	field,
 	responding,
+	seq,
+	withIntro,
 }: {
+	active: boolean;
 	field: FieldDef;
 	responding: boolean;
+	seq: TypewriterSequenceState;
+	withIntro: boolean;
 }) {
+	const showDots = !withIntro && responding;
+	const showRequired = field.required && (seq.secondDone || !active);
 	return (
 		<div
-			className="ob-bubble-agent"
-			data-responding={responding ? "true" : undefined}
+			className="ob-bubble-agent ob-bubble-title"
+			{...titleBubbleAttrs(active, responding, seq, withIntro)}
 		>
-			{responding && <TypingDots />}
-			<div className="ob-bubble-content">
-				<p className="type-body2 font-medium [overflow-wrap:anywhere]">
-					{field.label}
-					{field.required && (
-						<span aria-label="필수" className="text-destructive ml-0.5">
-							*
-						</span>
-					)}
-				</p>
-				{field.description && (
-					<p className="text-muted-foreground type-label2 mt-1 whitespace-pre-line">
-						{field.description}
-					</p>
+			{showDots && <TypingDots live={seq.thinking} />}
+			<p className="ob-bubble-content type-body2 font-semibold [overflow-wrap:anywhere]">
+				<TypedText
+					text={field.label}
+					typing={seq.secondTyping}
+					visible={seq.secondVisible}
+				/>
+				{showRequired && (
+					<span aria-label="필수" className="text-destructive ml-0.5">
+						*
+					</span>
 				)}
-			</div>
+			</p>
 		</div>
 	);
 }
 
-/** 2열 하단 정렬 아바타 + 말풍선 (에이전트 질문) */
-export function AgentQuestionBubble({
-	assistantName,
-	field,
-	isEditing = false,
-	showAuthor = true,
-	active = false,
-	progress,
-	responding = false,
-}: AgentQuestionBubbleProps) {
+/** 2열 하단 정렬 아바타 + 설명→타이틀 순차 말풍선 (에이전트 질문) */
+export function AgentQuestionBubble(props: AgentQuestionBubbleProps) {
+	const active = Boolean(props.active);
+	const responding = Boolean(props.responding);
+	const { intro, seq } = useFieldPromptSequence(
+		props.field,
+		active,
+		responding,
+	);
+	const withIntro = intro.length > 0;
 	return (
 		<div className="ob-msg-agent">
-			{showAuthor && (
-				<div className="ob-msg-agent-name flex items-center gap-2">
-					<span className="text-muted-foreground type-caption1">
-						{assistantName}
-					</span>
-					{isEditing && (
-						<Badge className="type-caption2 h-5 rounded-full px-2">
-							답변 수정 중
-						</Badge>
-					)}
-				</div>
+			{props.showAuthor !== false && (
+				<AgentAuthorRow
+					assistantName={props.assistantName}
+					isEditing={Boolean(props.isEditing)}
+				/>
 			)}
 			<div className="ob-msg-agent-avatar">
 				<AgentAvatar
 					mood={active ? "listening" : "idle"}
-					progress={active ? progress : undefined}
+					progress={active ? props.progress : undefined}
 					size="sm"
 				/>
 			</div>
-			<div className="ob-msg-agent-body">
-				<QuestionBubbleBox field={field} responding={responding} />
+			<div className="ob-msg-agent-body ob-msg-agent-stack">
+				{withIntro && (
+					<AgentIntroBubble intro={intro} responding={responding} seq={seq} />
+				)}
+				<TitleBubble
+					active={active}
+					field={props.field}
+					responding={responding}
+					seq={seq}
+					withIntro={withIntro}
+				/>
 			</div>
 		</div>
 	);
@@ -150,11 +181,7 @@ export function StatementBubble({
 }) {
 	return (
 		<div className="ob-msg-agent">
-			<div className="ob-msg-agent-name">
-				<span className="text-muted-foreground type-caption1">
-					{assistantName}
-				</span>
-			</div>
+			<AgentAuthorRow assistantName={assistantName} />
 			<div className="ob-msg-agent-avatar">
 				<AgentAvatar mood="idle" size="sm" />
 			</div>
@@ -164,8 +191,8 @@ export function StatementBubble({
 						{field.label}
 					</p>
 					{field.description && (
-						<p className="text-foreground type-label2 mt-1 whitespace-pre-line">
-							{field.description}
+						<p className="text-foreground type-label2 mt-1 leading-relaxed whitespace-pre-line">
+							{formatAgentIntroLines(field.description)}
 						</p>
 					)}
 				</div>

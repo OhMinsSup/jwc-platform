@@ -25,8 +25,8 @@ test("대화 메뉴를 열면 화면이 서랍 옆으로 밀리고, 닫으면 �
 	await expectPushReset(body);
 
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
-	const nav = page.getByRole("navigation", { name: "신청 단계" });
-	await expect(nav).toBeVisible();
+	const directions = page.getByRole("region", { name: "광림수도원 길찾기" });
+	await expect(directions).toBeVisible();
 	await expectPushedBesideDrawer(body);
 	// 밀린 화면이 가로 스크롤을 만들지 않는다
 	const scrollWidth = await page.evaluate(
@@ -35,31 +35,22 @@ test("대화 메뉴를 열면 화면이 서랍 옆으로 밀리고, 닫으면 �
 	expect(scrollWidth).toBeLessThanOrEqual(390);
 
 	await page.keyboard.press("Escape");
-	await expect(nav).toBeHidden();
+	await expect(directions).toBeHidden();
 	await expectPushReset(body);
 });
 
-test("대화 메뉴에서 에이전트 정보로 넘어가도 화면이 제자리로 돌아오고 허브만 열린다", async ({
+test("대화 메뉴를 여러 번 열고 닫아도 화면 밀림과 복원이 정상 동작한다", async ({
 	page,
 }) => {
 	await page.goto(`/f/${E2E_CHAT_FORM.slug}`);
 	await page.waitForLoadState("networkidle");
 	const body = page.locator("body");
+
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	await expectPushedBesideDrawer(body);
-
-	await page.getByRole("button", { name: "에이전트 정보 열기" }).click();
-	await expect(page.locator(".ob-hub-dialog")).toBeVisible();
-	await expect(page.getByRole("navigation", { name: "신청 단계" })).toHaveCount(
-		0,
-	);
+	await page.keyboard.press("Escape");
 	await expectPushReset(body);
 
-	// 허브를 닫은 뒤에도 메뉴를 다시 열고 닫을 수 있다
-	await page
-		.locator(".ob-hub-dialog")
-		.getByRole("button", { name: "닫기" })
-		.click();
 	await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	await expectPushedBesideDrawer(body);
 	await page.keyboard.press("Escape");

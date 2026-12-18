@@ -12,6 +12,7 @@ import { useMemo } from "react";
 
 import type { FormSubmitUiState } from "../form/step-parts";
 import { ChatComposer, isTextComposerField } from "./chat-composer";
+import type { ChatSubmissionRoom } from "./chat-drawer-rooms";
 import { ChatHeader } from "./chat-header";
 import {
 	AgentQuestionBubble,
@@ -32,7 +33,11 @@ export interface ChatViewProps {
 	asHeading?: boolean;
 	assistantName: string;
 	definition: FormDefinition;
+	githubUrl?: string;
+	isEditingSubmission?: boolean;
+	onOpenLookup?: () => void;
 	onReset?: () => void;
+	onSelectSubmission?: (submissionId: string) => void;
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
 	onSubmit: (
 		answers: Answers,
@@ -40,6 +45,7 @@ export interface ChatViewProps {
 	) => Promise<void> | void;
 	preview?: boolean;
 	skipped?: ChatSkippedBinding;
+	submissions?: readonly ChatSubmissionRoom[];
 	submitState: FormSubmitUiState;
 }
 
@@ -273,10 +279,14 @@ export function ChatView(props: ChatViewProps) {
 				assistantName={assistantName}
 				conversation={conversation}
 				definition={definition}
-				onEditField={(fieldId) => session.startEdit(fieldId)}
+				githubUrl={props.githubUrl}
+				isEditingSubmission={props.isEditingSubmission}
+				onOpenLookup={props.onOpenLookup}
 				onReset={
 					props.onReset ? () => session.resetSession(props.onReset) : undefined
 				}
+				onSelectSubmission={props.onSelectSubmission}
+				submissions={props.submissions}
 			/>
 			<ChatThread
 				asHeading={props.asHeading ?? false}

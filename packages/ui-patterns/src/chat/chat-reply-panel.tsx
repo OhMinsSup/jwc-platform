@@ -14,22 +14,19 @@ import {
 	PromptAgentShell,
 	PromptCardHeader,
 	PromptFooter,
+	useFieldPromptSequence,
 } from "./chat-prompt-parts";
 
 const PICKER_LOADING = (
 	<output className="block min-h-28" aria-label="입력 항목을 불러오는 중" />
 );
 
-const CONFIRM_TYPES = new Set<FieldDef["type"]>([
-	"multi_choice",
-	"date",
-	"time",
-	"datetime",
-]);
-
 function needsExplicitConfirm(field: FieldDef): boolean {
 	return (
-		CONFIRM_TYPES.has(field.type) ||
+		field.type === "multi_choice" ||
+		field.type === "date" ||
+		field.type === "time" ||
+		field.type === "datetime" ||
 		(field.type === "single_choice" && field.display === "dropdown")
 	);
 }
@@ -172,30 +169,46 @@ function PromptError({ error }: { error: string | null }) {
 	);
 }
 
+function useBufferedAnswer(
+	initialValue: AnswerValue | undefined,
+	error: string | null,
+	onClearError: () => void,
+) {
+	const [buffered, setBuffered] = useState<AnswerValue | undefined>(
+		initialValue,
+	);
+	const update = (next: AnswerValue | undefined) => {
+		setBuffered(next);
+		if (error) {
+			onClearError();
+		}
+	};
+	return [buffered, update] as const;
+}
+
 /**
  * 통합 질문·응답 카드.
- * 질문 제목·설명·A/B/C 선택지(또는 피커)·진행 도트·액션 필을 에이전트 말풍선 하나에 담는다.
+ * 설명 말풍선 → 질문 타이틀·선택지 카드(또는 피커)·진행 도트·액션 필을 순차 표시한다.
  */
 export function ChatReplyPanel(props: ChatReplyPanelProps) {
 	const { error, field, isEditing, responding = false } = props;
-	const [buffered, setBuffered] = useState<AnswerValue | undefined>(
+	const [buffered, handleBufferedChange] = useBufferedAnswer(
 		props.initialValue,
+		error,
+		props.onClearError,
 	);
-	const handleBufferedChange = (next: AnswerValue | undefined) => {
-		setBuffered(next);
-		if (error) {
-			props.onClearError();
-		}
-	};
 	const needsConfirm = needsExplicitConfirm(field);
+	const { intro, seq } = useFieldPromptSequence(field, true, responding);
 	return (
 		<PromptAgentShell
 			assistantName={props.assistantName}
+			intro={intro}
 			isEditing={isEditing}
 			progress={props.progress}
 			responding={responding}
+			seq={seq}
 		>
-			<PromptCardHeader field={field} responding={responding} />
+			<PromptCardHeader field={field} seq={seq} />
 			<div className="ob-prompt-body">
 				<ReplyBody
 					buffered={buffered}

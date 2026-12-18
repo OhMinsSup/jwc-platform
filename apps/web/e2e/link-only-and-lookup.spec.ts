@@ -51,28 +51,31 @@ test("내 신청 내역: 첫 화면에서 들어가 이 기기 내역이 비어 
 	).toBeVisible();
 });
 
-test("내 신청 내역 찾기: 빈 칸·틀린 번호는 오류를 보이고 요청하지 않는다", async ({
+test("내 신청 내역 불러오기 팝업: 빈 칸·틀린 번호는 오류를 보이고 요청하지 않는다", async ({
 	page,
 }) => {
 	await page.goto("/me");
 	await page.waitForLoadState("networkidle");
-	await page.getByRole("button", { name: "문자로 신청 내역 받기" }).click();
+	await page.getByRole("button", { name: "신청 내역 불러오기" }).click();
+	await page.getByRole("button", { name: "인증번호 받기" }).click();
 	await expect(page.getByText("이름을 입력해주세요")).toBeVisible();
 	await page.getByLabel("휴대폰 번호").fill("010-12");
 	await expect(
 		page.getByText(/올바른 휴대전화 번호를 입력해주세요/u),
 	).toBeVisible();
-	await expect(page.getByText(/문자를 보냈어요/u)).toHaveCount(0);
+	await expect(page.getByText(/인증번호를 보냈어요/u)).toHaveCount(0);
 });
 
-test("내 신청 내역 찾기: 이름과 번호를 넣으면 찾았는지와 무관하게 문자 발송 안내를 보인다", async ({
+test("내 신청 내역 불러오기 팝업: 이름과 번호를 넣으면 인증번호 입력 단계로 넘어간다", async ({
 	page,
 }) => {
 	const phone = randomMobile();
 	await page.goto("/me");
 	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: "신청 내역 불러오기" }).click();
 	await page.getByLabel("이름").fill("홍길동");
 	await page.getByLabel("휴대폰 번호").fill(phone);
-	await page.getByRole("button", { name: "문자로 신청 내역 받기" }).click();
-	await expect(page.getByText(`${phone}로 문자를 보냈어요`)).toBeVisible();
+	await page.getByRole("button", { name: "인증번호 받기" }).click();
+	await expect(page.getByText(`${phone}로 인증번호를 보냈어요`)).toBeVisible();
+	await expect(page.getByLabel("인증번호 6자리")).toBeVisible();
 });

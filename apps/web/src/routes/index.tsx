@@ -1,11 +1,10 @@
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarX, ReceiptText } from "lucide-react";
 
 import type { listOpenFormsFn } from "../features/forms/functions/public";
 import { openFormsQueryOptions } from "../features/forms/queries";
-import { PublicMenuDrawer } from "../features/submissions/ui/public-menu-drawer";
 import { pageMeta } from "../platform/metadata";
 import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";
@@ -42,16 +41,10 @@ type OpenForm = Awaited<ReturnType<typeof listOpenFormsFn>>[number];
  * 공개 첫 화면: 짧은 소개 → "접수 중인 신청서" 목록. 목록이 첫 화면 안에 보이도록 소개는 낮게 둔다.
  * 개수는 실제 목록 길이에서만 나온다.
  */
-const rootApi = getRouteApi("__root__");
-
 function HomePage() {
 	const { data: forms } = useSuspenseQuery(openFormsQueryOptions());
-	const { vapidPublicKey } = rootApi.useLoaderData();
 	return (
-		<PublicShell
-			headerEnd={<PublicMenuDrawer vapidPublicKey={vapidPublicKey} />}
-			width="max-w-3xl"
-		>
+		<PublicShell width="max-w-3xl">
 			<Intro />
 			<section aria-labelledby={LIST_HEADING_ID} className="mt-10 sm:mt-14">
 				<div className="mb-3 flex items-baseline justify-between px-1">

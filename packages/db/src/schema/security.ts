@@ -50,3 +50,22 @@ export const auditLog = sqliteTable(
 	},
 	(table) => [index("audit_log_at_idx").on(table.at)],
 );
+
+/** 신청 내역 불러오기 SMS 6자리 인증. 전화번호·이름·코드 원문은 저장하지 않고 HMAC 해시만 둔다. */
+export const lookupVerifications = sqliteTable(
+	"lookup_verifications",
+	{
+		id: text("id").primaryKey(),
+		phoneHash: text("phone_hash").notNull(),
+		nameHash: text("name_hash").notNull(),
+		codeHash: text("code_hash").notNull(),
+		attempts: integer("attempts").notNull().default(0),
+		createdAt: integer("created_at").notNull(),
+		expiresAt: integer("expires_at").notNull(),
+		usedAt: integer("used_at"),
+	},
+	(table) => [
+		index("lookup_verifications_expires_idx").on(table.expiresAt),
+		index("lookup_verifications_phone_idx").on(table.phoneHash),
+	],
+);

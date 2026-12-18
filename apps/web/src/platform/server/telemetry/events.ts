@@ -22,6 +22,10 @@ export const SERVER_EVENTS = {
 		fields: ["formsChecked", "matched"],
 		analytics: true,
 	},
+	"submission.lookup_verified": {
+		fields: ["matched"],
+		analytics: true,
+	},
 	"submission.lookup_read_failed": { fields: ["code", "error"] },
 	"submission.lookup_failed": { fields: ["code", "error"] },
 	"notification.enqueue_failed": {
@@ -33,6 +37,14 @@ export const SERVER_EVENTS = {
 	"form.listing_changed": { fields: ["formId", "listed"], analytics: true },
 	"form.sheet_changed": {
 		fields: ["formId", "customSpreadsheet"],
+		analytics: true,
+	},
+	"form.sheet_migrated": {
+		fields: ["formId", "migratedRows", "convertedCells", "validationIssues"],
+		analytics: true,
+	},
+	"form.draft_upgraded": {
+		fields: ["formId", "changes"],
 		analytics: true,
 	},
 	"form.deleted": {

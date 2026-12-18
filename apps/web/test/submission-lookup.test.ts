@@ -1,5 +1,10 @@
 import { deriveDataKeys } from "@jwc/common/crypto";
 import { bytesToBase64 } from "@jwc/common/encoding";
+import { MAX_LOOKUP_CODE_ATTEMPTS } from "@jwc/db/lookup-verifications";
+import type {
+	LookupVerificationCheck,
+	LookupVerificationInsert,
+} from "@jwc/db/lookup-verifications";
 import { parseFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
@@ -9,14 +14,17 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
 	answersMatchName,
-	composeLookupSms,
 	isPhoneIdentified,
+	isValidLookupCode,
+	LOOKUP_CODE_TTL_MS,
 	MAX_LOOKUP_ITEMS,
+	normalizeLookupCode,
 	normalizePersonName,
+	rankLookupSubmissions,
 } from "../src/features/submissions/domain/lookup";
 import type { KeyState } from "../src/features/submissions/domain/submission-plan";
-import { createSubmissionLookup } from "../src/features/submissions/server/lookup-runner";
-import type { LookupDeps } from "../src/features/submissions/server/lookup-runner";
+import { createSubmissionLookupService } from "../src/features/submissions/server/lookup-runner";
+import type { LookupServiceDeps } from "../src/features/submissions/server/lookup-runner";
 import { createSubmitter } from "../src/features/submissions/server/submit-runner";
 
 const OPEN_AT = Date.UTC(2026, 4, 1, 3, 0, 0);
@@ -25,11 +33,9 @@ const RAW = {
 	name: "홍길동",
 	phone: "010-1234-5678",
 	gender: "male",
-	department: "youth1",
 	age_group: "y95",
 	stay_type: "full",
-	tf_team: "none",
-	can_ride: false,
+	tf_team: ["praise"],
 };
 
 function retreat(): FormDefinition {
@@ -49,7 +55,6 @@ interface KeyRow {
 	storedAt: number | null;
 }
 
-/** 제출(claimKey·markStored)과 찾기(findStoredKeys)가 같은 D1 키 표를 보는 메모리 대역 */
 function makeKeyTable() {
 	const rows = new Map<string, KeyRow>();
 	return {
@@ -60,14 +65,11 @@ function makeKeyTable() {
 			now: number;
 		}): Promise<KeyState> => {
 			const found = [...rows.values()].find(
-				(row) =>
-					row.formId === input.formId &&
-					row.identityHash === input.identityHash,
+				(r) =>
+					r.formId === input.formId && r.identityHash === input.identityHash,
 			);
 			const row = found ?? {
-				id: input.id,
-				formId: input.formId,
-				identityHash: input.identityHash,
+				...input,
 				revision: 0,
 				createdAt: input.now,
 				storedAt: null,
@@ -88,14 +90,52 @@ function makeKeyTable() {
 		findStoredKeys: (hashes: readonly string[]) =>
 			Promise.resolve(
 				[...rows.values()].filter(
-					(row) => row.storedAt !== null && hashes.includes(row.identityHash),
+					(r) => r.storedAt !== null && hashes.includes(r.identityHash),
 				),
 			),
 	};
 }
 
-/** 실제 제출 경로로 응답 1건을 저장한 뒤, 같은 키·저장소로 찾기를 만든다 */
-async function makeHarness(overrides: Partial<LookupDeps> = {}) {
+function makeVerificationStore() {
+	const rows = new Map<
+		string,
+		LookupVerificationInsert & { attempts: number; usedAt: number | null }
+	>();
+	return {
+		issue: (row: LookupVerificationInsert) => {
+			for (const existing of rows.values()) {
+				if (existing.phoneHash === row.phoneHash && existing.usedAt === null) {
+					existing.usedAt = row.createdAt;
+				}
+			}
+			rows.set(row.id, { ...row, attempts: 0, usedAt: null });
+			return Promise.resolve();
+		},
+		verifyAndConsume: (input: LookupVerificationCheck) => {
+			const row = rows.get(input.id);
+			if (
+				!row ||
+				row.usedAt !== null ||
+				row.expiresAt <= input.now ||
+				row.attempts >= MAX_LOOKUP_CODE_ATTEMPTS
+			) {
+				return Promise.resolve(false);
+			}
+			if (
+				row.phoneHash === input.phoneHash &&
+				row.nameHash === input.nameHash &&
+				row.codeHash === input.codeHash
+			) {
+				row.usedAt = input.now;
+				return Promise.resolve(true);
+			}
+			row.attempts += 1;
+			return Promise.resolve(false);
+		},
+	};
+}
+
+async function makeHarness(overrides: Partial<LookupServiceDeps> = {}) {
 	const definition = retreat();
 	const store = bindSubmissionStore(createMemorySubmissionStore(), {
 		collection: "retreat",
@@ -120,102 +160,154 @@ async function makeHarness(overrides: Partial<LookupDeps> = {}) {
 		sleep: () => Promise.resolve(),
 	});
 	const submitted = await submit("retreat", RAW, OPEN_AT);
-	const sendSms = vi.fn<LookupDeps["sendSms"]>().mockResolvedValue(undefined);
-	const lookup = createSubmissionLookup({
+	const sendSms = vi
+		.fn<LookupServiceDeps["sendSms"]>()
+		.mockResolvedValue(undefined);
+	let seq = 0;
+	const service = createSubmissionLookupService({
 		brand: "Formpass",
 		dataKeys: () => keyPromise,
 		findStoredKeys: table.findStoredKeys,
+		generateCode: () => "482910",
 		listForms: () =>
 			Promise.resolve([
-				{ id: "f1", definition, read: (id: string) => store.get(id) },
+				{
+					id: "f1",
+					slug: "retreat",
+					status: "open",
+					definition,
+					read: (id: string) => store.get(id),
+				},
 			]),
+		otpHost: () => "forms.example.org",
+		randomId: () => {
+			seq += 1;
+			return `challenge-000${seq}`;
+		},
 		sendSms,
-		submissionLink: (id) => `https://forms.example.org/r/${id}`,
+		verifications: makeVerificationStore(),
 		...overrides,
 	});
-	return { lookup, sendSms, submissionId: submitted.submissionId };
+	return { sendSms, service, submissionId: submitted.submissionId };
 }
 
-describe("신청 내역 찾기 순수 판단", () => {
-	it("이름은 공백·대소문자·유니코드 조합 차이를 무시하고 비교한다", () => {
+describe("신청 내역 불러오기 순수 판단", () => {
+	it("이름·인증번호 정규화와 6자리 유효성을 판정한다", () => {
 		expect(normalizePersonName(" 홍 길동 ")).toBe("홍길동");
 		expect(normalizePersonName("Kim  MinSu")).toBe("kimminsu");
-		expect(normalizePersonName("\u1112\u1169\u11BC")).toBe("홍");
+		expect(normalizeLookupCode("12-34 5678")).toBe("123456");
+		expect(isValidLookupCode("482910")).toBe(true);
+		expect(isValidLookupCode("4829")).toBe(false);
 	});
 
-	it("휴대폰 질문이 식별 키인 폼만 번호로 찾을 수 있다", () => {
+	it("휴대폰 식별 폼·이름 일치·최신순 상위 N건을 계산한다", () => {
 		const definition = retreat();
 		expect(isPhoneIdentified(definition)).toBe(true);
-		expect(
-			isPhoneIdentified({ ...definition, identity: { fieldId: "name" } }),
-		).toBe(false);
-	});
-
-	it("짧은 글 답 중 하나가 이름과 같아야 같은 사람으로 본다", () => {
-		const definition = retreat();
 		expect(answersMatchName(definition, { name: "홍길동" }, "홍 길동")).toBe(
 			true,
 		);
-		expect(answersMatchName(definition, { name: "김철수" }, "홍길동")).toBe(
-			false,
-		);
-	});
-
-	it("문자는 최근 신청부터 최대 개수까지 담고, 찾은 내역이 없으면 만들지 않는다", () => {
-		expect(composeLookupSms("Formpass", [])).toBeNull();
 		const items = Array.from({ length: MAX_LOOKUP_ITEMS + 2 }, (_, index) => ({
+			editable: true,
+			formSlug: `f${index}`,
 			formTitle: `폼${index}`,
-			link: `https://x/r/${index}`,
+			submissionId: `sub-${index}`,
 			submittedAt: index,
 		}));
-		const text = composeLookupSms("Formpass", items) ?? "";
-		expect(text.startsWith("[Formpass] 신청 내역 안내\n- 폼6\n")).toBe(true);
-		expect(text).not.toContain("폼0");
-		expect(text.match(/https:\/\/x\/r\//gu)).toHaveLength(MAX_LOOKUP_ITEMS);
+		const ranked = rankLookupSubmissions(items);
+		expect(ranked).toHaveLength(MAX_LOOKUP_ITEMS);
+		expect(ranked[0]?.formTitle).toBe("폼6");
 	});
 });
 
-describe(createSubmissionLookup, () => {
-	it("제출 때와 같은 식별 해시로 찾아, 이름이 맞으면 그 번호로 신청 내역 링크를 보낸다", async () => {
+describe(createSubmissionLookupService, () => {
+	it("일치하는 내역이 있으면 6자리 인증번호를 문자로 보내고, 검증 통과 시 신청 내역 목록을 반환한다", async () => {
 		const h = await makeHarness();
-		const outcome = await h.lookup({
+		const issued = await h.service.issueChallenge({
 			name: "홍길동",
 			phone: "+82 10 1234 5678",
+			now: OPEN_AT,
 		});
+		const outcome = await issued.deliver();
 		expect(outcome).toStrictEqual({ formsChecked: 1, matched: 1 });
-		expect(h.sendSms).toHaveBeenCalledOnce();
-		const [to, text] = h.sendSms.mock.calls[0] ?? [];
-		expect(to).toBe("01012345678");
-		expect(text).toContain(`https://forms.example.org/r/${h.submissionId}`);
-		expect(text).toContain("2027 겨울 청년부 수련회");
-	});
+		expect(h.sendSms).toHaveBeenCalledExactlyOnceWith(
+			"01012345678",
+			"[Formpass] 인증번호 [482910] (5분 유효)\n\n@forms.example.org #482910",
+		);
 
-	it("이름이 다르거나 번호가 다르면 문자를 보내지 않는다", async () => {
-		const h = await makeHarness();
-		await expect(
-			h.lookup({ name: "김철수", phone: "010-1234-5678" }),
-		).resolves.toStrictEqual({ formsChecked: 1, matched: 0 });
-		await expect(
-			h.lookup({ name: "홍길동", phone: "010-9999-8888" }),
-		).resolves.toStrictEqual({ formsChecked: 1, matched: 0 });
-		expect(h.sendSms).not.toHaveBeenCalled();
-	});
-
-	it("응답 저장소 하나를 읽지 못해도 찾기는 실패하지 않는다", async () => {
-		const definition = retreat();
-		const h = await makeHarness({
-			listForms: () =>
-				Promise.resolve([
-					{
-						id: "f1",
-						definition,
-						read: () => Promise.reject(new Error("sheets down")),
-					},
-				]),
+		const synced = await h.service.verifyChallenge({
+			challengeId: issued.challengeId,
+			code: "482910",
+			name: "홍길동",
+			phone: "010-1234-5678",
+			now: OPEN_AT + 10_000,
 		});
+		expect(synced).toStrictEqual([
+			{
+				editable: true,
+				formSlug: "retreat",
+				formTitle: "2027 겨울 청년부 수련회",
+				submissionId: h.submissionId,
+				submittedAt: OPEN_AT,
+			},
+		]);
+
+		// 1회용: 같은 코드로 재요청하면 거절
 		await expect(
-			h.lookup({ name: "홍길동", phone: "010-1234-5678" }),
-		).resolves.toStrictEqual({ formsChecked: 1, matched: 0 });
+			h.service.verifyChallenge({
+				challengeId: issued.challengeId,
+				code: "482910",
+				name: "홍길동",
+				phone: "010-1234-5678",
+				now: OPEN_AT + 11_000,
+			}),
+		).rejects.toThrow("인증번호가 맞지 않거나 만료되었습니다");
+	});
+
+	it("이름·번호가 다르거나 만료·3회 오입력이면 문자를 보내지 않거나 검증을 거절한다", async () => {
+		const h = await makeHarness();
+		const base = { name: "홍길동", phone: "010-1234-5678" };
+		const wrong = await h.service.issueChallenge({
+			name: "김철수",
+			phone: base.phone,
+			now: OPEN_AT,
+		});
+		await expect(wrong.deliver()).resolves.toStrictEqual({
+			formsChecked: 1,
+			matched: 0,
+		});
 		expect(h.sendSms).not.toHaveBeenCalled();
+
+		const issued = await h.service.issueChallenge({ ...base, now: OPEN_AT });
+		await issued.deliver();
+		const rejected = "인증번호가 맞지 않거나 만료되었습니다";
+		for (let i = 0; i < MAX_LOOKUP_CODE_ATTEMPTS; i += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- 3회 연속 실패 차단을 순서대로 검증한다
+			await expect(
+				h.service.verifyChallenge({
+					...base,
+					challengeId: issued.challengeId,
+					code: "000000",
+					now: OPEN_AT + 1000 + i,
+				}),
+			).rejects.toThrow(rejected);
+		}
+		await expect(
+			h.service.verifyChallenge({
+				...base,
+				challengeId: issued.challengeId,
+				code: "482910",
+				now: OPEN_AT + 2000,
+			}),
+		).rejects.toThrow(rejected);
+
+		const expired = await h.service.issueChallenge({ ...base, now: OPEN_AT });
+		await expect(
+			h.service.verifyChallenge({
+				...base,
+				challengeId: expired.challengeId,
+				code: "482910",
+				now: OPEN_AT + LOOKUP_CODE_TTL_MS + 1,
+			}),
+		).rejects.toThrow(rejected);
 	});
 });

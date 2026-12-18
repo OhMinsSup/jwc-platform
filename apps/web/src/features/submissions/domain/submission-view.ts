@@ -27,10 +27,13 @@ export function maskPhone(formatted: string): string {
 export interface SubmissionView {
 	account: string | null;
 	amount: number | null;
+	/** 폼 정의에 지정된 에이전트 이름 (없으면 기본 서비스 이름 사용) */
+	assistantName: string | null;
 	/** 접수 중이면 수정하러 갈 신청서 주소, 마감·접수 전이면 null */
 	editSlug: string | null;
 	/** 회비 면제 응답이면 면제 이름 (예: "VIP") */
 	exemption: string | null;
+	formSlug: string;
 	formTitle: string;
 	items: { label: string; value: string }[];
 	paid: boolean;
@@ -69,7 +72,9 @@ export function buildSubmissionView(input: {
 }): SubmissionView {
 	const { answers, createdAt, definition, paid } = input;
 	return {
+		assistantName: definition.presentation?.assistantName ?? null,
 		editSlug: input.accepting ? input.slug : null,
+		formSlug: input.slug,
 		formTitle: definition.title,
 		submittedAt: createZoneClock(definition.timezone).dateTime(createdAt),
 		paid,

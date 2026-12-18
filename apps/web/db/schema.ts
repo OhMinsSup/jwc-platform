@@ -10,6 +10,7 @@ export { forms, formVersions } from "@jwc/db/schema/forms";
 export {
 	adminInvites,
 	auditLog,
+	lookupVerifications,
 	rateLimitBuckets,
 } from "@jwc/db/schema/security";
 export {

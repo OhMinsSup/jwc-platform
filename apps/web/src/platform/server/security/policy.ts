@@ -20,6 +20,7 @@ export const RATE_LIMITS = {
 	submission_view: { max: 60, windowMs: 10 * MINUTE_MS },
 	submission_lookup: { max: 5, windowMs: 10 * MINUTE_MS },
 	submission_lookup_phone: { max: 3, windowMs: 60 * MINUTE_MS },
+	submission_lookup_verify: { max: 10, windowMs: 10 * MINUTE_MS },
 	push_subscribe: { max: 30, windowMs: 10 * MINUTE_MS },
 	admin_auth: { max: 10, windowMs: 10 * MINUTE_MS },
 	admin_sms: { max: 3, windowMs: 10 * MINUTE_MS },

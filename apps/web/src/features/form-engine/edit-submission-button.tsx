@@ -2,13 +2,37 @@ import { Button } from "@jwc/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PencilLine } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { getSubmissionEditDraftFn } from "../submissions/functions";
 import { seedDraft } from "./store";
 
 const NETWORK_MESSAGE =
 	"신청 내용을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+
+/** 저장된 신청 내역을 초안으로 불러오고 신청서 화면으로 이동하는 비동기 액션 (실패 시 오류 문장 반환) */
+export function useLoadSubmissionToDraft() {
+	const navigate = useNavigate();
+	return useCallback(
+		async (submissionId: string): Promise<string | null> => {
+			try {
+				const result = await getSubmissionEditDraftFn({
+					data: { id: submissionId },
+				});
+				if (!result.ok) {
+					return result.message;
+				}
+				const { answers, masked, slug } = result.data;
+				seedDraft(slug, answers, { masked, submissionId });
+				await navigate({ params: { slug }, to: "/f/$slug" });
+				return null;
+			} catch {
+				return NETWORK_MESSAGE;
+			}
+		},
+		[navigate],
+	);
+}
 
 /**
  * 신청 내역 → 수정하기: 저장된 답(식별·전화번호는 가린 값만)을 신청서 초안으로 채운 뒤 신청서로 보낸다.
@@ -21,21 +45,16 @@ export function EditSubmissionButton({
 	className?: string;
 	submissionId: string;
 }) {
-	const navigate = useNavigate();
+	const loadToDraft = useLoadSubmissionToDraft();
 	const [error, setError] = useState<string | null>(null);
 	const mutation = useMutation({
-		mutationFn: () => getSubmissionEditDraftFn({ data: { id: submissionId } }),
+		mutationFn: () => loadToDraft(submissionId),
 		onMutate: () => setError(null),
-		onSuccess: async (result) => {
-			if (!result.ok) {
-				setError(result.message);
-				return;
+		onSuccess: (message) => {
+			if (message) {
+				setError(message);
 			}
-			const { answers, masked, slug } = result.data;
-			seedDraft(slug, answers, { masked, submissionId });
-			await navigate({ to: "/f/$slug", params: { slug } });
 		},
-		onError: () => setError(NETWORK_MESSAGE),
 	});
 	return (
 		<div className={className}>

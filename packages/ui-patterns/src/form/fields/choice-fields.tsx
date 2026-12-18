@@ -1,4 +1,5 @@
 import type { ChoiceOption, FieldOf } from "@jwc/form-core/definition/fields";
+import { Button } from "@jwc/ui/components/button";
 import { RadioGroup, RadioOption } from "@jwc/ui/components/radio-group";
 import { Toggle, ToggleGroup } from "@jwc/ui/components/toggle-group";
 import { Check } from "lucide-react";
@@ -56,6 +57,22 @@ interface SingleChoiceViewProps {
 	invalid: boolean;
 	onSelect: (value: string) => void;
 	selected: string | undefined;
+}
+
+function ClearSelectionButton({ onClear }: { onClear: () => void }) {
+	return (
+		<div>
+			<Button
+				className="text-muted-foreground h-auto px-1 py-0.5 text-xs"
+				onClick={onClear}
+				size="sm"
+				type="button"
+				variant="ghost"
+			>
+				선택 해제
+			</Button>
+		</div>
+	);
 }
 
 function ChoiceDropdown({
@@ -147,20 +164,31 @@ export function SingleChoiceField({
 	value,
 	onChange,
 }: FieldProps<FieldOf<"single_choice">>) {
+	const selected = typeof value === "string" ? value : undefined;
 	const view: SingleChoiceViewProps = {
 		field,
 		inputId,
 		invalid,
 		onSelect: onChange,
-		selected: typeof value === "string" ? value : undefined,
+		selected,
 	};
+	let control = <ChoiceChips {...view} />;
 	if (field.display === "dropdown") {
-		return <ChoiceDropdown {...view} />;
+		control = <ChoiceDropdown {...view} />;
+	} else if (field.display === "cards") {
+		control = <ChoiceCards {...view} />;
 	}
-	if (field.display === "cards") {
-		return <ChoiceCards {...view} />;
+	if (field.required) {
+		return control;
 	}
-	return <ChoiceChips {...view} />;
+	return (
+		<div className="space-y-1.5">
+			{control}
+			{selected !== undefined && (
+				<ClearSelectionButton onClear={() => onChange(undefined)} />
+			)}
+		</div>
+	);
 }
 
 export function MultiChoiceField({

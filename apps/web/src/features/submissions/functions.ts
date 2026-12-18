@@ -11,8 +11,12 @@ import { toResult } from "../../platform/server/server-fn";
 import { ID, SLUG } from "../../platform/server/validation";
 import { adminOnly } from "../admin-access/server/admin-only";
 import { audited } from "../admin-access/server/audit";
+import { isValidLookupCode } from "./domain/lookup";
 import { listSubmissionTable } from "./server/admin-submissions";
-import { requestSubmissionLookup } from "./server/lookup";
+import {
+	requestSubmissionLookupCode,
+	verifySubmissionLookupCode,
+} from "./server/lookup";
 import { markPaid } from "./server/mark-paid";
 import {
 	loadSubmissionEditDraft,
@@ -92,31 +96,31 @@ export const getSubmissionEditDraftFn = createServerFn({ method: "POST" })
 
 const MAX_NAME_LENGTH = 40;
 const MAX_PHONE_INPUT = 20;
+const MAX_CODE_INPUT = 12;
+
+const LookupIdentityInput = z.object({
+	name: z.string().trim().min(1, "이름을 입력해주세요").max(MAX_NAME_LENGTH),
+	phone: z
+		.string()
+		.max(MAX_PHONE_INPUT)
+		.refine(
+			isValidPhone,
+			"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)",
+		),
+});
 
 /**
- * 신청 내역 찾기: 이름 + 휴대폰 번호가 맞는 신청 내역 링크를 그 번호로 문자 발송한다.
- * 찾았는지 여부는 돌려주지 않는다 (남의 신청 여부를 알아낼 수 없게). 번호당 제한으로 문자 폭탄을 막는다.
+ * 신청 내역 불러오기 1단계: 이름 + 휴대폰 번호로 6자리 인증번호를 문자로 발송한다.
+ * 일치 여부는 응답으로 드러내지 않고, 번호당 제한으로 문자 남용을 막는다.
  */
-export const requestSubmissionLookupFn = createServerFn({ method: "POST" })
+export const requestSubmissionLookupCodeFn = createServerFn({ method: "POST" })
 	.validator(
-		z.object({
-			name: z
-				.string()
-				.trim()
-				.min(1, "이름을 입력해주세요")
-				.max(MAX_NAME_LENGTH),
-			phone: z
-				.string()
-				.max(MAX_PHONE_INPUT)
-				.refine(
-					isValidPhone,
-					"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)",
-				),
+		LookupIdentityInput.extend({
 			turnstileToken: z.string().max(MAX_TOKEN_LENGTH).optional(),
 		}),
 	)
 	.handler(({ data }) =>
-		toResult("public.submissionLookup", async () => {
+		toResult("public.submissionLookupRequest", async () => {
 			const now = Date.now();
 			const ip = clientIpOf(getRequestHeaders());
 			await enforceRateLimit("submission_lookup", ip, now);
@@ -126,9 +130,40 @@ export const requestSubmissionLookupFn = createServerFn({ method: "POST" })
 				normalizePhone(data.phone),
 				now,
 			);
-			// 찾기·문자는 응답 뒤에 실행한다: 찾았는지가 응답 시간이나 실패로 드러나지 않게
-			requestSubmissionLookup({ name: data.name, phone: data.phone });
-			return { requested: true as const };
+			return await requestSubmissionLookupCode(
+				{ name: data.name, phone: data.phone },
+				now,
+			);
+		}),
+	);
+
+/**
+ * 신청 내역 불러오기 2단계: 6자리 인증번호를 검증하고 일치하는 신청 내역 목록을 반환한다.
+ */
+export const verifySubmissionLookupCodeFn = createServerFn({ method: "POST" })
+	.validator(
+		LookupIdentityInput.extend({
+			challengeId: ID,
+			code: z
+				.string()
+				.max(MAX_CODE_INPUT)
+				.refine(isValidLookupCode, "6자리 인증번호를 입력해주세요"),
+		}),
+	)
+	.handler(({ data }) =>
+		toResult("public.submissionLookupVerify", async () => {
+			const now = Date.now();
+			const ip = clientIpOf(getRequestHeaders());
+			await enforceRateLimit("submission_lookup_verify", ip, now);
+			return await verifySubmissionLookupCode(
+				{
+					challengeId: data.challengeId,
+					code: data.code,
+					name: data.name,
+					phone: data.phone,
+				},
+				now,
+			);
 		}),
 	);
 

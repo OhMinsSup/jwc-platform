@@ -6,8 +6,12 @@ import { ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AgentAvatar, TypingDots } from "./agent-avatar";
+import { agentIntroFor } from "./chat-prompt-text";
+import { TypedText, useTypewriterSequence } from "./typewriter";
+import type { TypewriterSequenceState } from "./typewriter";
 
 const MAX_PROGRESS_DOTS = 10;
+const THINKING_DELAY_MS = 240;
 
 function dotState(
 	index: number,
@@ -19,39 +23,106 @@ function dotState(
 	return index === currentIndex ? "current" : "next";
 }
 
+/** 질문의 설명 → 타이틀 순차 타이핑 상태 */
+export function useFieldPromptSequence(
+	field: FieldDef,
+	active: boolean,
+	responding: boolean,
+): { intro: string; seq: TypewriterSequenceState } {
+	const intro = agentIntroFor(field);
+	const seq = useTypewriterSequence(intro, field.label, {
+		active,
+		initialDelayMs: active && responding ? THINKING_DELAY_MS : 0,
+	});
+	return { intro, seq };
+}
+
+export function AgentAuthorRow({
+	assistantName,
+	isEditing = false,
+}: {
+	assistantName: string;
+	isEditing?: boolean;
+}) {
+	return (
+		<div className="ob-msg-agent-name flex items-center gap-2">
+			<span className="text-muted-foreground type-caption1">
+				{assistantName}
+			</span>
+			{isEditing && (
+				<Badge className="type-caption2 h-5 rounded-full px-2">
+					답변 수정 중
+				</Badge>
+			)}
+		</div>
+	);
+}
+
+export function AgentIntroBubble({
+	intro,
+	responding,
+	seq,
+}: {
+	intro: string;
+	responding: boolean;
+	seq: TypewriterSequenceState;
+}) {
+	return (
+		<div
+			className="ob-bubble-agent ob-bubble-intro"
+			data-responding={responding ? "true" : undefined}
+			data-streamed="true"
+			data-thinking={seq.thinking ? "true" : undefined}
+		>
+			{responding && <TypingDots live={seq.thinking} />}
+			<p className="ob-bubble-content text-muted-foreground type-label2 leading-relaxed whitespace-pre-line">
+				<TypedText
+					text={intro}
+					typing={seq.firstTyping}
+					visible={seq.firstVisible}
+				/>
+			</p>
+		</div>
+	);
+}
+
+function promptCardAttrs(hasIntro: boolean, seq: TypewriterSequenceState) {
+	return {
+		"data-body-ready": seq.secondDone ? "true" : "false",
+		"data-pending": hasIntro && !seq.secondStarted ? "true" : undefined,
+		"data-streamed": "true",
+	};
+}
+
 export function PromptAgentShell({
 	assistantName,
+	intro,
 	isEditing,
 	progress,
 	responding = false,
+	seq,
 	children,
 }: {
 	assistantName: string;
+	intro: string;
 	isEditing: boolean;
 	progress: ConversationProgress;
 	responding?: boolean;
+	seq: TypewriterSequenceState;
 	children: ReactNode;
 }) {
+	const hasIntro = intro.length > 0;
 	return (
 		<div className="ob-msg-agent">
-			<div className="ob-msg-agent-name flex items-center gap-2">
-				<span className="text-muted-foreground type-caption1">
-					{assistantName}
-				</span>
-				{isEditing && (
-					<Badge className="type-caption2 h-5 rounded-full px-2">
-						답변 수정 중
-					</Badge>
-				)}
-			</div>
+			<AgentAuthorRow assistantName={assistantName} isEditing={isEditing} />
 			<div className="ob-msg-agent-avatar">
 				<AgentAvatar mood="listening" progress={progress} size="sm" />
 			</div>
-			<div className="ob-msg-agent-body">
-				<div
-					className="ob-prompt-card"
-					data-responding={responding ? "true" : undefined}
-				>
+			<div className="ob-msg-agent-body ob-msg-agent-stack">
+				{hasIntro && (
+					<AgentIntroBubble intro={intro} responding={responding} seq={seq} />
+				)}
+				<div className="ob-prompt-card" {...promptCardAttrs(hasIntro, seq)}>
 					{children}
 				</div>
 			</div>
@@ -61,28 +132,26 @@ export function PromptAgentShell({
 
 export function PromptCardHeader({
 	field,
-	responding = false,
+	seq,
 }: {
 	field: FieldDef;
-	responding?: boolean;
+	seq: TypewriterSequenceState;
 }) {
 	return (
 		<header className="ob-prompt-header space-y-1 px-2.5 pb-2.5">
-			{responding && <TypingDots />}
 			<div className="ob-bubble-content space-y-1">
 				<p className="type-body1 font-semibold [overflow-wrap:anywhere]">
-					{field.label}
-					{field.required && (
+					<TypedText
+						text={field.label}
+						typing={seq.secondTyping}
+						visible={seq.secondVisible}
+					/>
+					{field.required && seq.secondDone && (
 						<span aria-label="필수" className="text-destructive ml-0.5">
 							*
 						</span>
 					)}
 				</p>
-				{field.description && (
-					<p className="text-muted-foreground type-label2 whitespace-pre-line">
-						{field.description}
-					</p>
-				)}
 			</div>
 		</header>
 	);

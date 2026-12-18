@@ -4,11 +4,15 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { ChatView } from "@jwc/ui-patterns/chat/chat-view";
 import { FormStepView } from "@jwc/ui-patterns/form/form-view";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 
-import { BRAND_NAME } from "../../platform/brand";
+import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { useHumanCheck } from "../../platform/ui/human-check";
 import { lockedEditDefinition } from "../submissions/domain/edit-lock";
+import { useDeviceSubmissions } from "../submissions/ui/device-submissions";
+import { SubmissionLookupDialog } from "../submissions/ui/lookup-form";
+import { useLoadSubmissionToDraft } from "./edit-submission-button";
 import {
 	clearDraft,
 	setDraftAnswer,
@@ -175,6 +179,54 @@ function useRunnerBindings(
 	};
 }
 
+function ChatModeStage(props: {
+	asHeading: boolean;
+	definition: FormDefinition;
+	editId: string | undefined;
+	preview: boolean;
+	state: ReturnType<typeof useRunnerBindings>;
+	turnstileSiteKey: string | null;
+}) {
+	const navigate = useNavigate();
+	const submissions = useDeviceSubmissions();
+	const loadToDraft = useLoadSubmissionToDraft();
+	const [lookupOpen, setLookupOpen] = useState(false);
+	const handleSelectSubmission = (submissionId: string) => {
+		navigate({ params: { id: submissionId }, to: "/r/$id" }).catch(() => false);
+	};
+	return (
+		<div className="jwc-mode-stage" key="chat">
+			<ChatView
+				answers={props.state.answers}
+				asHeading={props.asHeading}
+				assistantName={
+					props.definition.presentation?.assistantName ?? BRAND_NAME
+				}
+				definition={props.definition}
+				githubUrl={BRAND_GITHUB_URL}
+				isEditingSubmission={Boolean(props.editId)}
+				onOpenLookup={props.preview ? undefined : () => setLookupOpen(true)}
+				onReset={props.state.handleReset}
+				onSelectSubmission={props.preview ? undefined : handleSelectSubmission}
+				onSetAnswer={props.state.handleSetAnswer}
+				onSubmit={props.state.handleChatSubmit}
+				preview={props.preview}
+				skipped={props.state.skipped}
+				submissions={props.preview ? undefined : submissions}
+				submitState={props.state.submitState}
+			/>
+			{!props.preview && (
+				<SubmissionLookupDialog
+					onEditSubmission={(item) => loadToDraft(item.submissionId)}
+					onOpenChange={setLookupOpen}
+					open={lookupOpen}
+					turnstileSiteKey={props.turnstileSiteKey}
+				/>
+			)}
+		</div>
+	);
+}
+
 /**
  * 공개·미리보기 폼 실행 어댑터.
  * 상태(TanStack Store 초안), 제출(TanStack Query 뮤테이션), Turnstile을
@@ -186,24 +238,16 @@ export function FormRunner(props: FormRunnerProps) {
 	const { definition } = editable;
 	const state = useRunnerBindings(props, editable);
 
-	const mode = presentationModeOf(definition);
-
-	if (mode === "chat") {
+	if (presentationModeOf(definition) === "chat") {
 		return (
-			<div className="jwc-mode-stage" key="chat">
-				<ChatView
-					answers={state.answers}
-					asHeading={asHeading}
-					assistantName={definition.presentation?.assistantName ?? BRAND_NAME}
-					definition={definition}
-					onReset={state.handleReset}
-					onSetAnswer={state.handleSetAnswer}
-					onSubmit={state.handleChatSubmit}
-					preview={preview}
-					skipped={state.skipped}
-					submitState={state.submitState}
-				/>
-			</div>
+			<ChatModeStage
+				asHeading={asHeading}
+				definition={definition}
+				editId={editable.editId}
+				preview={preview}
+				state={state}
+				turnstileSiteKey={props.turnstileSiteKey ?? null}
+			/>
 		);
 	}
 

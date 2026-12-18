@@ -2,7 +2,7 @@
 import type { Answers, AnswerValue } from "@jwc/form-core/answers/value";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -233,20 +233,62 @@ describe("@jwc/ui-patterns form & chat 모듈", () => {
 		expect(onSubmit).toHaveBeenCalledWith({ phone: "01012345678" });
 	});
 
-	it("플로팅 대화 헤더에서 에이전트 허브(3탭)와 좌측 내비게이션 드로어를 열고 이동한다", async () => {
+	it("플로팅 대화 헤더에서 좌측 내비게이션 드로어를 열고, 별도 허브 팝업은 두지 않는다", async () => {
 		const user = userEvent.setup();
 		render(<ChatHarness onSubmit={vi.fn<(answers: Answers) => void>()} />);
 
-		await user.click(
-			screen.getByRole("button", { name: /안내 에이전트 정보/u }),
-		);
-		expect(screen.getByText("확인할 항목")).toBeDefined();
-		await user.click(screen.getByRole("radio", { name: "신청서 안내" }));
-		expect(screen.getByText("신청서 안내")).toBeDefined();
-		await user.click(screen.getByRole("button", { name: "닫기" }));
+		expect(
+			screen.queryByRole("button", { name: /안내 에이전트 정보/u }),
+		).toBeNull();
 
 		await user.click(screen.getByRole("button", { name: "대화 메뉴 열기" }));
-		expect(screen.getByRole("navigation", { name: "신청 단계" })).toBeDefined();
-		expect(screen.getByText("입력한 답변")).toBeDefined();
+		expect(
+			screen.getByRole("region", { name: "광림수도원 길찾기" }),
+		).toBeDefined();
+		expect(screen.queryByRole("region", { name: "입력한 답변" })).toBeNull();
+		expect(screen.queryByRole("navigation", { name: "신청 단계" })).toBeNull();
+	});
+
+	it("에이전트는 설명 메시지를 먼저 한 글자씩 타이핑한 뒤 다음 메시지로 입력 타이틀을 이어서 보낸다", () => {
+		vi.useFakeTimers();
+		try {
+			const def: FormDefinition = {
+				...PHONE_DEFINITION,
+				fields: [
+					{
+						id: "phone",
+						type: "phone",
+						label: "전화번호",
+						description: "안내 문자를 받을 번호예요.",
+						required: true,
+					},
+				],
+			};
+			const { container } = render(
+				<ChatHarness
+					definition={def}
+					onSubmit={vi.fn<(answers: Answers) => void>()}
+				/>,
+			);
+			const introBubble =
+				container.querySelector<HTMLElement>(".ob-bubble-intro");
+			const titleBubble =
+				container.querySelector<HTMLElement>(".ob-bubble-title");
+			expect(introBubble?.textContent).toContain("안내 문자를 받을 번호예요.");
+			expect(titleBubble?.dataset.pending).toBe("true");
+			act(() => {
+				vi.advanceTimersByTime(100);
+			});
+			expect(
+				introBubble?.querySelector('[aria-hidden="true"]')?.textContent?.length,
+			).toBeGreaterThan(0);
+			act(() => {
+				vi.advanceTimersByTime(2500);
+			});
+			expect(titleBubble?.dataset.pending).toBeUndefined();
+			expect(titleBubble?.textContent).toContain("전화번호");
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

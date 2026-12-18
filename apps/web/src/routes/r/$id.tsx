@@ -1,16 +1,27 @@
-import { formatWon, paymentStateOf } from "@jwc/form-core/payment";
-import type { PaymentState } from "@jwc/form-core/payment";
-import { VenueDirections } from "@jwc/ui-patterns/components/map-directions";
-import { StatusBadge } from "@jwc/ui-patterns/components/status-badge";
+import { paymentStateOf } from "@jwc/form-core/payment";
+import { ChatReceiptView } from "@jwc/ui-patterns/chat/chat-receipt-view";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+	createFileRoute,
+	getRouteApi,
+	notFound,
+	useNavigate,
+} from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
-import { EditSubmissionButton } from "../../features/form-engine/edit-submission-button";
+import {
+	EditSubmissionButton,
+	useLoadSubmissionToDraft,
+} from "../../features/form-engine/edit-submission-button";
+import { DevicePushSection } from "../../features/push/ui/device-push-section";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
-import { recordDeviceSubmission } from "../../features/submissions/ui/device-submissions";
-import { PublicMenuDrawer } from "../../features/submissions/ui/public-menu-drawer";
+import {
+	recordDeviceSubmission,
+	useDeviceSubmissions,
+} from "../../features/submissions/ui/device-submissions";
+import { SubmissionLookupDialog } from "../../features/submissions/ui/lookup-form";
 import { track } from "../../platform/analytics/client";
+import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { pageMeta } from "../../platform/metadata";
 import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";
@@ -35,137 +46,106 @@ export const Route = createFileRoute("/r/$id")({
 	component: SubmissionPage,
 });
 
-/** 납입 상태 → 배지. 확인된 납입은 positive, 대기는 cautionary, 낼 돈이 없으면(면제) brand (색 + 점 + 글자) */
-const PAYMENT_BADGE: Record<
-	PaymentState,
-	{ label: string; tone: "positive" | "cautionary" | "brand" }
-> = {
-	paid: {
-		label: "입금 확인",
-		tone: "positive",
-	},
-	unpaid: {
-		label: "입금 대기",
-		tone: "cautionary",
-	},
-	free: {
-		label: "회비 면제",
-		tone: "brand",
-	},
-};
-
-/** 답변 목록 (저장소에 저장된 뒤에만 이 화면에 온다) */
-function AnswerList({
-	items,
-}: {
-	items: readonly { label: string; value: string }[];
-}) {
-	return (
-		<dl className="bg-card border-border divide-rule divide-y rounded-2xl border px-4 sm:px-5">
-			{items.map((item) => (
-				<div
-					className="type-body2 flex flex-col gap-0.5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
-					key={item.label}
-				>
-					<dt className="text-muted-foreground shrink-0 sm:max-w-[45%]">
-						{item.label}
-					</dt>
-					<dd className="min-w-0 font-medium [overflow-wrap:anywhere] whitespace-pre-line sm:text-right">
-						{item.value}
-					</dd>
-				</div>
-			))}
-		</dl>
-	);
-}
-
 const rootApi = getRouteApi("__root__");
 
-function PaymentNotice({
-	account,
-	amount,
-	exemption,
-	payment,
-}: {
-	account: string | null;
-	amount: number | null;
-	exemption: string | null;
-	payment: PaymentState | null;
-}) {
-	return (
-		<>
-			{exemption && (
-				<p className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
-					회비 면제 대상({exemption})이에요. 따로 입금하지 않으셔도 됩니다.
-				</p>
-			)}
-			{payment === "unpaid" && amount !== null && (
-				<section className="bg-raised border-border type-body2 mt-4 rounded-2xl border p-5">
-					<p className="flex flex-wrap items-baseline justify-between gap-2">
-						<span className="text-muted-foreground">납부 금액</span>
-						<strong className="text-lg font-bold tabular-nums">
-							{formatWon(amount)}
-						</strong>
-					</p>
-					{account && (
-						<p className="mt-2 font-semibold [overflow-wrap:anywhere] tabular-nums">
-							{account}
-						</p>
-					)}
-				</section>
-			)}
-		</>
-	);
+function useReceiptNavigation(formSlug: string) {
+	const navigate = useNavigate();
+	return {
+		handleGoForm: () => {
+			navigate({ params: { slug: formSlug }, to: "/f/$slug" }).catch(
+				() => false,
+			);
+		},
+		handleGoHome: () => {
+			navigate({ to: "/" }).catch(() => false);
+		},
+		handleSelectSubmission: (submissionId: string) => {
+			navigate({ params: { id: submissionId }, to: "/r/$id" }).catch(
+				() => false,
+			);
+		},
+	};
+}
+
+function useSyncReceiptDevice(id: string, formSlug: string, formTitle: string) {
+	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
+	useEffect(() => {
+		track("submission_viewed");
+		recordDeviceSubmission({ formSlug, formTitle, submissionId: id });
+	}, [id, formSlug, formTitle]);
+}
+
+function buildPushIds(
+	currentId: string,
+	submissions: readonly { submissionId: string }[],
+): string[] {
+	return [
+		currentId,
+		...submissions
+			.map((item) => item.submissionId)
+			.filter((subId) => subId !== currentId),
+	];
+}
+
+function renderPushSection(
+	vapidPublicKey: string | null,
+	id: string,
+	submissions: readonly { submissionId: string }[],
+	unpaid: boolean,
+) {
+	return vapidPublicKey ? (
+		<DevicePushSection
+			includePaymentNotice={unpaid}
+			targetSubmissionIds={buildPushIds(id, submissions)}
+			vapidPublicKey={vapidPublicKey}
+		/>
+	) : null;
 }
 
 function SubmissionPage() {
 	const { id } = Route.useParams();
 	const fallback = Route.useLoaderData();
-	const { vapidPublicKey } = rootApi.useLoaderData();
+	const { turnstileSiteKey, vapidPublicKey } = rootApi.useLoaderData();
 	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
 	const view = result.ok ? result.data : fallback;
-	const payment =
-		view.amount === null ? null : paymentStateOf(view.amount, view.paid);
-	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
-	useEffect(() => {
-		track("submission_viewed");
-		recordDeviceSubmission({ formTitle: view.formTitle, submissionId: id });
-	}, [id, view.formTitle]);
+	const submissions = useDeviceSubmissions();
+	const loadToDraft = useLoadSubmissionToDraft();
+	const nav = useReceiptNavigation(view.formSlug);
+	const [lookupOpen, setLookupOpen] = useState(false);
+
+	useSyncReceiptDevice(id, view.formSlug, view.formTitle);
+	const unpaid =
+		view.amount !== null && paymentStateOf(view.amount, view.paid) === "unpaid";
+
 	return (
-		<PublicShell
-			headerEnd={
-				<PublicMenuDrawer
-					currentSubmissionId={id}
-					includePaymentNotice={payment === "unpaid"}
-					vapidPublicKey={vapidPublicKey}
-				/>
-			}
-		>
-			<div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0">
-					<p className="text-muted-foreground truncate text-sm font-semibold">
-						{view.formTitle}
-					</p>
-					<h1 className="type-title2 mt-1 font-bold">신청 내역</h1>
-					<p className="text-faint-foreground type-label2 mt-2 tabular-nums">
-						신청일시 <DateTimeText value={view.submittedAt} />
-					</p>
-				</div>
-				{payment && (
-					<StatusBadge className="shrink-0" {...PAYMENT_BADGE[payment]} />
-				)}
-			</div>
-			<AnswerList items={view.items} />
-			{view.editSlug && (
-				<EditSubmissionButton className="mt-4" submissionId={id} />
-			)}
-			<PaymentNotice
+		<PublicShell compact header={false} width="max-w-3xl">
+			<ChatReceiptView
 				account={view.account}
 				amount={view.amount}
+				assistantName={view.assistantName ?? BRAND_NAME}
+				currentSubmissionId={id}
+				editAction={
+					view.editSlug ? <EditSubmissionButton submissionId={id} /> : undefined
+				}
 				exemption={view.exemption}
-				payment={payment}
+				formTitle={view.formTitle}
+				githubUrl={BRAND_GITHUB_URL}
+				items={view.items}
+				onGoForm={nav.handleGoForm}
+				onGoHome={nav.handleGoHome}
+				onOpenLookup={() => setLookupOpen(true)}
+				onSelectSubmission={nav.handleSelectSubmission}
+				paid={view.paid}
+				pushSection={renderPushSection(vapidPublicKey, id, submissions, unpaid)}
+				submissions={submissions}
+				submittedAt={<DateTimeText value={view.submittedAt} />}
 			/>
-			<VenueDirections className="mt-4" variant="card" />
+			<SubmissionLookupDialog
+				onEditSubmission={(item) => loadToDraft(item.submissionId)}
+				onOpenChange={setLookupOpen}
+				open={lookupOpen}
+				turnstileSiteKey={turnstileSiteKey}
+			/>
 		</PublicShell>
 	);
 }

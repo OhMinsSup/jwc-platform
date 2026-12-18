@@ -128,7 +128,7 @@ test("모든 화면이 접수표 앱 아이콘과 manifest를 내려준다", asy
 	expect(missing.status()).toBe(404);
 });
 
-test("머리와 바닥은 특정 단체가 아닌 서비스 이름으로 안내한다", async ({
+test("서비스 머리 줄은 특정 단체가 아닌 서비스 이름으로 안내하고 사이트 바닥은 두지 않는다", async ({
 	page,
 }) => {
 	await page.goto("/");
@@ -136,12 +136,18 @@ test("머리와 바닥은 특정 단체가 아닌 서비스 이름으로 안내�
 	await expect(
 		header.getByRole("link", { name: "Formpass 처음 화면", exact: true }),
 	).toBeVisible();
-	const footer = page.getByRole("contentinfo");
-	await expect(footer).toContainText("Formpass");
-	await expect(footer).toContainText("신청 폼부터 접수 안내까지");
-	// 폼 내용은 운영자가 정하므로 서비스 틀(머리·바닥)만 확인한다
+	await expect(
+		header.getByRole("link", { name: "신청서 목록", exact: true }),
+	).toHaveCount(0);
+	await expect(
+		header.getByRole("link", { name: "내 신청 내역", exact: true }),
+	).toHaveCount(0);
+	await expect(header.getByRole("button", { name: "메뉴 열기" })).toHaveCount(
+		0,
+	);
+	// 폼 내용은 운영자가 정하므로 서비스 머리 줄만 확인한다
 	await expect(header).not.toContainText("청년부");
-	await expect(footer).not.toContainText("청년부");
+	await expect(page.getByRole("contentinfo")).toHaveCount(0);
 });
 
 test("공유 미리보기는 사이트 출처의 절대 주소로 OG 이미지를 가리킨다", async ({

@@ -138,11 +138,11 @@ async function assertPreviewResponsiveAndFullscreen(
 	// 전체 화면 안의 중첩 드로어(대화 메뉴)가 가려지거나 막히지 않고 정상 동작하는지 확인
 	// 메뉴가 열리면 미리보기 화면 전체가 서랍 옆으로 밀리고, 닫히면 제자리로 돌아온다
 	await dialog.getByRole("button", { name: "대화 메뉴 열기" }).click();
-	const nav = page.getByRole("navigation", { name: "신청 단계" });
-	await expect(nav).toBeVisible();
+	const directions = page.getByRole("region", { name: "광림수도원 길찾기" });
+	await expect(directions).toBeVisible();
 	await expectPushedBesideDrawer(dialog);
 	await page.keyboard.press("Escape");
-	await expect(nav).toBeHidden();
+	await expect(directions).toBeHidden();
 	await expectPushReset(dialog);
 	await expect(dialog).toBeVisible();
 
@@ -297,9 +297,9 @@ async function assertAdminMenuPush(page: Page) {
 	await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
 	await expect(menuLink(page, "폼")).toBeVisible();
 	// 같은 화면의 미리보기 대화 메뉴(다른 push 서랍)는 함께 열리지 않는다
-	await expect(page.getByRole("navigation", { name: "신청 단계" })).toHaveCount(
-		0,
-	);
+	await expect(
+		page.getByRole("region", { name: "광림수도원 길찾기" }),
+	).toHaveCount(0);
 	await expectPushedBesideDrawer(body);
 	await page.keyboard.press("Escape");
 	await expect(menuLink(page, "폼")).toBeHidden();

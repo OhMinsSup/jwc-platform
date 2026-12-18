@@ -73,7 +73,9 @@ export function EntryDialog({
 				<AlertDialogHeader>
 					<AlertDialogTitle>{field.label}</AlertDialogTitle>
 					{field.description && (
-						<AlertDialogDescription>{field.description}</AlertDialogDescription>
+						<AlertDialogDescription className="whitespace-pre-line">
+							{field.description}
+						</AlertDialogDescription>
 					)}
 				</AlertDialogHeader>
 				<AlertDialogFooter>

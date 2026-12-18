@@ -1,6 +1,7 @@
 import { createAdminInvitesRepository } from "@jwc/db/admin-invites";
 import { createAuditRepository } from "@jwc/db/audit";
 import { createFormsRepository } from "@jwc/db/forms";
+import { createLookupVerificationsRepository } from "@jwc/db/lookup-verifications";
 import { createPushSubscriptionsRepository } from "@jwc/db/push-subscriptions";
 import { createRateLimitStore } from "@jwc/db/rate-limit";
 import { createSubmissionsRepository } from "@jwc/db/submissions";
@@ -19,4 +20,5 @@ export const submissionsRepo = createSubmissionsRepository(db);
 export const pushSubscriptionsRepo = createPushSubscriptionsRepository(db);
 export const adminInvitesRepo = createAdminInvitesRepository(db);
 export const auditRepo = createAuditRepository(db);
+export const lookupVerificationsRepo = createLookupVerificationsRepository(db);
 export const rateLimitStore = createRateLimitStore(db);
