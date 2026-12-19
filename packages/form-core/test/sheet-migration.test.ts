@@ -252,7 +252,6 @@ describe(planSheetMigration, () => {
 
 		expect(driver.answers).toMatchObject({
 			ride_mode: "offer",
-			ride_details: "금 19시 교회 출발 3명",
 		});
 		expect(driver.answers.tf_team).toBeUndefined();
 		expect(driver.paid).toBe(true);

@@ -5,18 +5,10 @@ import {
 	isDisplayOnly,
 } from "@jwc/form-core/definition/fields";
 import { RESERVED_TEMPLATE_KEYS } from "@jwc/form-core/definition/reserved";
-import { RETREAT_RIDE_FIELD_IDS } from "@jwc/form-core/samples/retreat-ride";
+import { isKnownRetreatFieldId } from "@jwc/form-core/samples/retreat-ride";
 import type { FakeSheets } from "@jwc/google/testing";
 
 const TEMPLATE_TOKEN = /\{\{\s*(?<key>[a-z][a-z0-9_]*)\s*\}\}/gu;
-const CANONICAL_RETREAT_IDS = new Set([
-	"department",
-	"arrival_at",
-	"arrival_note",
-	"can_ride",
-	...RETREAT_RIDE_FIELD_IDS,
-	"tf_team",
-]);
 const HINT_KEYWORDS = ["소속", "차량", "픽업", "섬김", "TF", "참석"] as const;
 
 export interface FieldSummary {
@@ -30,7 +22,7 @@ export interface FieldSummary {
 export function detectUnmatchedHints(definition: FormDefinition): string[] {
 	const hints: string[] = [];
 	for (const field of definition.fields) {
-		if (isDisplayOnly(field) || CANONICAL_RETREAT_IDS.has(field.id)) {
+		if (isDisplayOnly(field) || isKnownRetreatFieldId(field.id)) {
 			continue;
 		}
 		const text = `${field.label} ${columnHeaderOf(field)}`;

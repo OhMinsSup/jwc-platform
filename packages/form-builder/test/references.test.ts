@@ -48,7 +48,7 @@ describe(renameField, () => {
 		const before = retreat();
 		const next = renameField(before, "stay_type", "stay");
 		expect(field(next, "name")).toBe(field(before, "name"));
-		expect(field(next, "ride_details")).toBe(field(before, "ride_details"));
+		expect(field(next, "ride_return")).toBe(field(before, "ride_return"));
 	});
 
 	it("renames identity and contact anchors", () => {

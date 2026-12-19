@@ -80,7 +80,6 @@ describe(validateAnswers, () => {
 			ride_origin: "church",
 			ride_seats: "s3",
 			ride_return: true,
-			ride_details: "죽전역 경유 가능",
 		});
 		expect(result.ok).toBe(true);
 		expect(result.answers).toMatchObject({
@@ -89,11 +88,51 @@ describe(validateAnswers, () => {
 			ride_origin: "church",
 			ride_seats: "s3",
 			ride_return: true,
-			ride_details: "죽전역 경유 가능",
 		});
 		expect(result.answers.pickup_date).toBeUndefined();
 		expect(result.answers.pickup_time).toBeUndefined();
 		expect(result.answers.pickup_place).toBeUndefined();
+	});
+
+	it("차량 지원 출발 장소에서 수인분당선·기타를 고르면 상세 입력이 필수이고, 교회를 고르면 숨긴다", () => {
+		const missing = validateAnswers(definition, {
+			...validRetreatAnswers,
+			ride_mode: "offer",
+			ride_date: "2027-01-15",
+			ride_time: "19:00",
+			ride_origin: "suin_bundang",
+			ride_seats: "s3",
+			ride_return: true,
+		});
+		expect(missing.ok).toBe(false);
+		expect(!missing.ok && missing.errors.ride_origin_other).toBe(
+			"필수 항목입니다",
+		);
+
+		const provided = validateAnswers(definition, {
+			...validRetreatAnswers,
+			ride_mode: "offer",
+			ride_date: "2027-01-15",
+			ride_time: "19:00",
+			ride_origin: "other",
+			ride_origin_other: "판교역 1번 출구",
+			ride_seats: "s3",
+			ride_return: true,
+		});
+		expect(provided.ok).toBe(true);
+		expect(provided.answers.ride_origin_other).toBe("판교역 1번 출구");
+
+		const otherCleared = validateAnswers(definition, {
+			...validRetreatAnswers,
+			ride_mode: "offer",
+			ride_date: "2027-01-15",
+			ride_time: "19:00",
+			ride_origin: "church",
+			ride_origin_other: "판교역 1번 출구",
+			ride_seats: "s3",
+			ride_return: true,
+		});
+		expect(otherCleared.answers.ride_origin_other).toBeUndefined();
 	});
 
 	it("픽업 요청인데 픽업 날짜·시간·장소가 없으면 필수 오류", () => {
@@ -166,17 +205,18 @@ describe(validateAnswers, () => {
 		]);
 	});
 
-	it("숨김이 연쇄된다: 픽업 요청 → 차량 상세 숨김", () => {
+	it("숨김이 연쇄된다: 픽업 요청 → 차량 출발 상세 숨김", () => {
 		const layout = formLayout(definition);
 		const state = resolveVisibility(layout, {
 			...validRetreatAnswers,
 			ride_mode: "pickup",
-			ride_details: "x",
+			ride_origin: "other",
+			ride_origin_other: "판교역",
 		});
 		expect(visibleFields(layout, state).map((field) => field.id)).not.toContain(
-			"ride_details",
+			"ride_origin_other",
 		);
-		expect(state.answers).not.toHaveProperty("ride_details");
+		expect(state.answers).not.toHaveProperty("ride_origin_other");
 	});
 
 	it("회귀: 숫자가 아닌 시각 문자열은 minutesOfDay가 null을 반환한다", () => {

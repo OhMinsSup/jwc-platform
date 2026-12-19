@@ -140,7 +140,6 @@ describe("Google Sheets 응답 시트 마이그레이션", () => {
 			paid: true,
 			answers: {
 				ride_mode: "offer",
-				ride_details: "금 19시 교회 출발 3명",
 			},
 		});
 		expect(all[1]?.answers).toMatchObject({

@@ -44,10 +44,10 @@ describe(parseFormDefinition, () => {
 		const attendance = itemAt(input.pages, 1);
 		input.pages[1] = {
 			...attendance,
-			fieldIds: attendance.fieldIds.filter((id) => id !== "ride_details"),
+			fieldIds: attendance.fieldIds.filter((id) => id !== "ride_return"),
 		};
 		expect(issuesOf(input).join(",")).toContain(
-			"배치되지 않은 필드: ride_details",
+			"배치되지 않은 필드: ride_return",
 		);
 	});
 

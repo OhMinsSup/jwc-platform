@@ -16,6 +16,30 @@ const RIDE_PICKUP = {
 	value: "pickup",
 } as const;
 
+export const RIDE_ORIGIN_DETAIL_VALUES = ["suin_bundang", "other"] as const;
+
+export const RIDE_ORIGIN_OTHER_FIELD: FieldDef = {
+	id: "ride_origin_other",
+	type: "short_text",
+	label: "상세 출발 장소",
+	description: "출발하시는 지하철역이나 구체적인 장소를 입력해 주세요.",
+	columnHeader: "출발장소 상세",
+	required: true,
+	maxLength: 100,
+	placeholder: "예) 수인분당선 죽전역 1번 출구, 판교역 등",
+	showIf: {
+		op: "all",
+		conditions: [
+			RIDE_OFFER,
+			{
+				op: "in",
+				fieldId: "ride_origin",
+				values: [...RIDE_ORIGIN_DETAIL_VALUES],
+			},
+		],
+	},
+};
+
 /** 2027 수련회 차량 지원·픽업 분기 질문 목록 */
 export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 	{
@@ -66,7 +90,7 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 		type: "single_choice",
 		label: "출발 장소",
 		description:
-			"어디서 출발하시는지 선택해 주세요.\n구체적인 역이나 경유지는 아래 메모에 적을 수 있어요.",
+			"어디서 출발하시는지 선택해 주세요.\n수인분당선 지하철역이나 기타를 선택하면 구체적인 장소를 입력할 수 있어요.",
 		columnHeader: "출발장소",
 		required: true,
 		display: "chips",
@@ -78,6 +102,7 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 		],
 		showIf: RIDE_OFFER,
 	},
+	RIDE_ORIGIN_OTHER_FIELD,
 	{
 		id: "ride_seats",
 		type: "single_choice",
@@ -104,18 +129,6 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 		required: true,
 		trueLabel: "네, 복귀도 가능해요",
 		falseLabel: "출발(편도)만 가능해요",
-		showIf: RIDE_OFFER,
-	},
-	{
-		id: "ride_details",
-		type: "long_text",
-		label: "차량 지원 추가 안내",
-		description:
-			"구체적인 출발 역(예: 죽전역)이나 경유지, 짐 공간 등 추가로 알릴 내용이 있으면 적어주세요.",
-		columnHeader: "차량정보",
-		required: false,
-		maxLength: 500,
-		placeholder: "예) 수인분당선 죽전역 1번 출구 출발, 트렁크 여유 있음",
 		showIf: RIDE_OFFER,
 	},
 	{
@@ -159,6 +172,40 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 export const RETREAT_RIDE_FIELD_IDS: readonly string[] =
 	RETREAT_RIDE_FIELDS.map((field) => field.id);
 
+export const LEGACY_UNSTRUCTURED_RIDE_IDS = [
+	"arrival_at",
+	"arrival_note",
+	"can_ride",
+] as const;
+
+const RETIRED_STRUCTURED_RIDE_IDS = ["ride_details"] as const;
+
+export const REPLACED_RETREAT_RIDE_IDS: readonly string[] = [
+	...LEGACY_UNSTRUCTURED_RIDE_IDS,
+	...RETIRED_STRUCTURED_RIDE_IDS,
+	...RETREAT_RIDE_FIELD_IDS,
+];
+
+const KNOWN_RETREAT_FIELD_IDS: readonly string[] = [
+	"department",
+	"tf_team",
+	...REPLACED_RETREAT_RIDE_IDS,
+];
+
+function containsId(ids: readonly string[], target: string): boolean {
+	for (const candidate of ids) {
+		if (candidate === target) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** 수련회 양식 계열의 표준·레거시 질문 ID인지 판별한다 */
+export function isKnownRetreatFieldId(id: string): boolean {
+	return containsId(KNOWN_RETREAT_FIELD_IDS, id);
+}
+
 const RIDE_OFFER_VALUES = ["가능", "예", "TRUE", "true"] as const;
 const LEGACY_ARRIVAL_HEADERS = [
 	"참석일자",
@@ -172,7 +219,13 @@ export const RETREAT_MIGRATION_PRESET: SheetMigrationPreset = {
 	legacyFieldHeaders: {
 		tf_team: ["TF팀"],
 	},
-	retiredHeaders: ["소속", "차량지원", "픽업일시", ...LEGACY_ARRIVAL_HEADERS],
+	retiredHeaders: [
+		"소속",
+		"차량지원",
+		"차량정보",
+		"픽업일시",
+		...LEGACY_ARRIVAL_HEADERS,
+	],
 	deriveChoiceRules: [
 		{
 			targetFieldIds: ["ride_mode"],
@@ -227,18 +280,11 @@ const RETREAT_SIGNATURE_FIELD_IDS = [
 	"arrival_at",
 ] as const;
 
-function isRetreatFieldId(id: string): boolean {
-	for (const candidate of RETREAT_SIGNATURE_FIELD_IDS) {
-		if (candidate === id) {
-			return true;
-		}
-	}
-	return false;
-}
-
 /** 수련회 양식 계열 질문이 포함되어 있는지 판별한다 */
 export function hasRetreatSignature(fields: readonly FieldDef[]): boolean {
-	return fields.some((field) => isRetreatFieldId(field.id));
+	return fields.some((field) =>
+		containsId(RETREAT_SIGNATURE_FIELD_IDS, field.id),
+	);
 }
 
 /** 수련회 양식 계열 정의일 때만 수련회 시트 매핑 프리셋을 반환한다 */

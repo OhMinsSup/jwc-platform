@@ -101,7 +101,7 @@ export const retreat2026Definition: FormDefinitionInput = {
 			id: "age_group",
 			type: "single_choice",
 			label: "또래",
-			description: "조 편성과 방 배정에 참고할 또래를 선택해 주세요.",
+			description: "본인의 또래를 선택해 주세요.",
 			required: true,
 			display: "dropdown",
 			options: ageGroupOptions(),

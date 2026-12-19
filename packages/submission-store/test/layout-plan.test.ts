@@ -280,12 +280,8 @@ describe("열 서식", () => {
 		expect(widthOf("VIP")).toBeGreaterThanOrEqual(150);
 		expect(widthOf("픽업장소")).toBeGreaterThanOrEqual(170);
 		expect(widthOf("픽업일자")).toBeGreaterThanOrEqual(160);
-		expect(widthOf("차량정보")).toBeGreaterThanOrEqual(340);
-		expect([
-			wrapOf("차량정보"),
-			wrapOf("섬김 지원"),
-			wrapOf("성별"),
-		]).toStrictEqual([true, true, false]);
+		expect(widthOf("출발장소 상세")).toBeGreaterThanOrEqual(200);
+		expect([wrapOf("섬김 지원"), wrapOf("성별")]).toStrictEqual([true, false]);
 	});
 });
 

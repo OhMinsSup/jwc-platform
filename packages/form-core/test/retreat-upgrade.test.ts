@@ -196,6 +196,69 @@ describe(planRetreatDraftUpgrade, () => {
 		expect(already.summary).toStrictEqual([]);
 	});
 
+	it("기존 구조의 구 추가 안내·또래 문구·출발장소 조건을 최신 구조로 정리하고 멱등을 유지한다", () => {
+		const current = retreat();
+		const oldOriginOnly: FormDefinition = {
+			...current,
+			fields: current.fields.map((field) => {
+				if (field.id === "age_group") {
+					return {
+						...field,
+						description: "조 편성과 방 배정에 참고할 또래를 선택해 주세요.",
+					};
+				}
+				if (field.id === "ride_origin") {
+					return {
+						...field,
+						description:
+							"어디서 출발하시는지 선택해 주세요.\n기타를 선택하면 직접 입력할 수 있어요.",
+					};
+				}
+				if (field.id === "ride_origin_other") {
+					return {
+						...field,
+						showIf: { op: "equals", fieldId: "ride_origin", value: "other" },
+					};
+				}
+				return field;
+			}),
+		};
+		const withLegacyDetails: FormDefinition = {
+			...oldOriginOnly,
+			fields: [
+				...oldOriginOnly.fields,
+				{
+					id: "ride_details",
+					type: "long_text",
+					label: "차량 지원 추가 안내",
+					columnHeader: "차량정보",
+					required: false,
+					maxLength: 500,
+					showIf: { op: "equals", fieldId: "ride_mode", value: "offer" },
+				},
+			],
+			pages: oldOriginOnly.pages.map((page, index) =>
+				index === 1
+					? { ...page, fieldIds: [...page.fieldIds, "ride_details"] }
+					: page,
+			),
+		};
+
+		const upgraded = planRetreatDraftUpgrade(withLegacyDetails);
+		expect(upgraded.issues).toStrictEqual([]);
+		expect(
+			upgraded.definition.fields.find((f) => f.id === "age_group")?.description,
+		).toBe("본인의 또래를 선택해 주세요.");
+		expect(
+			upgraded.definition.fields.find((f) => f.id === "ride_origin")
+				?.description,
+		).toContain("수인분당선");
+		expect(
+			upgraded.definition.fields.some((f) => f.id === "ride_details"),
+		).toBe(false);
+		expect(planRetreatDraftUpgrade(upgraded.definition).applicable).toBe(false);
+	});
+
 	it("수련회와 무관한 일반 폼은 설명이 비어 있어도 수련회 업그레이드 대상이 아니다", () => {
 		const parsed = parseFormDefinition({
 			schemaVersion: 1,
@@ -232,6 +295,7 @@ describe(planRetreatDraftUpgrade, () => {
 			"출발일자",
 			"출발시간",
 			"출발장소",
+			"출발장소 상세",
 			"탑승인원",
 			"복귀운행",
 			"픽업일자",
