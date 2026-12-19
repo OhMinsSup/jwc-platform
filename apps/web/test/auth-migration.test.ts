@@ -125,7 +125,7 @@ describe("인증 스키마 마이그레이션", () => {
 				at: 5,
 			});
 			await expect(forms.listForms()).resolves.toHaveLength(1);
-			expect(key.revision).toBe(1);
+			expect(key?.revision).toBe(1);
 			await expect(invites.listRecentInvites(10)).resolves.toHaveLength(1);
 			await expect(audit.listRecent(10)).resolves.toHaveLength(1);
 			await expect(rateLimit.hit("k1", 10, 100)).resolves.toBe(1);

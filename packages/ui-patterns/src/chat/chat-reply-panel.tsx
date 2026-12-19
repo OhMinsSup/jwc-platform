@@ -195,7 +195,7 @@ export function ChatReplyPanel(props: ChatReplyPanelProps) {
 			seq={seq}
 		>
 			<PromptCardHeader field={field} seq={seq} />
-			<div className="ob-prompt-body">
+			<div className="ob-prompt-body ph-no-capture">
 				<ReplyBody
 					buffered={buffered}
 					field={field}

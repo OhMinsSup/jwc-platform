@@ -7,6 +7,7 @@ import { createWebPushSender, PushSendError } from "../src/sender";
 import {
 	isAllowedPushEndpoint,
 	validatePushSubscription,
+	verifyPushSubscription,
 } from "../src/subscription";
 
 async function generateVapidPair() {
@@ -189,14 +190,46 @@ describe("@jwc/web-push 암호화·검증·발송 계약", () => {
 				"https://localhost./push",
 				"https://foo.internal./push",
 				"https://push.internal:8443/send",
+				"https://evil.example/push",
+				"https://fcm.googleapis.com.evil.example/send/a",
 			].map(isAllowedPushEndpoint),
-		).toStrictEqual([false, false, false, false]);
+		).toStrictEqual([false, false, false, false, false, false]);
+		expect(
+			[
+				"https://fcm.googleapis.com/fcm/send/a",
+				"https://web.push.apple.com/Qxyz",
+				"https://updates.push.services.mozilla.com/wpush/v2/abc",
+				"https://wns2-bl2p.notify.windows.com/w/?token=abc",
+			].map(isAllowedPushEndpoint),
+		).toStrictEqual([true, true, true, true]);
 		expect(
 			validatePushSubscription({
 				endpoint: "https://fcm.googleapis.com/fcm/send/a",
 				keys: { auth: "short", p256dh: subscriber.keys.p256dh },
 			}),
 		).toStrictEqual({ ok: false, reason: "keys" });
+	});
+
+	it("verifyPushSubscription은 P-256 곡선 밖 공개키를 거절한다", async () => {
+		const subscriber = await generateSubscriberPair();
+		const offCurve = new Uint8Array(65);
+		offCurve[0] = 0x04;
+		offCurve.fill(0xff, 1);
+		await expect(
+			verifyPushSubscription({
+				endpoint: "https://fcm.googleapis.com/fcm/send/a",
+				keys: {
+					auth: subscriber.keys.auth,
+					p256dh: bytesToBase64Url(offCurve),
+				},
+			}),
+		).resolves.toStrictEqual({ ok: false, reason: "keys" });
+		await expect(
+			verifyPushSubscription({
+				endpoint: "https://fcm.googleapis.com/fcm/send/a",
+				keys: subscriber.keys,
+			}),
+		).resolves.toStrictEqual({ ok: true });
 	});
 
 	it("RFC 8188 단일 레코드 상한(4,079바이트)을 초과하는 페이로드는 RangeError를 던진다", async () => {
@@ -214,6 +247,10 @@ describe("@jwc/web-push 암호화·검증·발송 계약", () => {
 			new Response(null, { status: 410 }),
 			new Response("busy", { status: 503 }),
 			new Response("bad", { status: 400 }),
+			new Response(null, {
+				status: 307,
+				headers: { location: "https://evil.example/redirect" },
+			}),
 		]);
 		const sender = createWebPushSender(
 			{
@@ -239,7 +276,15 @@ describe("@jwc/web-push 암호화·검증·발송 계약", () => {
 			sender.send(subscription, payload),
 			PushSendError,
 		);
-		expect(retryable.retryable).toBe(true);
-		expect(rejected.retryable).toBe(false);
+		const redirected = await rejectionOf(
+			sender.send(subscription, payload),
+			PushSendError,
+		);
+		expect([
+			retryable.retryable,
+			rejected.retryable,
+			redirected.retryable,
+		]).toStrictEqual([true, false, false]);
+		expect(recorded.calls[0]?.init?.redirect).toBe("manual");
 	});
 });

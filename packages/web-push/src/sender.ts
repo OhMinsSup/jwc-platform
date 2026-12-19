@@ -43,7 +43,21 @@ export const loggingPushSender: PushSender = {
 	send: () => Promise.resolve("logged"),
 };
 
+function isRedirectResponse(response: Response): boolean {
+	return (
+		response.type === "opaqueredirect" ||
+		(response.status >= 300 && response.status < 400)
+	);
+}
+
 function classifyPushResponse(response: Response): PushDeliveryOutcome {
+	if (isRedirectResponse(response)) {
+		throw new PushSendError(
+			response.status || 302,
+			false,
+			"웹푸시 리다이렉트는 허용되지 않습니다",
+		);
+	}
 	if (response.ok) {
 		return "sent";
 	}
@@ -86,6 +100,7 @@ export function createWebPushSender(
 					body: request.body,
 					headers: request.headers,
 					method: "POST",
+					redirect: "manual",
 					signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
 				});
 				return classifyPushResponse(response);

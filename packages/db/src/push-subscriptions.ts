@@ -1,4 +1,14 @@
-import { and, count, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	notInArray,
+	or,
+} from "drizzle-orm";
 
 import type { Database } from "./client";
 import { pushSubscriptions, submissionKeys } from "./schema/submissions";
@@ -12,12 +22,20 @@ export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 type PushSubscriptionInsert = typeof pushSubscriptions.$inferInsert;
 
 const IN_CHUNK_SIZE = 80;
+/** 신청 1건당 유지하는 최대 기기 구독 수 (증폭·남용 방지, 초과 시 오래된 구독 정리) */
+export const MAX_SUBSCRIPTIONS_PER_SUBMISSION = 5;
 
 async function upsertSubscription(
 	db: Database,
 	row: PushSubscriptionInsert,
 ): Promise<void> {
-	// 같은 기기 또는 같은 푸시 endpoint가 이미 등록되어 있으면 원자적으로 교체한다
+	const keepRecent = db
+		.select({ id: pushSubscriptions.id })
+		.from(pushSubscriptions)
+		.where(eq(pushSubscriptions.submissionId, row.submissionId))
+		.orderBy(desc(pushSubscriptions.updatedAt), desc(pushSubscriptions.id))
+		.limit(MAX_SUBSCRIPTIONS_PER_SUBMISSION);
+	// 같은 기기 또는 같은 푸시 endpoint를 교체하고 신청당 상한을 넘은 오래된 구독은 원자적으로 정리한다
 	await db.batch([
 		db
 			.delete(pushSubscriptions)
@@ -31,6 +49,14 @@ async function upsertSubscription(
 				),
 			),
 		db.insert(pushSubscriptions).values(row),
+		db
+			.delete(pushSubscriptions)
+			.where(
+				and(
+					eq(pushSubscriptions.submissionId, row.submissionId),
+					notInArray(pushSubscriptions.id, keepRecent),
+				),
+			),
 	]);
 }
 

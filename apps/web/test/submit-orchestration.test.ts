@@ -31,13 +31,34 @@ function makeMemoryKeys() {
 	return {
 		byId,
 		claimKey: (input: {
+			editId?: string;
 			formId: string;
 			id: string;
 			identityHash: string;
 			now: number;
-		}): Promise<KeyState> => {
+		}): Promise<KeyState | null> => {
+			if (input.editId !== undefined) {
+				const existing = byId.get(input.editId);
+				if (
+					!existing ||
+					existing.storedAt === null ||
+					byIdentity.get(input.identityHash)?.id !== existing.id
+				) {
+					return Promise.resolve(null);
+				}
+				existing.revision += 1;
+				return Promise.resolve({
+					id: existing.id,
+					revision: existing.revision,
+					createdAt: existing.createdAt,
+					storedAt: existing.storedAt,
+				});
+			}
 			const existing = byIdentity.get(input.identityHash);
 			if (existing) {
+				if (existing.storedAt !== null) {
+					return Promise.resolve(null);
+				}
 				existing.revision += 1;
 				return Promise.resolve({
 					id: existing.id,
@@ -128,18 +149,36 @@ function makeHarness(overrides: Partial<SubmitDeps> = {}) {
 }
 
 describe(createSubmitter, () => {
-	it("신규 제출은 저장·onCreate 알림, 같은 식별값 재제출은 기존 납입 여부를 보존하며 onUpdate", async () => {
+	it("신규 제출은 저장·onCreate 알림, editId 없는 동일 연락처 재제출은 덮어쓰기·토큰 노출 없이 conflict로 거절한다", async () => {
 		const h = makeHarness();
 		const first = await h.submit("retreat", RAW, OPEN_AT);
 		expect(first.isNew).toBe(true);
 		await h.store.setPaid(first.submissionId, true);
 
-		const second = await h.submit(
+		await expect(
+			h.submit("retreat", { ...RAW, name: "공격자" }, OPEN_AT + 1000),
+		).rejects.toMatchObject({ code: "conflict" });
+
+		const stored = await h.store.get(first.submissionId);
+		expect(stored?.paid).toBe(true);
+		expect(stored?.answers.name).toBe("홍길동");
+		expect(h.enqueue.mock.calls.map((c) => c[2].kind)).toStrictEqual([
+			"onCreate",
+		]);
+	});
+
+	it("수정하기(editId)로 재제출하면 기존 납입 여부를 보존하며 onUpdate 알림을 보낸다", async () => {
+		const h = makeHarness();
+		const first = await h.submit("retreat", RAW, OPEN_AT);
+		await h.store.setPaid(first.submissionId, true);
+
+		const edited = await h.submit(
 			"retreat",
 			{ ...RAW, name: "김철수" },
 			OPEN_AT + 1000,
+			first.submissionId,
 		);
-		expect(second).toStrictEqual({
+		expect(edited).toStrictEqual({
 			submissionId: first.submissionId,
 			isNew: false,
 		});
@@ -152,12 +191,12 @@ describe(createSubmitter, () => {
 		]);
 	});
 
-	it("claimKey 당시 storedAt=null이어도 락 획득 시 최신 storedAt을 읽어 재제출로 처리한다", async () => {
+	it("신규 제출이 claimKey 당시 storedAt=null을 받았어도 락 획득 시 이미 저장 완료됐으면 락을 해제하고 conflict로 거절한다", async () => {
 		const h = makeHarness();
 		const first = await h.submit("retreat", RAW, OPEN_AT);
 		await h.store.setPaid(first.submissionId, true);
 
-		// 동시 요청 B가 claimKey를 먼저 받아 storedAt=null을 쥐고 있었으나, 락 획득 시점에는 A가 이미 저장 완료한 상황
+		// 동시 요청 B가 editId 없이 storedAt=null을 쥐고 있었으나, 락 획득 시점에는 A가 이미 저장 완료한 상황
 		const staleClaimSubmit = makeHarness({
 			claimKey: () =>
 				Promise.resolve({
@@ -181,15 +220,18 @@ describe(createSubmitter, () => {
 				});
 			},
 		});
-		const second = await staleClaimSubmit.submit(
-			"retreat",
-			{ ...RAW, name: "동시수정" },
-			OPEN_AT + 500,
-		);
-		expect(second.isNew).toBe(false);
+		await expect(
+			staleClaimSubmit.submit(
+				"retreat",
+				{ ...RAW, name: "동시덮어쓰기" },
+				OPEN_AT + 500,
+			),
+		).rejects.toMatchObject({ code: "conflict" });
 		const stored = await h.store.get(first.submissionId);
 		expect(stored?.paid).toBe(true);
-		expect(staleClaimSubmit.enqueue.mock.calls[0]?.[2].kind).toBe("onUpdate");
+		expect(stored?.answers.name).toBe("홍길동");
+		expect(h.keys.byId.get(first.submissionId)?.writeLockUntil).toBeNull();
+		expect(staleClaimSubmit.enqueue).not.toHaveBeenCalled();
 	});
 
 	it("수정하기(editId)는 가려진 전화번호 없이 보내도 저장된 번호로 같은 신청을 덮어쓴다", async () => {

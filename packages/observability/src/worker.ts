@@ -1,5 +1,3 @@
-import { scrubText } from "@jwc/common/allow-list";
-
 import { bindScopeLogs, flushPostHogLogs } from "./otlp-logs";
 import type { ScopeLogEmitter } from "./otlp-logs";
 import { distinctIdFromCookie, flushToPostHog } from "./posthog";
@@ -87,18 +85,33 @@ function pushScopeEvent(
 	}
 }
 
+const SAFE_ERROR_NAMES = new Set([
+	"AbortError",
+	"DOMException",
+	"Error",
+	"RangeError",
+	"SyntaxError",
+	"TimeoutError",
+	"TypeError",
+]);
+
+function safeErrorType(error: unknown): string {
+	return error instanceof Error && SAFE_ERROR_NAMES.has(error.name)
+		? error.name
+		: "Error";
+}
+
 function pushUnhandledException(
 	scope: TelemetryScope,
 	operation: string,
 	error: unknown,
 ): string {
-	const message = scrubText(
-		error instanceof Error ? error.message : String(error),
-	);
+	const type = safeErrorType(error);
+	const message = `${type}:${operation}`;
 	pushScopeEvent(scope, "$exception", {
 		$exception_list: [
 			{
-				type: error instanceof Error ? error.name : "Error",
+				type,
 				value: message,
 				mechanism: { handled: false, synthetic: false },
 			},

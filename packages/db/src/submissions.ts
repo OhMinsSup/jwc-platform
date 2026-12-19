@@ -34,10 +34,46 @@ export function isStoredKey(
 	return key !== undefined && key.storedAt !== null;
 }
 
+export interface ClaimKeyInput {
+	/** 기존 신청을 수정할 때만 전달하는 열람 권한 토큰 (없으면 신규 제출만 허용) */
+	editId?: string;
+	formId: string;
+	id: string;
+	identityHash: string;
+	now: number;
+}
+
+async function claimEditKey(
+	db: Database,
+	input: ClaimKeyInput & { editId: string },
+): Promise<ClaimedSubmissionKey | null> {
+	const [row] = await db
+		.update(submissionKeys)
+		.set({ revision: sql`${submissionKeys.revision} + 1` })
+		.where(
+			and(
+				eq(submissionKeys.id, input.editId),
+				eq(submissionKeys.formId, input.formId),
+				eq(submissionKeys.identityHash, input.identityHash),
+				isNotNull(submissionKeys.storedAt),
+			),
+		)
+		.returning({
+			id: submissionKeys.id,
+			revision: submissionKeys.revision,
+			createdAt: submissionKeys.createdAt,
+			storedAt: submissionKeys.storedAt,
+		});
+	return row ?? null;
+}
+
 async function claimKey(
 	db: Database,
-	input: { formId: string; id: string; identityHash: string; now: number },
-): Promise<ClaimedSubmissionKey> {
+	input: ClaimKeyInput,
+): Promise<ClaimedSubmissionKey | null> {
+	if (input.editId !== undefined) {
+		return await claimEditKey(db, { ...input, editId: input.editId });
+	}
 	const [row] = await db
 		.insert(submissionKeys)
 		.values({
@@ -49,6 +85,7 @@ async function claimKey(
 		.onConflictDoUpdate({
 			target: [submissionKeys.formId, submissionKeys.identityHash],
 			set: { revision: sql`${submissionKeys.revision} + 1` },
+			setWhere: isNull(submissionKeys.storedAt),
 		})
 		.returning({
 			id: submissionKeys.id,
@@ -56,10 +93,7 @@ async function claimKey(
 			createdAt: submissionKeys.createdAt,
 			storedAt: submissionKeys.storedAt,
 		});
-	if (!row) {
-		throw new Error("submission_keys claim이 행을 반환하지 않았습니다");
-	}
-	return row;
+	return row ?? null;
 }
 
 async function acquireWriteLock(
@@ -205,12 +239,7 @@ async function findStoredSubmissionWithForm(
 
 export function createSubmissionsRepository(db: Database) {
 	return {
-		claimKey: (input: {
-			formId: string;
-			id: string;
-			identityHash: string;
-			now: number;
-		}) => claimKey(db, input),
+		claimKey: (input: ClaimKeyInput) => claimKey(db, input),
 		findKey: (id: string): Promise<SubmissionKeyRow | undefined> =>
 			db.select().from(submissionKeys).where(eq(submissionKeys.id, id)).get(),
 		findStoredSubmissionWithForm: (id: string) =>

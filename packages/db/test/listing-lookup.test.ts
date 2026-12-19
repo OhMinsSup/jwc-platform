@@ -119,4 +119,51 @@ describe("@jwc/db 목록 표시·신청 내역 찾기", () => {
 		const editor = await forms.findFormEditorById("f1");
 		expect(editor?.publishedVersion?.id).toBe("f1-v1");
 	});
+
+	it("저장 완료된 응답 키는 editId 없이 덮어쓸 수 없고 소유 editId가 일치할 때만 revision을 올린다", async () => {
+		const { db } = openDb();
+		const forms = createFormsRepository(db);
+		const repo = createSubmissionsRepository(db);
+		await publish(forms, "f1");
+		await repo.claimKey({
+			id: "s1",
+			formId: "f1",
+			identityHash: "hash-1",
+			now: 10,
+		});
+		const grant = await repo.acquireWriteLock("s1", 100, 500);
+		await repo.markStored("s1", 150, grant?.leaseUntil ?? 0);
+
+		await expect(
+			repo.claimKey({
+				id: "s-dup",
+				formId: "f1",
+				identityHash: "hash-1",
+				now: 200,
+			}),
+		).resolves.toBeNull();
+		await expect(
+			repo.claimKey({
+				editId: "wrong-id",
+				id: "s-wrong",
+				formId: "f1",
+				identityHash: "hash-1",
+				now: 201,
+			}),
+		).resolves.toBeNull();
+		await expect(
+			repo.claimKey({
+				editId: "s1",
+				id: "s-edit",
+				formId: "f1",
+				identityHash: "hash-1",
+				now: 202,
+			}),
+		).resolves.toStrictEqual({
+			id: "s1",
+			revision: 2,
+			createdAt: 10,
+			storedAt: 150,
+		});
+	});
 });

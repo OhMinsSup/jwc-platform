@@ -214,4 +214,70 @@ describe("신청자 기기 웹푸시 서비스 오케스트레이션", () => {
 			close();
 		}
 	});
+
+	it("허용되지 않은 푸시 호스트와 곡선 밖 P-256 공개키는 등록 단계에서 invalid_input으로 거절한다", async () => {
+		const { db, close } = createSqliteTestDb(migrationSqlList());
+		try {
+			const formsRepo = createFormsRepository(db);
+			const submissionsRepo = createSubmissionsRepository(db);
+			const pushRepo = createPushSubscriptionsRepository(db);
+			const valid = await generateTestSubscription();
+			await formsRepo.insertForm({
+				id: "f1",
+				slug: "camp",
+				status: "open",
+				draftDefinition: { title: "수련회" },
+				sheetName: "camp",
+				createdAt: 1,
+				updatedAt: 1,
+			});
+			await submissionsRepo.claimKey({
+				id: "s1",
+				formId: "f1",
+				identityHash: "h1",
+				now: 10,
+			});
+			await submissionsRepo.markStored("s1", 11, 0);
+			const service = createPushService({
+				dataKeys: () => deriveDataKeys(MASTER_KEY),
+				enqueueBatch: () => Promise.resolve(),
+				findSubmissionKey: submissionsRepo.findKey,
+				isPushConfigured: () => true,
+				pushMode: () => "live",
+				pushRepo,
+				pushSender: () => ({ send: () => Promise.resolve("sent") }),
+			});
+			await expect(
+				service.registerDeviceSubscription({
+					deviceId: "dev-evil-1",
+					now: 20,
+					submissionId: "s1",
+					subscription: {
+						endpoint: "https://evil.example/webhook",
+						keys: valid.keys,
+					},
+				}),
+			).rejects.toMatchObject({ code: "invalid_input" });
+
+			const offCurve = new Uint8Array(65);
+			offCurve[0] = 0x04;
+			offCurve.fill(0xff, 1);
+			await expect(
+				service.registerDeviceSubscription({
+					deviceId: "dev-badkey-1",
+					now: 21,
+					submissionId: "s1",
+					subscription: {
+						endpoint: valid.endpoint,
+						keys: {
+							auth: valid.keys.auth,
+							p256dh: bytesToBase64Url(offCurve),
+						},
+					},
+				}),
+			).rejects.toMatchObject({ code: "invalid_input" });
+		} finally {
+			close();
+		}
+	});
 });

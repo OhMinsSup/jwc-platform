@@ -51,6 +51,21 @@ function FieldHeading({
 	);
 }
 
+function FieldError({ error, id }: { error: string | undefined; id: string }) {
+	if (!error) {
+		return null;
+	}
+	return (
+		<p
+			className="jwc-field-error text-destructive-ink type-label2 font-medium"
+			id={id}
+			role="alert"
+		>
+			{error}
+		</p>
+	);
+}
+
 /** 라벨·설명·오류 표시는 모든 타입에 공통, 입력부만 레지스트리에서 고른다 */
 export const FieldView = memo(function FieldViewInner({
 	field,
@@ -82,25 +97,19 @@ export const FieldView = memo(function FieldViewInner({
 			onBlur={onBlur}
 		>
 			<FieldHeading field={field} inputId={inputId} />
-			<Suspense fallback={INPUT_LOADING}>
-				<Renderer
-					describedBy={error ? errorId : undefined}
-					field={field}
-					inputId={inputId}
-					invalid={Boolean(error)}
-					onChange={onChange}
-					value={value}
-				/>
-			</Suspense>
-			{error && (
-				<p
-					className="jwc-field-error text-destructive-ink type-label2 font-medium"
-					id={errorId}
-					role="alert"
-				>
-					{error}
-				</p>
-			)}
+			<div className="ph-no-capture">
+				<Suspense fallback={INPUT_LOADING}>
+					<Renderer
+						describedBy={error ? errorId : undefined}
+						field={field}
+						inputId={inputId}
+						invalid={Boolean(error)}
+						onChange={onChange}
+						value={value}
+					/>
+				</Suspense>
+			</div>
+			<FieldError error={error} id={errorId} />
 		</div>
 	);
 });

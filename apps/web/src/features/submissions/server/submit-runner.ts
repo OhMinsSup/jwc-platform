@@ -39,11 +39,12 @@ export interface SubmitDeps {
 		ttlMs: number,
 	) => Promise<WriteLockGrant | null>;
 	claimKey: (input: {
+		editId?: string;
 		formId: string;
 		id: string;
 		identityHash: string;
 		now: number;
-	}) => Promise<KeyState>;
+	}) => Promise<KeyState | null>;
 	clock: () => number;
 	dataKeys: () => Promise<DataKeys>;
 	enqueueNotification: (
@@ -66,6 +67,9 @@ const WRITE_LOCK_TTL_MS = 30_000;
 /** 같은 응답을 다른 요청이 쓰는 중일 때 기다리는 횟수/간격 (더블 클릭, 재전송 대비) */
 const LOCK_ATTEMPTS = 4;
 const LOCK_WAIT_MS = 500;
+const DUPLICATE_SUBMISSION_MESSAGE =
+	"이미 신청된 정보입니다. '다른 기기에서 신청했나요?'에서 문자 인증 후 수정해주세요.";
+const EDIT_NOT_FOUND_MESSAGE = "수정할 신청 내역을 찾을 수 없습니다";
 
 function rejectionOf(admission: Exclude<Admission, { ok: true }>): Error {
 	switch (admission.reason) {
@@ -159,7 +163,7 @@ async function resolveRawAnswers(
 	}
 	const stored = await store.get(editId);
 	if (!stored) {
-		throw domainError("not_found", "수정할 신청 내역을 찾을 수 없습니다");
+		throw domainError("not_found", EDIT_NOT_FOUND_MESSAGE);
 	}
 	return withLockedAnswers(definition, raw, stored.answers);
 }
@@ -182,9 +186,41 @@ async function admitOrReject(input: {
 	return admission;
 }
 
+async function claimAndLock(
+	deps: Pick<
+		SubmitDeps,
+		"acquireWriteLock" | "claimKey" | "clock" | "releaseWriteLock" | "sleep"
+	>,
+	input: {
+		editId: string | undefined;
+		formId: string;
+		identityHash: string;
+		now: number;
+	},
+): Promise<{ claimed: KeyState; lock: WriteLockGrant }> {
+	const claimed = await deps.claimKey({
+		editId: input.editId,
+		id: randomId(),
+		formId: input.formId,
+		identityHash: input.identityHash,
+		now: input.now,
+	});
+	if (claimed === null) {
+		throw input.editId === undefined
+			? domainError("conflict", DUPLICATE_SUBMISSION_MESSAGE)
+			: domainError("not_found", EDIT_NOT_FOUND_MESSAGE);
+	}
+	const lock = await lockForWrite(deps, claimed.id);
+	if (input.editId === undefined && lock.storedAt !== null) {
+		await deps.releaseWriteLock(claimed.id, lock.leaseUntil).catch(() => false);
+		throw domainError("conflict", DUPLICATE_SUBMISSION_MESSAGE);
+	}
+	return { claimed, lock };
+}
+
 /**
  * 제출 처리 (해석기): 판단은 domain/submission-plan의 순수 함수가 하고, 여기서는 그 결과를 실행한다.
- * 검증 → D1 키 claim(유니크) → 쓰기 락(최신 storedAt 포함) → 저장소 저장(주 DB) → 저장 완료 기록 → 알림 큐.
+ * 검증 → D1 키 claim(유니크·수정 권한 확인) → 쓰기 락(최신 storedAt 포함) → 저장소 저장(주 DB) → 저장 완료 기록 → 알림 큐.
  * 저장소에 저장된 뒤에만 "접수됨"을 돌려준다.
  */
 export function createSubmitter(deps: SubmitDeps) {
@@ -200,17 +236,17 @@ export function createSubmitter(deps: SubmitDeps) {
 		]);
 		const { form, definition, store } = loaded;
 		const admission = await admitOrReject({ ...loaded, editId, now, raw });
-		const claimed = await deps.claimKey({
-			id: randomId(),
+		const identityHash = await hmacHex(
+			keys.identity,
+			`${form.id}:${admission.identity}`,
+		);
+		const { claimed, lock } = await claimAndLock(deps, {
+			editId,
 			formId: form.id,
-			identityHash: await hmacHex(
-				keys.identity,
-				`${form.id}:${admission.identity}`,
-			),
+			identityHash,
 			now,
 		});
-		const lock = await lockForWrite(deps, claimed.id);
-		// 락 획득 시점의 최신 storedAt을 써서 동시 신규 제출 경쟁이 paid를 덮어쓰지 않게 한다
+		// 락 획득 시점의 최신 storedAt을 써서 동시 제출 경쟁이 paid를 덮어쓰지 않게 한다
 		const plan = planSubmissionWrite(
 			definition,
 			{ ...claimed, storedAt: lock.storedAt },

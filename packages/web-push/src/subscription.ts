@@ -10,7 +10,14 @@ const P256_PUBLIC_KEY_BYTES = 65;
 const P256_UNCOMPRESSED_PREFIX = 0x04;
 const AUTH_SECRET_BYTES = 16;
 const IPV4_LITERAL = /^(?:\d{1,3}\.){3}\d{1,3}$/u;
-const BLOCKED_HOST_SUFFIXES = [".local", ".internal", ".localhost"] as const;
+const ALLOWED_PUSH_DOMAINS = [
+	"fcm.googleapis.com",
+	"android.googleapis.com",
+	"push.apple.com",
+	"push.services.mozilla.com",
+	"notify.windows.com",
+	"push.samsungosp.com",
+] as const;
 
 export const WebPushSubscriptionSchema = z.object({
 	endpoint: z.string().min(1).max(MAX_ENDPOINT_LENGTH),
@@ -27,7 +34,7 @@ export type SubscriptionValidation =
 	| { ok: true }
 	| { ok: false; reason: "endpoint" | "keys" };
 
-function isBlockedHost(hostname: string): boolean {
+function isAllowedPushHost(hostname: string): boolean {
 	const host = hostname.toLowerCase().replace(/\.+$/u, "");
 	if (
 		host === "" ||
@@ -36,9 +43,11 @@ function isBlockedHost(hostname: string): boolean {
 		IPV4_LITERAL.test(host) ||
 		!host.includes(".")
 	) {
-		return true;
+		return false;
 	}
-	return BLOCKED_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+	return ALLOWED_PUSH_DOMAINS.some(
+		(domain) => host === domain || host.endsWith(`.${domain}`),
+	);
 }
 
 export function isAllowedPushEndpoint(rawUrl: string): boolean {
@@ -59,7 +68,7 @@ export function isAllowedPushEndpoint(rawUrl: string): boolean {
 	) {
 		return false;
 	}
-	return !isBlockedHost(parsed.hostname);
+	return isAllowedPushHost(parsed.hostname);
 }
 
 export function decodeP256PublicKey(
@@ -103,4 +112,27 @@ export function validatePushSubscription(
 		return { ok: false, reason: "keys" };
 	}
 	return { ok: true };
+}
+
+/** 구조 검증에 더해 WebCrypto로 P-256 곡선 위 공개키인지 확인한다 */
+export async function verifyPushSubscription(
+	subscription: WebPushSubscription,
+): Promise<SubscriptionValidation> {
+	const basic = validatePushSubscription(subscription);
+	if (!basic.ok) {
+		return basic;
+	}
+	try {
+		const uaPublic = decodeP256PublicKey(subscription.keys.p256dh);
+		await crypto.subtle.importKey(
+			"raw",
+			uaPublic,
+			{ name: "ECDH", namedCurve: "P-256" },
+			false,
+			[],
+		);
+		return { ok: true };
+	} catch {
+		return { ok: false, reason: "keys" };
+	}
 }

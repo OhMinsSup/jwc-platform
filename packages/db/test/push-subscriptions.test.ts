@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { createFormsRepository } from "../src/forms";
-import { createPushSubscriptionsRepository } from "../src/push-subscriptions";
+import {
+	createPushSubscriptionsRepository,
+	MAX_SUBSCRIPTIONS_PER_SUBMISSION,
+} from "../src/push-subscriptions";
 import { createSubmissionsRepository } from "../src/submissions";
 import { createSqliteTestDb } from "../src/testing";
 import type { SqliteTestDb } from "../src/testing";
@@ -115,5 +118,48 @@ describe("@jwc/db 웹푸시 구독 저장소 계약", () => {
 		await expect(
 			pushRepo.listPendingPaymentPushCandidates(),
 		).resolves.toStrictEqual([{ formId: "f1", submissionId: "s1" }]);
+	});
+
+	it("신청 1건당 구독 수는 상한(5건)을 넘지 않고 오래된 구독부터 원자적으로 정리한다", async () => {
+		const { db } = openDb();
+		const formsRepo = createFormsRepository(db);
+		const submissionsRepo = createSubmissionsRepository(db);
+		const pushRepo = createPushSubscriptionsRepository(db);
+		await formsRepo.insertForm({
+			id: "f1",
+			slug: "cap",
+			status: "open",
+			draftDefinition: {},
+			sheetName: "cap",
+			createdAt: 1,
+			updatedAt: 1,
+		});
+		await submissionsRepo.claimKey({
+			id: "s1",
+			formId: "f1",
+			identityHash: "h1",
+			now: 10,
+		});
+		for (let i = 1; i <= MAX_SUBSCRIPTIONS_PER_SUBMISSION + 2; i += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- 순차 등록 시 오래된 항목 정리 순서를 검증한다
+			await pushRepo.upsertSubscription({
+				id: `p-${i}`,
+				submissionId: "s1",
+				deviceId: `dev-${i}`,
+				endpointHash: `eh-${i}`,
+				encryptedSubscription: `enc-${i}`,
+				createdAt: i * 10,
+				updatedAt: i * 10,
+			});
+		}
+		const remaining = await pushRepo.listBySubmissionId("s1");
+		expect(remaining).toHaveLength(MAX_SUBSCRIPTIONS_PER_SUBMISSION);
+		expect(remaining.map((row) => row.deviceId).toSorted()).toStrictEqual([
+			"dev-3",
+			"dev-4",
+			"dev-5",
+			"dev-6",
+			"dev-7",
+		]);
 	});
 });

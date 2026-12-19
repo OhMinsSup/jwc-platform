@@ -8,7 +8,7 @@ import type {
 import { currentRequestId } from "@jwc/observability/scope";
 import type { PushSender } from "@jwc/web-push/sender";
 import {
-	validatePushSubscription,
+	verifyPushSubscription,
 	WebPushSubscriptionSchema,
 } from "@jwc/web-push/subscription";
 import type { WebPushSubscription } from "@jwc/web-push/subscription";
@@ -48,8 +48,10 @@ export interface RegisterDevicePushInput {
 	subscription: WebPushSubscription;
 }
 
-function assertValidSubscription(subscription: WebPushSubscription): void {
-	const checked = validatePushSubscription(subscription);
+async function assertValidSubscription(
+	subscription: WebPushSubscription,
+): Promise<void> {
+	const checked = await verifyPushSubscription(subscription);
 	if (!checked.ok) {
 		throw domainError(
 			"invalid_input",
@@ -101,7 +103,7 @@ async function registerDeviceSubscription(
 	if (!submission || submission.storedAt === null) {
 		throw domainError("not_found", "신청 내역을 찾을 수 없습니다");
 	}
-	assertValidSubscription(input.subscription);
+	await assertValidSubscription(input.subscription);
 	const keys = await deps.dataKeys();
 	const id = randomId();
 	const [endpointHash, encryptedSubscription] = await Promise.all([

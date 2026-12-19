@@ -148,4 +148,35 @@ describe("PostHog Logs 전송", () => {
 		expect(batchReq?.body).toContain("/r/:id");
 		expect(batchReq?.body).not.toContain("private-token");
 	});
+
+	it("미처리 예외의 원문 메시지는 OTLP 로그와 PostHog $exception에 전송하지 않는다", async () => {
+		collector = await startCollector();
+		const config = { apiKey: API_KEY, host: collector.host };
+		const pending: Promise<unknown>[] = [];
+		const secretDetail = "SQLITE_ERR secret-payload-abc123 admin@example.org";
+		const handler = observeFetch(
+			() => Promise.reject(new TypeError(secretDetail)),
+			{
+				posthog: () => config,
+				serviceName: "test-worker",
+			},
+		);
+		await expect(
+			handler(
+				new Request("https://x.test/api/auth/sign-in/email"),
+				{},
+				{ waitUntil: (promise) => pending.push(promise) },
+			),
+		).rejects.toThrow(secretDetail);
+		await Promise.all(pending);
+		const logBody =
+			collector.received.find((req) => req.path === "/i/v1/logs")?.body ?? "";
+		const batchBody =
+			collector.received.find((req) => req.path === "/batch/")?.body ?? "";
+		const combined = `${logBody}\n${batchBody}`;
+		expect(logBody).toContain("worker.fetch_failed");
+		expect(batchBody).toContain("TypeError");
+		expect(combined).not.toContain("secret-payload-abc123");
+		expect(combined).not.toContain("admin@example.org");
+	});
 });
