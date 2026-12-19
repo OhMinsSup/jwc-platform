@@ -4,27 +4,22 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { ChatView } from "@jwc/ui-patterns/chat/chat-view";
 import { FormStepView } from "@jwc/ui-patterns/form/form-view";
-import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 
 import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { useHumanCheck } from "../../platform/ui/human-check";
 import { lockedEditDefinition } from "../submissions/domain/edit-lock";
 import { useDeviceSubmissions } from "../submissions/ui/device-submissions";
-import { SubmissionLookupDialog } from "../submissions/ui/lookup-form";
+import { useChatDraftBindings, useChatStageActions } from "./chat-telemetry";
 import { useLoadSubmissionToDraft } from "./edit-submission-button";
-import {
-	clearDraft,
-	readDraftPending,
-	setDraftAnswer,
-	setDraftPending,
-	setDraftSkipped,
-	useDraft,
-	useDraftEdit,
-	useDraftSkipped,
-	useHasDraftPending,
-} from "./store";
+import { clearDraft, setDraftAnswer, useDraft, useDraftEdit } from "./store";
 import { useSubmit } from "./use-submit";
+
+const SubmissionLookupDialog = lazy(() =>
+	import("../submissions/ui/lookup-form").then((mod) => ({
+		default: mod.SubmissionLookupDialog,
+	})),
+);
 
 interface FormRunnerProps {
 	/** 채팅 모드에서 상단 폼 제목을 페이지의 유일한 h1으로 렌더링할지 여부 */
@@ -131,32 +126,6 @@ function useDraftHandlers(slug: string) {
 	return { handleReset, handleSetAnswer };
 }
 
-const EMPTY_PENDING: Answers = {};
-
-function useChatDraftBindings(slug: string, preview: boolean) {
-	const skipped = useDraftSkipped(slug);
-	const hasPending = useHasDraftPending(slug);
-	const onPendingChange = useCallback(
-		(fieldId: string, value: AnswerValue | undefined) =>
-			setDraftPending(slug, fieldId, value),
-		[slug],
-	);
-	const onSkippedChange = useCallback(
-		(next: readonly string[]) => setDraftSkipped(slug, next),
-		[slug],
-	);
-	return {
-		pending: preview
-			? undefined
-			: {
-					hasValue: hasPending,
-					onChange: onPendingChange,
-					value: hasPending ? readDraftPending(slug) : EMPTY_PENDING,
-				},
-		skipped: { onChange: onSkippedChange, value: skipped },
-	};
-}
-
 function useRunnerBindings(
 	props: FormRunnerProps,
 	editable: ReturnType<typeof useEditableDefinition>,
@@ -201,7 +170,7 @@ function useRunnerBindings(
 	};
 }
 
-function ChatModeStage(props: {
+interface ChatModeStageProps {
 	asHeading: boolean;
 	definition: FormDefinition;
 	editId: string | undefined;
@@ -209,44 +178,53 @@ function ChatModeStage(props: {
 	slug: string;
 	state: ReturnType<typeof useRunnerBindings>;
 	turnstileSiteKey: string | null;
-}) {
-	const navigate = useNavigate();
+}
+
+function ChatModeStage({
+	asHeading,
+	definition,
+	editId,
+	preview,
+	slug,
+	state,
+	turnstileSiteKey,
+}: ChatModeStageProps) {
 	const submissions = useDeviceSubmissions();
 	const loadToDraft = useLoadSubmissionToDraft();
-	const chatDraft = useChatDraftBindings(props.slug, props.preview);
+	const chatDraft = useChatDraftBindings(slug, preview);
 	const [lookupOpen, setLookupOpen] = useState(false);
-	const onSelect = (submissionId: string) => {
-		navigate({ params: { id: submissionId }, to: "/r/$id" }).catch(() => false);
-	};
+	const { handleOpenLookup, handleReset, handleSelect, handleTelemetry } =
+		useChatStageActions(slug, preview, state.handleReset, setLookupOpen);
 	return (
 		<div className="jwc-mode-stage" key="chat">
 			<ChatView
-				answers={props.state.answers}
-				asHeading={props.asHeading}
-				assistantName={
-					props.definition.presentation?.assistantName ?? BRAND_NAME
-				}
-				definition={props.definition}
+				answers={state.answers}
+				asHeading={asHeading}
+				assistantName={definition.presentation?.assistantName ?? BRAND_NAME}
+				definition={definition}
 				githubUrl={BRAND_GITHUB_URL}
-				isEditingSubmission={Boolean(props.editId)}
-				onOpenLookup={props.preview ? undefined : () => setLookupOpen(true)}
-				onReset={props.state.handleReset}
-				onSelectSubmission={props.preview ? undefined : onSelect}
-				onSetAnswer={props.state.handleSetAnswer}
-				onSubmit={props.state.handleChatSubmit}
+				isEditingSubmission={Boolean(editId)}
+				onOpenLookup={preview ? undefined : handleOpenLookup}
+				onReset={handleReset}
+				onSelectSubmission={preview ? undefined : handleSelect}
+				onSetAnswer={state.handleSetAnswer}
+				onSubmit={state.handleChatSubmit}
+				onTelemetry={preview ? undefined : handleTelemetry}
 				pending={chatDraft.pending}
-				preview={props.preview}
+				preview={preview}
 				skipped={chatDraft.skipped}
-				submissions={props.preview ? undefined : submissions}
-				submitState={props.state.submitState}
+				submissions={preview ? undefined : submissions}
+				submitState={state.submitState}
 			/>
-			{!props.preview && (
-				<SubmissionLookupDialog
-					onEditSubmission={(item) => loadToDraft(item.submissionId)}
-					onOpenChange={setLookupOpen}
-					open={lookupOpen}
-					turnstileSiteKey={props.turnstileSiteKey}
-				/>
+			{!preview && lookupOpen && (
+				<Suspense fallback={null}>
+					<SubmissionLookupDialog
+						onEditSubmission={(item) => loadToDraft(item.submissionId)}
+						onOpenChange={setLookupOpen}
+						open={lookupOpen}
+						turnstileSiteKey={turnstileSiteKey}
+					/>
+				</Suspense>
 			)}
 		</div>
 	);

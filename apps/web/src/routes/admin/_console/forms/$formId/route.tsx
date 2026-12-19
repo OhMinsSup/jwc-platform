@@ -71,6 +71,20 @@ function Breadcrumb({ title }: { title: string }) {
 	);
 }
 
+function invalidateFormState(
+	queryClient: ReturnType<typeof useQueryClient>,
+	form: Pick<Summary, "id" | "slug">,
+) {
+	return Promise.all([
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.summary(form.id) }),
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.adminList() }),
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.openList() }),
+		queryClient.invalidateQueries({
+			queryKey: formQueryKeys.publicForm(form.slug),
+		}),
+	]);
+}
+
 /** 접수 열기/마감. React 19 useOptimistic + async useTransition으로 즉시 반영하고 실패 시 되돌린다 */
 function StatusToggle({ form }: { form: Summary }) {
 	const queryClient = useQueryClient();
@@ -88,14 +102,7 @@ function StatusToggle({ form }: { form: Summary }) {
 			try {
 				const result = await mutation.mutateAsync(next);
 				setError(result.ok ? null : result.message);
-				await Promise.all([
-					queryClient.invalidateQueries({
-						queryKey: formQueryKeys.summary(form.id),
-					}),
-					queryClient.invalidateQueries({
-						queryKey: formQueryKeys.adminList(),
-					}),
-				]);
+				await invalidateFormState(queryClient, form);
 			} catch {
 				setError("접수 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
 			}

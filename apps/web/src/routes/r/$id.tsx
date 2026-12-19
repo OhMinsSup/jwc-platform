@@ -7,7 +7,7 @@ import {
 	notFound,
 	useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import {
 	EditSubmissionButton,
@@ -19,19 +19,23 @@ import {
 	recordDeviceSubmission,
 	useDeviceSubmissions,
 } from "../../features/submissions/ui/device-submissions";
-import { SubmissionLookupDialog } from "../../features/submissions/ui/lookup-form";
 import { track } from "../../platform/analytics/client";
 import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { pageMeta } from "../../platform/metadata";
 import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";
 
+const SubmissionLookupDialog = lazy(() =>
+	import("../../features/submissions/ui/lookup-form").then((mod) => ({
+		default: mod.SubmissionLookupDialog,
+	})),
+);
+
 export const Route = createFileRoute("/r/$id")({
 	loader: async ({ context, params }) => {
-		const result = await context.queryClient.query({
-			...submissionViewQueryOptions(params.id),
-			staleTime: 0,
-		});
+		const result = await context.queryClient.query(
+			submissionViewQueryOptions(params.id),
+		);
 		if (!result.ok) {
 			throw notFound();
 		}
@@ -50,7 +54,10 @@ const rootApi = getRouteApi("__root__");
 
 function useReceiptNavigation(formSlug: string) {
 	const navigate = useNavigate();
+	const [lookupOpen, setLookupOpen] = useState(false);
 	return {
+		lookupOpen,
+		handleLookupOpenChange: setLookupOpen,
 		handleGoForm: () => {
 			navigate({ params: { slug: formSlug }, to: "/f/$slug" }).catch(
 				() => false,
@@ -58,6 +65,10 @@ function useReceiptNavigation(formSlug: string) {
 		},
 		handleGoHome: () => {
 			navigate({ to: "/" }).catch(() => false);
+		},
+		handleOpenLookup: () => {
+			track("lookup_opened", { source: "receipt_drawer" });
+			setLookupOpen(true);
 		},
 		handleSelectSubmission: (submissionId: string) => {
 			navigate({ params: { id: submissionId }, to: "/r/$id" }).catch(
@@ -67,12 +78,17 @@ function useReceiptNavigation(formSlug: string) {
 	};
 }
 
-function useSyncReceiptDevice(id: string, formSlug: string, formTitle: string) {
+function useSyncReceiptDevice(
+	id: string,
+	formSlug: string,
+	formTitle: string,
+	paymentState: string,
+) {
 	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
 	useEffect(() => {
-		track("submission_viewed");
+		track("submission_viewed", { formSlug, paymentState });
 		recordDeviceSubmission({ formSlug, formTitle, submissionId: id });
-	}, [id, formSlug, formTitle]);
+	}, [id, formSlug, formTitle, paymentState]);
 }
 
 function buildPushIds(
@@ -102,6 +118,46 @@ function renderPushAction(
 	) : null;
 }
 
+function paymentStateFor(view: {
+	amount: number | null;
+	exemption: string | null;
+	paid: boolean;
+}): string {
+	if (view.amount === null) {
+		return "none";
+	}
+	if (view.exemption) {
+		return "exempt";
+	}
+	return paymentStateOf(view.amount, view.paid);
+}
+
+function LazyReceiptLookup({
+	onEditSubmission,
+	onOpenChange,
+	open,
+	turnstileSiteKey,
+}: {
+	onEditSubmission: (submissionId: string) => Promise<string | null>;
+	onOpenChange: (open: boolean) => void;
+	open: boolean;
+	turnstileSiteKey: string | null;
+}) {
+	if (!open) {
+		return null;
+	}
+	return (
+		<Suspense fallback={null}>
+			<SubmissionLookupDialog
+				onEditSubmission={(item) => onEditSubmission(item.submissionId)}
+				onOpenChange={onOpenChange}
+				open={open}
+				turnstileSiteKey={turnstileSiteKey}
+			/>
+		</Suspense>
+	);
+}
+
 function SubmissionPage() {
 	const { id } = Route.useParams();
 	const fallback = Route.useLoaderData();
@@ -111,11 +167,8 @@ function SubmissionPage() {
 	const submissions = useDeviceSubmissions();
 	const loadToDraft = useLoadSubmissionToDraft();
 	const nav = useReceiptNavigation(view.formSlug);
-	const [lookupOpen, setLookupOpen] = useState(false);
-
-	useSyncReceiptDevice(id, view.formSlug, view.formTitle);
-	const unpaid =
-		view.amount !== null && paymentStateOf(view.amount, view.paid) === "unpaid";
+	const paymentState = paymentStateFor(view);
+	useSyncReceiptDevice(id, view.formSlug, view.formTitle, paymentState);
 
 	return (
 		<PublicShell compact header={false} width="max-w-3xl">
@@ -133,17 +186,22 @@ function SubmissionPage() {
 				items={view.items}
 				onGoForm={nav.handleGoForm}
 				onGoHome={nav.handleGoHome}
-				onOpenLookup={() => setLookupOpen(true)}
+				onOpenLookup={nav.handleOpenLookup}
 				onSelectSubmission={nav.handleSelectSubmission}
 				paid={view.paid}
-				pushAction={renderPushAction(vapidPublicKey, id, submissions, unpaid)}
+				pushAction={renderPushAction(
+					vapidPublicKey,
+					id,
+					submissions,
+					paymentState === "unpaid",
+				)}
 				submissions={submissions}
 				submittedAt={<DateTimeText value={view.submittedAt} />}
 			/>
-			<SubmissionLookupDialog
-				onEditSubmission={(item) => loadToDraft(item.submissionId)}
-				onOpenChange={setLookupOpen}
-				open={lookupOpen}
+			<LazyReceiptLookup
+				onEditSubmission={loadToDraft}
+				onOpenChange={nav.handleLookupOpenChange}
+				open={nav.lookupOpen}
 				turnstileSiteKey={turnstileSiteKey}
 			/>
 		</PublicShell>

@@ -1,72 +1,69 @@
-import {
-	AsYouType,
-	parsePhoneNumberFromString,
-} from "libphonenumber-js/mobile";
 import { z } from "zod";
 
 import type { FieldOf } from "../definition/fields";
 import type { FieldTypeSpec } from "./spec";
 
-const KR_COUNTRY = "KR" as const;
 const KR_COUNTRY_PREFIX = "82";
-const KR_010_STRICT = /^010[1-9]\d{7}$/u;
+/** 한국 전기통신번호 기준 010 휴대전화 (11자리, 국번 1~9 시작, 예약 대역 597~599 제외) */
+const KR_010_STRICT = /^010(?:5(?:[0-8]\d{2}|9[0-6]\d)|[1-46-9]\d{3})\d{4}$/u;
 const KR_LEGACY_MOBILE = /^01[16789][1-9]\d{6,7}$/u;
 const KR_VALID_PREFIX = /^(?:0|01|01[016789](?:[1-9]\d{0,7})?)$/u;
+const KR_LEGACY_PREFIX = /^01[16789]/u;
 const MAX_KR_MOBILE_DIGITS = 11;
 const NON_DIGIT = /\D/gu;
 const PHONE_ERROR = "올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
 
-/** "+82 10-1234-5678", "010.1234.5678" → "01012345678" */
+/** "+82 10-1234-5678", "+82 010-1234-5678", "010.1234.5678" → "01012345678" */
 export function normalizePhone(raw: string): string {
-	const parsed = parsePhoneNumberFromString(raw, KR_COUNTRY);
-	if (parsed?.isValid()) {
-		return parsed.formatNational().replaceAll(NON_DIGIT, "");
-	}
 	const digits = raw.replaceAll(NON_DIGIT, "");
-	if (digits.startsWith(KR_COUNTRY_PREFIX) && digits.length >= 11) {
+	if (digits.startsWith(`${KR_COUNTRY_PREFIX}0`) && digits.length >= 12) {
+		return digits.slice(KR_COUNTRY_PREFIX.length);
+	}
+	if (digits.startsWith(`${KR_COUNTRY_PREFIX}1`) && digits.length >= 11) {
 		return `0${digits.slice(KR_COUNTRY_PREFIX.length)}`;
 	}
 	return digits;
 }
 
 /**
- * Google libphonenumber(AsYouType "KR") 기반 실시간 전화번호 입력 포맷터.
- * - 입력 중에도 "010" → "010-1" → "010-1234" → "010-1234-5" → "010-1234-5678" 형태로 하이픈을 넣는다.
- * - 010 번호는 항상 11자리(3-4-4)이므로 10자리 입력 시 "010-123-4567"로 튀지 않고 "010-1234-567"을 유지한다.
+ * 한국 휴대전화 실시간 입력 포맷터.
+ * - 010은 항상 3-4-4 기준으로 잘라 10자리 입력 중에도 "010-1234-567"을 유지한다.
+ * - 011/016/017/018/019는 10자리 3-3-4, 11자리 3-4-4로 정리한다.
  */
 export function formatPhoneInput(raw: string): string {
 	const digits = normalizePhone(raw).slice(0, MAX_KR_MOBILE_DIGITS);
-	if (digits === "") {
-		return "";
+	if (digits.length <= 3) {
+		return digits;
 	}
-	if (digits.startsWith("010") && digits.length === 10) {
+	if (digits.startsWith("010")) {
+		if (digits.length <= 7) {
+			return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+		}
 		return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
 	}
-	return new AsYouType(KR_COUNTRY).input(digits);
+	if (KR_LEGACY_PREFIX.test(digits)) {
+		if (digits.length <= 6) {
+			return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+		}
+		const mid = digits.length === MAX_KR_MOBILE_DIGITS ? 7 : 6;
+		return `${digits.slice(0, 3)}-${digits.slice(3, mid)}-${digits.slice(mid)}`;
+	}
+	return digits;
 }
 
 /** 저장된 번호 또는 입력 문자열을 한국 표준 하이픈 형식("010-0000-0000")으로 표시한다 */
 export function formatPhone(raw: string): string {
-	const normalized = normalizePhone(raw);
-	const parsed = parsePhoneNumberFromString(normalized, KR_COUNTRY);
-	if (parsed?.isValid()) {
-		return parsed.formatNational();
-	}
-	return formatPhoneInput(normalized);
+	return formatPhoneInput(raw);
 }
 
 /**
- * Google libphonenumber + 한국 전기통신번호 기준 휴대전화 유효성 검사.
- * - 010은 반드시 11자리이며 국번 첫 자리는 1~9여야 한다(10자리 010 · 010-0xxx 거절).
+ * 한국 전기통신번호 기준 휴대전화 유효성 검사.
+ * - 010은 반드시 11자리이며 국번 첫 자리는 1~9여야 한다(10자리 010 · 010-0xxx · 597~599 거절).
  * - 011/016/017/018/019는 10~11자리이며 국번 첫 자리는 1~9여야 한다.
  */
 export function isValidPhone(raw: string): boolean {
 	const normalized = normalizePhone(raw);
-	if (!(KR_010_STRICT.test(normalized) || KR_LEGACY_MOBILE.test(normalized))) {
-		return false;
-	}
-	const parsed = parsePhoneNumberFromString(normalized, KR_COUNTRY);
-	return Boolean(parsed?.isValid() && parsed.getType() === "MOBILE");
+	return KR_010_STRICT.test(normalized) || KR_LEGACY_MOBILE.test(normalized);
 }
 
 /**

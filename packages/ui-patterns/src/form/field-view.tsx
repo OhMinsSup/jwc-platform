@@ -33,7 +33,14 @@ function FieldHeading({
 				htmlFor={inputId}
 			>
 				{field.label}
-				{field.required && <span className="text-destructive">*</span>}
+				{field.required && (
+					<>
+						<span aria-hidden="true" className="text-destructive">
+							*
+						</span>
+						<span className="sr-only"> (필수)</span>
+					</>
+				)}
 			</Label>
 			{field.description && (
 				<p className="text-muted-foreground type-label1 whitespace-pre-line">

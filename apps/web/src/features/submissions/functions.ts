@@ -61,8 +61,10 @@ export const submitFormFn = createServerFn({ method: "POST" })
 		toResult("public.submit", async () => {
 			const now = Date.now();
 			const ip = clientIpOf(getRequestHeaders());
-			await enforceRateLimit("submit", `${data.slug}:${ip}`, now);
-			await assertHuman(turnstileConfig(), data.turnstileToken, ip);
+			await Promise.all([
+				enforceRateLimit("submit", `${data.slug}:${ip}`, now),
+				assertHuman(turnstileConfig(), data.turnstileToken, ip),
+			]);
 			return await submitAnswers(data.slug, data.answers, now, data.editId);
 		}),
 	);
@@ -123,8 +125,10 @@ export const requestSubmissionLookupCodeFn = createServerFn({ method: "POST" })
 		toResult("public.submissionLookupRequest", async () => {
 			const now = Date.now();
 			const ip = clientIpOf(getRequestHeaders());
-			await enforceRateLimit("submission_lookup", ip, now);
-			await assertHuman(turnstileConfig(), data.turnstileToken, ip);
+			await Promise.all([
+				enforceRateLimit("submission_lookup", ip, now),
+				assertHuman(turnstileConfig(), data.turnstileToken, ip),
+			]);
 			await enforceRateLimit(
 				"submission_lookup_phone",
 				normalizePhone(data.phone),

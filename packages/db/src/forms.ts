@@ -2,17 +2,34 @@ import { and, count, desc, eq, ne, sql } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { isUniqueViolation } from "./errors";
-import { forms, formVersions } from "./schema/forms";
+import { forms, formVersions, PUBLISHED_FORM_COLUMNS } from "./schema/forms";
 import { submissionKeys } from "./schema/submissions";
 
 export type FormRow = typeof forms.$inferSelect;
+export type PublishedFormMetaRow = Pick<
+	FormRow,
+	| "createdAt"
+	| "id"
+	| "listed"
+	| "publishedVersionId"
+	| "sheetName"
+	| "slug"
+	| "spreadsheetId"
+	| "status"
+	| "updatedAt"
+>;
 type FormInsertRow = typeof forms.$inferInsert;
 type FormVersionRow = typeof formVersions.$inferSelect;
 type FormVersionInsertRow = typeof formVersions.$inferInsert;
 
 export interface PublishedFormRow {
-	form: FormRow;
+	form: PublishedFormMetaRow;
 	version: FormVersionRow;
+}
+
+export interface FormEditorRow {
+	form: FormRow;
+	publishedVersion: FormVersionRow | null;
 }
 
 /** 저장 결과. "taken" = 같은 주소(slug)나 탭을 다른 폼이 방금 썼음 (유니크 인덱스) */
@@ -60,46 +77,48 @@ function findFormSummaryById(db: Database, id: string) {
 		.get();
 }
 
+function selectPublished(db: Database) {
+	return db
+		.select({ form: PUBLISHED_FORM_COLUMNS, version: formVersions })
+		.from(forms)
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id));
+}
+
 /** 공개 목록용: 접수 중이고 목록에 보이도록 둔 폼만 (링크 전용 폼은 빠진다) */
 function listOpenPublishedForms(db: Database): Promise<PublishedFormRow[]> {
-	return db
-		.select({ form: forms, version: formVersions })
-		.from(forms)
-		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
+	return selectPublished(db)
 		.where(and(eq(forms.status, "open"), eq(forms.listed, true)))
 		.orderBy(desc(forms.updatedAt));
 }
 
 /** 발행된 적 있는 모든 폼 (접수 상태·목록 표시와 무관). 신청 내역 찾기가 쓴다 */
 function listPublishedForms(db: Database): Promise<PublishedFormRow[]> {
-	return db
-		.select({ form: forms, version: formVersions })
-		.from(forms)
-		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
-		.orderBy(desc(forms.updatedAt));
+	return selectPublished(db).orderBy(desc(forms.updatedAt));
 }
 
 function findPublishedFormById(
 	db: Database,
 	id: string,
 ): Promise<PublishedFormRow | undefined> {
-	return db
-		.select({ form: forms, version: formVersions })
-		.from(forms)
-		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
-		.where(eq(forms.id, id))
-		.get();
+	return selectPublished(db).where(eq(forms.id, id)).get();
 }
 
 function findPublishedFormBySlug(
 	db: Database,
 	slug: string,
 ): Promise<PublishedFormRow | undefined> {
+	return selectPublished(db).where(eq(forms.slug, slug)).get();
+}
+
+function findFormEditorById(
+	db: Database,
+	id: string,
+): Promise<FormEditorRow | undefined> {
 	return db
-		.select({ form: forms, version: formVersions })
+		.select({ form: forms, publishedVersion: formVersions })
 		.from(forms)
-		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
-		.where(eq(forms.slug, slug))
+		.leftJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
+		.where(eq(forms.id, id))
 		.get();
 }
 
@@ -250,6 +269,7 @@ export function createFormsRepository(db: Database) {
 			findPublishedFormBySlug(db, slug),
 		findFormById: (id: string): Promise<FormRow | undefined> =>
 			db.select().from(forms).where(eq(forms.id, id)).get(),
+		findFormEditorById: (id: string) => findFormEditorById(db, id),
 		findFormBySlug: (slug: string): Promise<FormRow | undefined> =>
 			db.select().from(forms).where(eq(forms.slug, slug)).get(),
 		findVersion: (id: string): Promise<FormVersionRow | undefined> =>

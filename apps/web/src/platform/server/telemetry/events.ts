@@ -30,6 +30,7 @@ export const SERVER_EVENTS = {
 	"submission.lookup_failed": { fields: ["code", "error"] },
 	"notification.enqueue_failed": {
 		fields: ["kind", "code", "error"],
+		analytics: true,
 	},
 	"form.created": { fields: ["formId", "template"], analytics: true },
 	"form.published": { fields: ["formId", "version"], analytics: true },
@@ -51,7 +52,10 @@ export const SERVER_EVENTS = {
 		fields: ["formId", "status", "published"],
 		analytics: true,
 	},
-	"definition.corrupted": { fields: ["formId", "versionId", "issues"] },
+	"definition.corrupted": {
+		fields: ["formId", "versionId", "issues"],
+		analytics: true,
+	},
 	"sms.delivered": {
 		fields: ["kind", "mode"],
 		analytics: true,
@@ -60,6 +64,7 @@ export const SERVER_EVENTS = {
 	"sms.processed": { fields: ["kind", "result", "traceId"] },
 	"sms.failed": {
 		fields: ["kind", "code", "attempts", "error", "traceId"],
+		analytics: true,
 	},
 	"push.subscribed": { fields: ["subscriptionId"], analytics: true },
 	"push.unsubscribed": { fields: ["removed"] },
@@ -70,19 +75,32 @@ export const SERVER_EVENTS = {
 	"push.processed": { fields: ["kind", "result", "traceId"] },
 	"push.failed": {
 		fields: ["kind", "code", "attempts", "error", "traceId"],
+		analytics: true,
 	},
 	"push.payment_synced": {
 		fields: ["formsChecked", "notified", "failedForms"],
+		analytics: true,
 	},
 	"push.payment_sync_failed": {
 		fields: ["formId", "code", "error"],
+		analytics: true,
 	},
 	"admin.invite_created": { fields: ["inviteId"], analytics: true },
 	"admin.signed_up": { fields: ["userId", "path"], analytics: true },
 	/** reason = 내부 거절 사유, authCode = Better Auth 오류 코드 (이메일/코드는 남기지 않는다) */
-	"admin.signup_rejected": { fields: ["reason", "authCode"] },
+	"admin.signup_rejected": {
+		fields: ["reason", "authCode"],
+		analytics: true,
+	},
 	"audit.record_failed": { fields: ["action", "code", "error"] },
-	"server_fn.failed": { fields: ["operation", "code", "error"] },
+	"server_fn.completed": {
+		fields: ["operation", "durationMs"],
+		analytics: true,
+	},
+	"server_fn.failed": {
+		fields: ["operation", "code", "error", "durationMs"],
+		analytics: true,
+	},
 	"scheduled.unknown_cron": { fields: ["cron"] },
 	"queue.unknown": { fields: ["queue", "size"] },
 	"telemetry.flush_failed": { fields: ["status", "error"] },

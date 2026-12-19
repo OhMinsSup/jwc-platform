@@ -73,6 +73,11 @@ export interface ChatPendingBinding {
 	value: Answers;
 }
 
+export interface ChatSessionHooks {
+	onCommitted?: (field: FieldDef, skipped: boolean) => void;
+	onEdited?: (fieldId: string) => void;
+}
+
 /**
  * 입력 중인 질문의 로컬 편집 상태.
  * 사용자가 아직 편집하지 않았으면 외부 initialValue(하이드레이션 복원 포함)를 그대로 따르고,
@@ -129,6 +134,7 @@ function updateSkippedOnCommit(
 interface CommitContext {
 	answers: Answers;
 	layout: FormLayout;
+	onCommitted?: (field: FieldDef, skipped: boolean) => void;
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void;
 	setEdit: Dispatch<SetStateAction<EditState>>;
 	updateSkipped: (
@@ -152,9 +158,11 @@ function commitCandidate(
 		return;
 	}
 	const normalized = res.answers[field.id];
+	const wasSkipped = !field.required && isEmptyAnswer(normalized);
 	ctx.onSetAnswer(field.id, normalized);
 	ctx.updateSkipped((prev) => updateSkippedOnCommit(prev, field, normalized));
 	ctx.setEdit(INTERACTED_IDLE);
+	ctx.onCommitted?.(field, wasSkipped);
 }
 
 /** 에이전트 채팅의 답변 확정·건너뛰기·이전 답변 수정 상태를 관리한다 (저장소 독립) */
@@ -163,6 +171,7 @@ export function useChatSession(
 	answers: Answers,
 	onSetAnswer: (fieldId: string, value: AnswerValue | undefined) => void,
 	skippedBinding?: ChatSkippedBinding,
+	hooks?: ChatSessionHooks,
 ) {
 	const skipped = useSkippedBinding(skippedBinding);
 	const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
@@ -170,6 +179,7 @@ export function useChatSession(
 	const ctx: CommitContext = {
 		answers,
 		layout,
+		onCommitted: hooks?.onCommitted,
 		onSetAnswer,
 		setEdit,
 		updateSkipped: skipped.update,
@@ -187,9 +197,14 @@ export function useChatSession(
 			onSetAnswer(field.id, undefined);
 			skipped.update((prev) => addSkipped(prev, field.id));
 			setEdit(INTERACTED_IDLE);
+			hooks?.onCommitted?.(field, true);
 		},
-		startEdit: (fieldId: string, fieldError?: string) =>
-			setEdit(editingState(fieldId, fieldError)),
+		startEdit: (fieldId: string, fieldError?: string) => {
+			if (!fieldError) {
+				hooks?.onEdited?.(fieldId);
+			}
+			setEdit(editingState(fieldId, fieldError));
+		},
 		cancelEdit: () => setEdit(INTERACTED_IDLE),
 		resetSession: (onReset?: () => void) => {
 			onReset?.();

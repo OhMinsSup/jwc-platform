@@ -123,9 +123,9 @@
 		--border-strong: #70737c73;
 
 		--primary: #3385ff;
-		--primary-strong: #1a75ff;
-		--primary-heavy: #0066ff;
-		--primary-foreground: #ffffff;
+		--primary-strong: #4d94ff;
+		--primary-heavy: #66a3ff;
+		--primary-foreground: #0f0f10;
 		--primary-subtle: #3385ff14;
 		--primary-line: #3385ff5c;
 		--ring: #3385ff;
@@ -246,6 +246,14 @@
 	button:not(:disabled),
 	[role="button"]:not(:disabled) {
 		cursor: pointer;
+	}
+}
+
+/* Windows 고대비(forced-colors) 모드에서 커스텀 링 대신 시스템 포커스 외곽선을 유지한다 */
+@media (forced-colors: active) {
+	:focus-visible {
+		outline: 2px solid Highlight !important;
+		outline-offset: 2px;
 	}
 }
 

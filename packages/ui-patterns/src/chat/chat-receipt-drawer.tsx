@@ -18,6 +18,7 @@ const PAYMENT_BADGE: Record<
 
 export function ReceiptHeader(props: {
 	assistantName: string;
+	drawerOpen?: boolean;
 	formTitle: string;
 	onOpenDrawer: () => void;
 	payment: PaymentState | null;
@@ -26,6 +27,7 @@ export function ReceiptHeader(props: {
 	return (
 		<ChatShellHeader
 			assistantName={props.assistantName}
+			drawerOpen={props.drawerOpen}
 			formTitle={props.formTitle}
 			mood="done"
 			onOpenDrawer={props.onOpenDrawer}
@@ -55,7 +57,7 @@ function ReceiptQuickNav(props: {
 		<nav aria-label="바로가기" className="grid grid-cols-2 gap-2">
 			{props.onGoHome && (
 				<button
-					className="ob-drawer-pill-btn focus-visible:ring-ring-halo flex h-9 items-center justify-center gap-1.5 rounded-full px-3 font-medium focus-visible:ring-3 focus-visible:outline-none"
+					className="ob-drawer-pill-btn focus-visible:ring-ring flex h-9 items-center justify-center gap-1.5 rounded-full px-3 font-medium focus-visible:ring-2 focus-visible:outline-none"
 					onClick={props.onGoHome}
 					type="button"
 				>
@@ -65,7 +67,7 @@ function ReceiptQuickNav(props: {
 			)}
 			{props.onGoForm && (
 				<button
-					className="ob-drawer-pill-btn focus-visible:ring-ring-halo flex h-9 items-center justify-center gap-1.5 rounded-full px-3 font-medium focus-visible:ring-3 focus-visible:outline-none"
+					className="ob-drawer-pill-btn focus-visible:ring-ring flex h-9 items-center justify-center gap-1.5 rounded-full px-3 font-medium focus-visible:ring-2 focus-visible:outline-none"
 					onClick={props.onGoForm}
 					type="button"
 				>

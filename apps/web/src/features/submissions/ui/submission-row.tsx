@@ -51,7 +51,7 @@ export function PaidToggle({
 			aria-label={`${name} 납입 여부`}
 			aria-pressed={paid}
 			className={cn(
-				"focus-visible:ring-ring-halo type-caption1 inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-sm border px-2.5 font-semibold whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60",
+				"focus-visible:ring-ring type-caption1 inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-sm border px-2.5 font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60",
 				paid
 					? "bg-success-soft text-success-ink border-transparent"
 					: "border-input text-muted-foreground hover:border-border-strong hover:text-foreground border-dashed",

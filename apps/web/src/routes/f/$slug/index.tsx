@@ -33,10 +33,9 @@ import { PublicShell } from "../../../platform/ui/public-shell";
 export const Route = createFileRoute("/f/$slug/")({
 	validateSearch: z.object({ step: z.string().max(40).optional() }),
 	loader: async ({ context, params }) => {
-		const result = await context.queryClient.query({
-			...publicFormQueryOptions(params.slug),
-			staleTime: 0,
-		});
+		const result = await context.queryClient.query(
+			publicFormQueryOptions(params.slug),
+		);
 		if (!result.ok) {
 			throw notFound();
 		}
@@ -71,21 +70,26 @@ const rootApi = getRouteApi("__root__");
 
 function useFormViewTracking(
 	slug: string,
+	mode: "chat" | "form",
 	label: string | number,
 	stepCount: number,
 ) {
 	// 화면 노출을 외부 분석 도구에 전송한다. 로더에서는 SSR·미리 불러오기도 실행된다.
 	useEffect(() => {
-		track("form_viewed", { formSlug: slug });
-	}, [slug]);
-	// 직접 접속·뒤로 가기로 표시된 단계도 기록하므로 버튼 이벤트로 옮기지 않는다.
+		track("form_viewed", { formSlug: slug, mode });
+	}, [slug, mode]);
+	// 단계형 폼의 직접 접속·뒤로 가기로 표시된 단계를 기록한다 (채팅 모드는 문항별 퍼널로 추적).
 	useEffect(() => {
+		if (mode === "chat") {
+			return;
+		}
 		track("form_step_viewed", {
 			formSlug: slug,
+			mode,
 			step: label,
 			stepCount,
 		});
-	}, [slug, label, stepCount]);
+	}, [slug, mode, label, stepCount]);
 }
 
 function useResolvedPublicForm() {
@@ -103,8 +107,10 @@ function FormPage() {
 	const { step } = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const current = stepFromSearch(definition, step);
+	const isChat = presentationModeOf(definition) === "chat";
 	useFormViewTracking(
 		slug,
+		isChat ? "chat" : "form",
 		stepLabel(definition, current),
 		definition.pages.length,
 	);
@@ -116,7 +122,6 @@ function FormPage() {
 			/>
 		);
 	}
-	const isChat = presentationModeOf(definition) === "chat";
 	return (
 		// 신청서 화면은 폼에만 집중하도록 서비스 머리 줄을 두지 않는다
 		<PublicShell

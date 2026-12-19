@@ -54,6 +54,19 @@ type LoaderData = Extract<
 	{ ok: true }
 >["data"];
 
+function invalidatePublishedForm(
+	queryClient: ReturnType<typeof useQueryClient>,
+	formId: string,
+	slug: string,
+) {
+	return Promise.all([
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.detail(formId) }),
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.adminList() }),
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.openList() }),
+		queryClient.invalidateQueries({ queryKey: formQueryKeys.publicForm(slug) }),
+	]);
+}
+
 function useFormCommands(form: LoaderData) {
 	const queryClient = useQueryClient();
 	const saveMutation = useMutation({
@@ -85,21 +98,14 @@ function useFormCommands(form: LoaderData) {
 	);
 	const onPublish = useCallback(async (): Promise<CommandOutcome> => {
 		const result = await publishMutation.mutateAsync();
-		await Promise.all([
-			queryClient.invalidateQueries({
-				queryKey: formQueryKeys.detail(form.id),
-			}),
-			queryClient.invalidateQueries({
-				queryKey: formQueryKeys.adminList(),
-			}),
-		]);
+		await invalidatePublishedForm(queryClient, form.id, form.slug);
 		return result.ok
 			? {
 					ok: true,
 					message: `버전 ${result.data}을(를) 발행했습니다. 시트 탭 "${form.sheetName}"이 준비되었습니다.`,
 				}
 			: { ok: false, message: result.message };
-	}, [form.id, form.sheetName, publishMutation, queryClient]);
+	}, [form.id, form.sheetName, form.slug, publishMutation, queryClient]);
 	return { onSave, onPublish };
 }
 

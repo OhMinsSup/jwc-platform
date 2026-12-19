@@ -29,10 +29,13 @@ export const formQueryKeys = {
 		[...formQueryKeys.detail(formId), "draft-upgrade"] as const,
 };
 
+const PUBLIC_QUERY_STALE_MS = 15_000;
+
 export function openFormsQueryOptions() {
 	return queryOptions({
 		queryKey: formQueryKeys.openList(),
 		queryFn: () => listOpenFormsFn(),
+		staleTime: PUBLIC_QUERY_STALE_MS,
 	});
 }
 
@@ -40,6 +43,7 @@ export function publicFormQueryOptions(slug: string) {
 	return queryOptions({
 		queryKey: formQueryKeys.publicForm(slug),
 		queryFn: () => getPublicFormFn({ data: { slug } }),
+		staleTime: PUBLIC_QUERY_STALE_MS,
 	});
 }
 

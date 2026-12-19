@@ -87,15 +87,15 @@ function useLookupState(turnstileSiteKey: string | null) {
 
 function useLookupActions(s: ReturnType<typeof useLookupState>) {
 	const challengeId = s.step.kind === "code" ? s.step.challengeId : null;
-	const triggerVerify = (id: string, code: string) => {
+	const triggerVerify = (id: string, code: string, autoFilled = false) => {
 		if (!s.verify.isPending && isValidLookupCode(code)) {
-			s.verify.mutate({ challengeId: id, code });
+			s.verify.mutate({ autoFilled, challengeId: id, code });
 		}
 	};
 	const otp = useWebOtp(challengeId, (receivedCode) => {
 		s.setDraft((prev) => ({ ...prev, code: receivedCode }));
 		if (challengeId) {
-			triggerVerify(challengeId, receivedCode);
+			triggerVerify(challengeId, receivedCode, true);
 		}
 	});
 	return {

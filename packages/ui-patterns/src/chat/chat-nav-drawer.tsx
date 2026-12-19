@@ -26,7 +26,7 @@ interface ChatNavDrawerProps {
 function ResetDrawerAction({ onClick }: { onClick: () => void }) {
 	return (
 		<button
-			className="ob-drawer-item text-muted-foreground hover:text-destructive focus-visible:ring-ring-halo type-caption1 flex w-full items-center gap-2 rounded-full px-3.5 py-2 font-medium focus-visible:ring-3 focus-visible:outline-none"
+			className="ob-drawer-item text-muted-foreground hover:text-destructive focus-visible:ring-ring type-caption1 flex w-full items-center gap-2 rounded-full px-3.5 py-2 font-medium focus-visible:ring-2 focus-visible:outline-none"
 			onClick={onClick}
 			type="button"
 		>

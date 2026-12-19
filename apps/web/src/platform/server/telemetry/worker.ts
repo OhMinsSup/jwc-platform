@@ -17,8 +17,38 @@ export type WorkerFetch = GenericWorkerFetch<
 	ExecutionContext
 >;
 
+const ROUTE_RULES: readonly (readonly [RegExp, string])[] = [
+	[/^\/r\/[^/]+(?:\/.*)?$/u, "/r/:id"],
+	[/^\/f\/[^/]+\/done\/?$/u, "/f/:slug/done"],
+	[/^\/f\/[^/]+\/?$/u, "/f/:slug"],
+	[/^\/admin\/forms\/[^/]+(?<rest>\/.*)?$/u, "/admin/forms/:id$<rest>"],
+	[/^\/_serverFn\/[^/]+(?:\/.*)?$/u, "/_serverFn/:fn"],
+];
+
+const STATIC_EXT = /\.(?:css|ico|js|map|png|svg|webmanifest|woff2?)$/u;
+
+/** 서버 로그·지표용 경로 정규화: 열람 토큰·폼 ID·서버 함수 해시를 플레이스홀더로 치환한다 */
+export function sanitizeServerPath(pathname: string): string {
+	for (const [pattern, replacement] of ROUTE_RULES) {
+		if (pattern.test(pathname)) {
+			return pathname.replace(pattern, replacement);
+		}
+	}
+	return pathname;
+}
+
+export function isStaticAssetPath(pathname: string): boolean {
+	return (
+		pathname.startsWith("/assets/") ||
+		pathname.startsWith("/_build/") ||
+		STATIC_EXT.test(pathname)
+	);
+}
+
 const OPTIONS: ObserveOptions = {
 	serviceName: "jwc-form-worker",
+	isStaticPath: isStaticAssetPath,
+	sanitizePath: sanitizeServerPath,
 	posthog: () => {
 		const config = posthogConfig();
 		return config ? { ...config, serverDistinctId: "jwc-form-server" } : null;

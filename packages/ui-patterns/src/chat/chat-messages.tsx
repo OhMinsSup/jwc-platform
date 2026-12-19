@@ -236,7 +236,13 @@ export function UserAnswerBubble({
 					type="button"
 					variant="ghost"
 				>
-					<span className="type-body2 font-medium [overflow-wrap:anywhere] whitespace-pre-line">
+					<span
+						className={
+							skipped
+								? "type-body2 font-medium [overflow-wrap:anywhere] whitespace-pre-line"
+								: "ph-mask type-body2 font-medium [overflow-wrap:anywhere] whitespace-pre-line"
+						}
+					>
 						{displayText}
 					</span>
 				</Button>

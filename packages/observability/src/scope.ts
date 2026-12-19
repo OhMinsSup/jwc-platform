@@ -5,8 +5,18 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * - requestId: 로그 상관관계 ID (Cloudflare cf-ray가 있으면 그 값, 없으면 생성). 큐 메시지에는 traceId로 실어 보낸다.
  * - distinctId: PostHog 사용자 ID (브라우저 PostHog 쿠키의 익명 ID, 관리자는 사용자 id). 없으면 null.
  * - captured: 응답 뒤에 한 번에 보낼 PostHog 이벤트 버퍼 (요청 지연을 늘리지 않는다).
+ * - emitLog: 허용 목록을 통과한 구조화 로그를 OTLP 로그 수집기로 넘기는 훅.
  * - waitUntil: 응답 뒤에도 워커가 끝까지 기다릴 작업을 맡기는 곳 (Workers ctx.waitUntil). 범위를 만든 진입점이 채운다.
  */
+
+export type ScopeLogLevel = "info" | "warn" | "error";
+
+export interface ScopeLogRecord {
+	attributes: Record<string, string | number | boolean>;
+	body: string;
+	level: ScopeLogLevel;
+	timestamp: string;
+}
 
 export interface CapturedEvent {
 	event: string;
@@ -17,6 +27,7 @@ export interface CapturedEvent {
 export interface TelemetryScope {
 	captured: CapturedEvent[];
 	distinctId: string | null;
+	emitLog?: (record: ScopeLogRecord) => void;
 	requestId: string;
 	waitUntil?: (promise: Promise<unknown>) => void;
 }

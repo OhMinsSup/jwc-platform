@@ -53,6 +53,9 @@ function useListingToggle(form: { id: string; listed: boolean }) {
 					queryClient.invalidateQueries({
 						queryKey: formQueryKeys.adminList(),
 					}),
+					queryClient.invalidateQueries({
+						queryKey: formQueryKeys.openList(),
+					}),
 				]);
 			} catch {
 				setError("목록 표시를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");

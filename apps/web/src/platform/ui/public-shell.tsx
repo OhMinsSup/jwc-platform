@@ -27,9 +27,19 @@ export function PublicShell({
 	// 대화 메뉴(왼쪽 서랍)가 열리면 머리와 본문이 한 화면으로 함께 오른쪽으로 밀린다
 	return (
 		<PushDrawerScope className="flex min-h-svh flex-col">
+			{header && (
+				<a
+					className="bg-card text-foreground border-border focus:ring-ring sr-only z-50 rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:outline-none"
+					href="#main-content"
+				>
+					본문으로 건너뛰기
+				</a>
+			)}
 			{header && <PublicHeader />}
 			<main
-				className={`mx-auto w-full flex-1 px-4 sm:px-6 ${compact ? "pt-2 pb-0" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
+				className={`mx-auto w-full flex-1 px-4 outline-none sm:px-6 ${compact ? "pt-2 pb-0" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
+				id="main-content"
+				tabIndex={-1}
 			>
 				{children}
 			</main>
@@ -46,7 +56,7 @@ function PublicHeader() {
 			>
 				<Link
 					aria-label={`${BRAND_NAME} 처음 화면`}
-					className="focus-visible:ring-ring-halo -ml-1 flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 focus-visible:ring-3 focus-visible:outline-none"
+					className="focus-visible:ring-ring -ml-1 flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 focus-visible:ring-2 focus-visible:outline-none"
 					to="/"
 				>
 					<AppIcon className="h-7 w-7 shrink-0" />

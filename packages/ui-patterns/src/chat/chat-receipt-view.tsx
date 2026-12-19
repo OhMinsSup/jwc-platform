@@ -199,6 +199,7 @@ export function ChatReceiptView(props: ChatReceiptViewProps) {
 		<div className="ob-chat-shell">
 			<ReceiptHeader
 				assistantName={props.assistantName}
+				drawerOpen={drawerOpen}
 				formTitle={props.formTitle}
 				onOpenDrawer={() => setDrawerOpen(true)}
 				payment={payment}

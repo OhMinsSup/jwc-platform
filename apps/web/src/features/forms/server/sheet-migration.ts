@@ -16,7 +16,7 @@ import { formsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { submissionStore } from "../../../platform/server/runtime";
-import { publishedFormById } from "./definitions";
+import { parsePublishedRow, publishedFormById } from "./definitions";
 import { runAdminStoreOp } from "./response-sheet";
 
 /**
@@ -132,8 +132,12 @@ export async function previewFormSheetMigration(
 	formId: string,
 	preserveExtraHeaders?: readonly string[],
 ): Promise<FormSheetMigrationPreview> {
-	const { form, versionId, definition, sheet } =
-		await publishedFormById(formId);
+	const editorRow = await formsRepo.findFormEditorById(formId);
+	const { form, versionId, definition, sheet } = parsePublishedRow(
+		editorRow?.publishedVersion
+			? { form: editorRow.form, version: editorRow.publishedVersion }
+			: undefined,
+	);
 	const migrator = openSheetMigrator(
 		sheet.spreadsheetId,
 		sheet.sheetName,
@@ -154,7 +158,10 @@ export async function previewFormSheetMigration(
 	);
 	return {
 		formStatus: form.status,
-		hasUnpublishedDraft: differsFromPublished(form.draftDefinition, definition),
+		hasUnpublishedDraft: differsFromPublished(
+			editorRow?.form.draftDefinition,
+			definition,
+		),
 		preview,
 		sheetName: sheet.sheetName,
 	};

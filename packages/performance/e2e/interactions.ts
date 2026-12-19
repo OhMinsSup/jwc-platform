@@ -9,7 +9,7 @@ const typeFirst = async (page: Page) => {
 
 const INTERACTIONS: Record<Interaction, (page: Page) => Promise<void>> = {
 	home: async (page) => {
-		await page.getByRole("link", { name: "신청서 목록", exact: true }).click();
+		await page.getByRole("link", { name: "E2E 신청서" }).click();
 	},
 	form: async (page) => {
 		await page
@@ -26,7 +26,7 @@ const INTERACTIONS: Record<Interaction, (page: Page) => Promise<void>> = {
 		await page.getByRole("link", { name: "신청 내역 보기" }).click();
 	},
 	submission: async (page) => {
-		await page.getByRole("link", { name: "신청서 목록", exact: true }).click();
+		await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	},
 	text: typeFirst,
 	recovery: async (page) => {

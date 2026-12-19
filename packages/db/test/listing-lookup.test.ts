@@ -95,4 +95,28 @@ describe("@jwc/db 목록 표시·신청 내역 찾기", () => {
 		expect(found.map((row) => row.id)).toStrictEqual(["s1"]);
 		await expect(repo.listStoredKeysByIdentity([])).resolves.toStrictEqual([]);
 	});
+
+	it("단일 JOIN 조회는 draftDefinition을 읽지 않고 저장된 응답과 편집기 버전을 함께 돌려준다", async () => {
+		const { db } = openDb();
+		const forms = createFormsRepository(db);
+		const submissions = createSubmissionsRepository(db);
+		await publish(forms, "f1");
+		await submissions.claimKey({
+			id: "s1",
+			formId: "f1",
+			identityHash: "hash-1",
+			now: 10,
+		});
+		await expect(
+			submissions.findStoredSubmissionWithForm("s1"),
+		).resolves.toBeUndefined();
+		const grant = await submissions.acquireWriteLock("s1", 100, 500);
+		await submissions.markStored("s1", 150, grant?.leaseUntil ?? 0);
+		const joined = await submissions.findStoredSubmissionWithForm("s1");
+		expect(joined?.key.id).toBe("s1");
+		expect(joined?.version.id).toBe("f1-v1");
+		expect("draftDefinition" in (joined?.form ?? {})).toBe(false);
+		const editor = await forms.findFormEditorById("f1");
+		expect(editor?.publishedVersion?.id).toBe("f1-v1");
+	});
 });

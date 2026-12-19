@@ -48,7 +48,10 @@ export interface Analytics<C extends EventCatalog, F extends FlagCatalog> {
 	) => void;
 }
 
-/** 개인정보 기본값: 클릭 자동 수집 끔, 성능 숫자만 수집, 리플레이는 꺼진 채 시작하고 모두 가림. */
+/**
+ * 개인정보 기본값: 클릭 자동 수집 끔, 성능 숫자만 수집, 리플레이는 허용 경로에서만 시작.
+ * 모든 입력은 자동 마스킹하고(maskAllInputs), 답변 표시는 ph-mask로 가려 UI 흐름은 보되 개인정보는 남기지 않는다.
+ */
 function initOptions(sanitizeUrl: (url: string) => string) {
 	return {
 		person_profiles: "identified_only",
@@ -63,7 +66,20 @@ function initOptions(sanitizeUrl: (url: string) => string) {
 			capture_console_errors: false,
 		},
 		disable_session_recording: true,
-		session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+		session_recording: {
+			maskAllInputs: true,
+			maskTextClass: "ph-mask",
+			blockClass: "ph-no-capture",
+			recordHeaders: false,
+			recordBody: false,
+			recordCrossOriginIframes: false,
+			maskCapturedNetworkRequestFn: <T extends { name: string }>(
+				request: T,
+			): T => ({
+				...request,
+				name: sanitizeUrl(request.name),
+			}),
+		},
 		before_send: <T extends { properties: Record<string, unknown> }>(
 			event: T,
 		) => {
@@ -128,17 +144,78 @@ function createClientSlot() {
 	};
 }
 
+const IDLE_LOAD_TIMEOUT_MS = 1500;
+const FALLBACK_LOAD_DELAY_MS = 120;
+
+/**
+ * 초기 렌더·LCP·하이드레이션 구간과 네트워크/CPU 경합을 피하기 위해
+ * 브라우저에서는 load 이후 유휴 시점(requestIdleCallback)에 posthog-js를 불러온다.
+ * 로드 전에 이탈(pagehide/hidden)하면 대기 중인 초기 이벤트를 잃지 않도록 즉시 시작한다.
+ */
+function scheduleClientLoad(run: () => void): void {
+	if (
+		typeof document === "undefined" ||
+		typeof window.addEventListener !== "function"
+	) {
+		run();
+		return;
+	}
+	let fired = false;
+	const trigger = () => {
+		if (fired) {
+			return;
+		}
+		fired = true;
+		window.removeEventListener("load", onLoad);
+		window.removeEventListener("pagehide", trigger);
+		document.removeEventListener("visibilitychange", onVisibility);
+		run();
+	};
+	function onVisibility() {
+		if (document.visibilityState === "hidden") {
+			trigger();
+		}
+	}
+	function onLoad() {
+		if (typeof window.requestIdleCallback === "function") {
+			window.requestIdleCallback(trigger, { timeout: IDLE_LOAD_TIMEOUT_MS });
+			return;
+		}
+		setTimeout(trigger, FALLBACK_LOAD_DELAY_MS);
+	}
+	window.addEventListener("pagehide", trigger, { once: true });
+	document.addEventListener("visibilitychange", onVisibility);
+	if (document.readyState === "complete") {
+		onLoad();
+	} else {
+		window.addEventListener("load", onLoad, { once: true });
+	}
+}
+
+async function loadPostHog(
+	config: AnalyticsConfig,
+	sanitizeUrl: (url: string) => string,
+	onReady: (client: PostHog) => void,
+): Promise<void> {
+	const { default: posthog } = await import("posthog-js");
+	posthog.init(config.key, {
+		api_host: config.host,
+		...initOptions(sanitizeUrl),
+	});
+	onReady(posthog);
+}
+
 export function createAnalytics<C extends EventCatalog, F extends FlagCatalog>(
 	options: AnalyticsOptions<C, F>,
 ): Analytics<C, F> {
 	const slot = createClientSlot();
-
+	let latestPathname: string | null = null;
 	const isFeatureEnabled = (flag: keyof F & string): boolean =>
 		slot.current()?.isFeatureEnabled(flag) ??
 		options.flags[flag]?.default ??
 		false;
-
 	const syncReplay = (pathname: string): void => {
+		latestPathname = pathname;
 		const client = slot.current();
 		if (client) {
 			const { replayFlag } = options;
@@ -150,29 +227,22 @@ export function createAnalytics<C extends EventCatalog, F extends FlagCatalog>(
 			);
 		}
 	};
-
-	async function load(config: AnalyticsConfig): Promise<void> {
-		const { default: posthog } = await import("posthog-js");
-		posthog.init(config.key, {
-			api_host: config.host,
-			...initOptions(options.sanitizeUrl),
-		});
-		slot.ready(posthog);
-		// 플래그는 init 뒤 비동기로 도착한다. 도착하면 현재 화면 기준으로 리플레이 여부를 다시 맞춘다
-		posthog.onFeatureFlags(() => {
-			syncReplay(window.location.pathname);
-		});
-	}
-
 	return {
 		init: (config) => {
 			if (!config || typeof window === "undefined" || slot.started()) {
 				return;
 			}
 			slot.start();
-			void load(config).catch(() => {
-				// 분석 도구를 불러오지 못해도 화면은 정상 동작한다 (다음 init에서 다시 시도)
-				slot.fail();
+			scheduleClientLoad(() => {
+				void loadPostHog(config, options.sanitizeUrl, (posthog) => {
+					slot.ready(posthog);
+					syncReplay(latestPathname ?? window.location.pathname);
+					posthog.onFeatureFlags(() => {
+						syncReplay(latestPathname ?? window.location.pathname);
+					});
+				}).catch(() => {
+					slot.fail();
+				});
 			});
 		},
 		isFeatureEnabled,

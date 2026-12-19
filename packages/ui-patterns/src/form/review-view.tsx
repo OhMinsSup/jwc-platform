@@ -61,7 +61,7 @@ function ReviewSection({ page, fields, answers, onEdit }: ReviewSectionProps) {
 								<dt className="text-muted-foreground shrink-0 sm:max-w-[45%]">
 									{field.label}
 								</dt>
-								<dd className="min-w-0 font-medium [overflow-wrap:anywhere] whitespace-pre-line sm:text-right">
+								<dd className="ph-mask min-w-0 font-medium [overflow-wrap:anywhere] whitespace-pre-line sm:text-right">
 									{value === undefined ? "-" : formatFieldValue(field, value)}
 								</dd>
 							</div>

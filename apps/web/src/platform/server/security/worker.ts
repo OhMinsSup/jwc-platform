@@ -94,6 +94,34 @@ async function dispatch(
 	}
 }
 
+const PUBLIC_HTML_CACHE_CONTROL =
+	"public, max-age=0, s-maxage=15, stale-while-revalidate=60";
+
+function isCacheablePublicHtml(
+	request: Request,
+	response: Response,
+	pathname: string,
+): boolean {
+	if (request.method !== "GET" || response.status !== 200) {
+		return false;
+	}
+	if (
+		response.headers.has("cache-control") ||
+		response.headers.has("set-cookie")
+	) {
+		return false;
+	}
+	const contentType = response.headers.get("content-type") ?? "";
+	if (!contentType.includes("text/html")) {
+		return false;
+	}
+	return (
+		pathname === "/" ||
+		(/^\/f\/[^/]+\/?$/u.test(pathname) &&
+			!PRIVATE_PATHS.some((pattern) => pattern.test(pathname)))
+	);
+}
+
 export function secureFetch(inner: WorkerFetch): WorkerFetch {
 	return async (request, env, ctx) => {
 		site ??= buildSiteSecurity();
@@ -109,6 +137,10 @@ export function secureFetch(inner: WorkerFetch): WorkerFetch {
 				ctx,
 				guarded ? policy.maxBodyBytes : null,
 			));
-		return headers.apply(response, pathname);
+		const secured = headers.apply(response, pathname);
+		if (isCacheablePublicHtml(request, secured, pathname)) {
+			secured.headers.set("cache-control", PUBLIC_HTML_CACHE_CONTROL);
+		}
+		return secured;
 	};
 }

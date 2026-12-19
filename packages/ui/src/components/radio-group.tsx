@@ -7,7 +7,7 @@ import {
 import type { ComponentProps } from "react";
 
 const RADIO_ITEM_CLASS =
-	"group/radio-group-item peer border-input bg-card hover:border-border-strong focus-visible:border-ring focus-visible:ring-ring-halo aria-invalid:border-destructive aria-invalid:ring-destructive-halo aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground relative flex aspect-square size-[18px] shrink-0 rounded-full border transition-colors outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:ring-3";
+	"group/radio-group-item peer border-input bg-card hover:border-border-strong focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive-halo aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground relative flex aspect-square size-[18px] shrink-0 rounded-full border transition-colors outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:ring-3";
 
 function RadioGroup<T extends string = string>({
 	className,

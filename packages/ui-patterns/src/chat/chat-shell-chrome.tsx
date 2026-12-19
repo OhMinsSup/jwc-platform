@@ -25,6 +25,7 @@ type ShellMood = NonNullable<ComponentProps<typeof AgentAvatar>["mood"]>;
 /** 대화형 화면(작성·신청 내역) 공통 플로팅 상단 헤더 */
 export function ChatShellHeader(props: {
 	assistantName: string;
+	drawerOpen?: boolean;
 	formTitle: string;
 	mood: ShellMood;
 	onOpenDrawer: () => void;
@@ -47,6 +48,8 @@ export function ChatShellHeader(props: {
 				<div className="flex shrink-0 items-center gap-2">
 					{props.statusSlot}
 					<Button
+						aria-expanded={props.drawerOpen}
+						aria-haspopup="dialog"
 						aria-label="대화 메뉴 열기"
 						className="ob-header-circle size-10 rounded-full p-0"
 						onClick={props.onOpenDrawer}

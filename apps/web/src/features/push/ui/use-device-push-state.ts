@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { track } from "../../../platform/analytics/client";
 import {
 	subscribeDevicePushFn,
 	unsubscribeDevicePushFn,
@@ -31,49 +32,80 @@ function hasRemainingSubscriptions(
 	return true;
 }
 
-function useSubscribeTargets(args: {
+interface SubscribeTargetsArgs {
 	deviceId: string;
 	onDenied: () => void;
 	onError: (message: string | null) => void;
 	targetSubmissionIds: readonly string[];
 	vapidPublicKey: string;
-}) {
+}
+
+function handleBrowserPushFailure(
+	reason: "denied" | "dismissed" | "failed",
+	onDenied: () => void,
+	onError: (message: string | null) => void,
+): void {
+	track("push_subscription_changed", {
+		action: "subscribe",
+		capability: reason,
+		ok: false,
+	});
+	if (reason === "denied") {
+		onDenied();
+	} else if (reason === "failed") {
+		onError("브라우저 푸시 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+	}
+}
+
+async function runSubscribeTargets(
+	args: SubscribeTargetsArgs,
+	invalidate: () => Promise<void>,
+): Promise<void> {
+	args.onError(null);
+	const browser = await subscribeBrowserPush(args.vapidPublicKey);
+	if (!browser.ok) {
+		handleBrowserPushFailure(browser.reason, args.onDenied, args.onError);
+		return;
+	}
+	setDevicePushPreference(true);
+	if (args.targetSubmissionIds.length === 0) {
+		track("push_subscription_changed", {
+			action: "subscribe",
+			capability: "ready",
+			ok: true,
+		});
+		return;
+	}
+	const results = await Promise.all(
+		args.targetSubmissionIds.map((submissionId) =>
+			subscribeDevicePushFn({
+				data: {
+					deviceId: args.deviceId,
+					submissionId,
+					subscription: browser.subscription,
+				},
+			}),
+		),
+	);
+	const [primary] = results;
+	track("push_subscription_changed", {
+		action: "subscribe",
+		capability: "ready",
+		ok: !primary || primary.ok,
+	});
+	if (primary && !primary.ok) {
+		args.onError(primary.message);
+	}
+	await invalidate();
+}
+
+function useSubscribeTargets(args: SubscribeTargetsArgs) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async () => {
-			args.onError(null);
-			const browser = await subscribeBrowserPush(args.vapidPublicKey);
-			if (!browser.ok) {
-				if (browser.reason === "denied") {
-					args.onDenied();
-				} else if (browser.reason === "failed") {
-					args.onError(
-						"브라우저 푸시 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-					);
-				}
-				return;
-			}
-			setDevicePushPreference(true);
-			if (args.targetSubmissionIds.length === 0) {
-				return;
-			}
-			const results = await Promise.all(
-				args.targetSubmissionIds.map((submissionId) =>
-					subscribeDevicePushFn({
-						data: {
-							deviceId: args.deviceId,
-							submissionId,
-							subscription: browser.subscription,
-						},
-					}),
-				),
-			);
-			const [primary] = results;
-			if (primary && !primary.ok) {
-				args.onError(primary.message);
-			}
-			await queryClient.invalidateQueries({ queryKey: pushQueryKeys.all });
-		},
+		mutationFn: () =>
+			runSubscribeTargets(args, () =>
+				queryClient.invalidateQueries({ queryKey: pushQueryKeys.all }),
+			),
 	});
 }
 
@@ -89,6 +121,11 @@ function useUnsubscribeTargets(args: {
 			setDevicePushPreference(false);
 			if (args.targetSubmissionIds.length === 0) {
 				await unsubscribeBrowserPush();
+				track("push_subscription_changed", {
+					action: "unsubscribe",
+					capability: "ready",
+					ok: true,
+				});
 				return;
 			}
 			const results = await Promise.all(
@@ -100,9 +137,19 @@ function useUnsubscribeTargets(args: {
 			);
 			const [primary] = results;
 			if (primary && !primary.ok) {
+				track("push_subscription_changed", {
+					action: "unsubscribe",
+					capability: "ready",
+					ok: false,
+				});
 				args.onError(primary.message);
 				return;
 			}
+			track("push_subscription_changed", {
+				action: "unsubscribe",
+				capability: "ready",
+				ok: true,
+			});
 			if (!hasRemainingSubscriptions(results)) {
 				await unsubscribeBrowserPush();
 			}

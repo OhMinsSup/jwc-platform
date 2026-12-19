@@ -71,7 +71,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 						<Link
 							activeOptions={{ exact: true }}
 							aria-current={current === to ? "page" : undefined}
-							className="text-muted-foreground hover:bg-muted hover:text-foreground data-[current=true]:bg-primary-subtle data-[current=true]:text-primary group/nav type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors data-[current=true]:font-semibold"
+							className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring data-[current=true]:bg-primary-subtle data-[current=true]:text-primary group/nav type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none data-[current=true]:font-semibold"
 							data-current={current === to}
 							onClick={onNavigate}
 							to={to}
@@ -86,7 +86,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 				))}
 				<li>
 					<a
-						className="text-muted-foreground hover:bg-muted hover:text-foreground type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
 						href="/"
 						rel="noreferrer"
 						target="_blank"
@@ -202,7 +202,7 @@ export function AdminShell({
 	return (
 		<PushDrawerScope className="bg-canvas min-h-svh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
 			<a
-				className="bg-card sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+				className="bg-card text-foreground border-border focus:ring-ring sr-only z-50 rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:outline-none"
 				href="#admin-main"
 			>
 				본문으로 건너뛰기
@@ -212,8 +212,9 @@ export function AdminShell({
 			</aside>
 			<MobileTopbar admin={admin} />
 			<main
-				className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-9"
+				className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-9"
 				id="admin-main"
+				tabIndex={-1}
 			>
 				{children}
 			</main>

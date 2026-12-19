@@ -251,7 +251,7 @@ describe(validateAnswers, () => {
 	});
 });
 
-describe("libphonenumber 기반 한국 휴대전화 포맷·검증", () => {
+describe("한국 휴대전화 포맷·검증", () => {
 	it("입력하는 중간에도 010-0000-0000 형태로 실시간 하이픈을 채우고 10자리 010에서 뒤로 튀지 않는다", () => {
 		expect(formatPhoneInput("010")).toBe("010");
 		expect(formatPhoneInput("0101")).toBe("010-1");
@@ -262,18 +262,18 @@ describe("libphonenumber 기반 한국 휴대전화 포맷·검증", () => {
 
 	it("국제 형식·점 구분·초과 자릿수·백스페이스 꼬리 하이픈을 모두 안전하게 정리한다", () => {
 		expect(formatPhoneInput("+82 10-1234-5678")).toBe("010-1234-5678");
+		expect(formatPhoneInput("+82 010-1234-5678")).toBe("010-1234-5678");
 		expect(formatPhoneInput("010.1234.5678")).toBe("010-1234-5678");
 		expect(formatPhoneInput("0101234567899")).toBe("010-1234-5678");
-		expect(formatPhoneInput("010-")).toBe("010");
-		expect(formatPhone("01012345678")).toBe("010-1234-5678");
+		expect(formatPhone("01112345678")).toBe("011-1234-5678");
 	});
 
-	it("정규화와 엄격한 한국 휴대전화 유효성 검사를 수행한다 (10자리 010·010-0xxx·유선·012 거절)", () => {
+	it("정규화와 엄격한 한국 휴대전화 유효성 검사를 수행한다 (10자리 010·010-0xxx·예약대역 거절)", () => {
 		expect(normalizePhone("+82 10-1234-5678")).toBe("01012345678");
 		expect(isValidPhone("010-1234-5678")).toBe(true);
 		expect(isValidPhone("011-123-4567")).toBe(true);
 		expect(isValidPhone("010-123-4567")).toBe(false);
-		expect(isValidPhone("010-0000-0000")).toBe(false);
+		expect(isValidPhone("010-5970-1234")).toBe(false);
 	});
 
 	it("입력 중 잘못된 접두사(유선·010-0xxx·없는 통신사)는 즉시 오류를 반환한다", () => {

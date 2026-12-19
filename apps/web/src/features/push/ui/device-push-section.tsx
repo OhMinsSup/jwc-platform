@@ -11,6 +11,7 @@ import {
 import { Bell, BellOff, BellRing, Loader2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
+import { track } from "../../../platform/analytics/client";
 import type { DevicePushCapability } from "./device-push";
 import { useDevicePushSectionState } from "./use-device-push-state";
 import type { PushVisualState } from "./use-device-push-state";
@@ -197,7 +198,10 @@ export function DevicePushSection(props: DevicePushSectionProps) {
 				aria-haspopup="dialog"
 				aria-label="이 기기 알림 설정"
 				className="ob-header-circle relative size-10 rounded-full p-0"
-				onClick={() => setOpen(true)}
+				onClick={() => {
+					track("push_dialog_opened", { visualState });
+					setOpen(true);
+				}}
 				size="icon"
 				title={meta.heading}
 				type="button"

@@ -68,6 +68,7 @@ export function ChatHeader(props: ChatHeaderProps) {
 		<>
 			<ChatShellHeader
 				assistantName={assistantName}
+				drawerOpen={drawerOpen}
 				formTitle={definition.title}
 				mood={done ? "done" : "listening"}
 				onOpenDrawer={() => setDrawerOpen(true)}

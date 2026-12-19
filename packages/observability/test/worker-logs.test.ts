@@ -4,7 +4,8 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { observeTask } from "../src/worker";
+import { createLogger } from "../src/logger";
+import { observeFetch, observeTask } from "../src/worker";
 
 /**
  * PostHog Logs(OTLP/HTTP) 전송 경로. 가짜 fetch가 아니라 실제 HTTP 서버로 받아서,
@@ -95,5 +96,56 @@ describe("PostHog Logs 전송", () => {
 		expect(logs[0]?.authorization).toBe(`Bearer ${API_KEY}`);
 		expect(logs[0]?.body).toContain("worker.task_started");
 		expect(logs[0]?.body).toContain("test-worker");
+	});
+
+	it("작업 내부 카탈로그 로그와 완료 지표를 OTLP와 batch 이벤트로 함께 전송한다", async () => {
+		collector = await startCollector();
+		const config = { apiKey: API_KEY, host: collector.host };
+		const pending: Promise<unknown>[] = [];
+		const catalog = {
+			"sms.delivered": { fields: ["mode"], analytics: true },
+		} as const;
+		const logger = createLogger(catalog);
+		await observeTask(
+			"queue:sms",
+			{ waitUntil: (promise) => pending.push(promise) },
+			() => {
+				logger.info("sms.delivered", { mode: "live" });
+				return Promise.resolve("ok");
+			},
+			{ posthog: () => config, serviceName: "test-worker" },
+		);
+		await Promise.all(pending);
+		const logReq = collector.received.find((req) => req.path === "/i/v1/logs");
+		const batchReq = collector.received.find((req) => req.path === "/batch/");
+		expect(logReq?.body).toContain("sms.delivered");
+		expect(logReq?.body).toContain("worker.task_completed");
+		expect(batchReq?.body).toContain("worker_task_completed");
+	});
+
+	it("observeFetch는 HTTP 지연·상태 지표와 정규화 경로를 OTLP와 batch로 전송한다", async () => {
+		collector = await startCollector();
+		const config = { apiKey: API_KEY, host: collector.host };
+		const pending: Promise<unknown>[] = [];
+		const handler = observeFetch(
+			() => Promise.resolve(new Response("ok", { status: 200 })),
+			{
+				posthog: () => config,
+				sanitizePath: (pathname) => pathname.replace(/\/r\/[^/]+/u, "/r/:id"),
+				serviceName: "test-worker",
+			},
+		);
+		await handler(
+			new Request("https://x.test/r/private-token"),
+			{},
+			{ waitUntil: (promise) => pending.push(promise) },
+		);
+		await Promise.all(pending);
+		const logReq = collector.received.find((req) => req.path === "/i/v1/logs");
+		const batchReq = collector.received.find((req) => req.path === "/batch/");
+		expect(logReq?.body).toContain("worker.fetch_responded");
+		expect(batchReq?.body).toContain("server_request");
+		expect(batchReq?.body).toContain("/r/:id");
+		expect(batchReq?.body).not.toContain("private-token");
 	});
 });

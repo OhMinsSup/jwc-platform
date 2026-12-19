@@ -19,14 +19,21 @@ export async function toResult<T>(
 	operation: string,
 	run: () => Promise<T>,
 ): Promise<Result<T>> {
+	const startedAt = performance.now();
 	try {
-		return { ok: true, data: await run() };
+		const data = await run();
+		log.info("server_fn.completed", {
+			operation,
+			durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+		});
+		return { ok: true, data };
 	} catch (error) {
 		const failure = classifyError(error);
 		log[failure.spec.level]("server_fn.failed", {
 			operation,
 			code: failure.code,
 			error: failure.internalMessage,
+			durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
 		});
 		captureException(failure, operation);
 		return {

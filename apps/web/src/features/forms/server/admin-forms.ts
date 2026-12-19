@@ -7,7 +7,7 @@ import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
 import { formsRepo } from "../../../platform/server/db";
 import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
-import { requireForm } from "./definitions";
+import { requireForm, requireFormSummary } from "./definitions";
 import {
 	firstFreeSheetName,
 	prepareStore,
@@ -28,11 +28,13 @@ export async function createForm(
 	input: { slug: string; title: string; template: FormTemplate },
 	now: number,
 ): Promise<string> {
-	if (await formsRepo.findFormBySlug(input.slug)) {
+	const [existing, sheetName] = await Promise.all([
+		formsRepo.findFormBySlug(input.slug),
+		firstFreeSheetName(input.slug),
+	]);
+	if (existing) {
 		throw domainError("conflict", "이미 사용 중인 주소(slug)입니다");
 	}
-	// 새 폼은 기본 스프레드시트의 주소 이름 탭에 저장한다 (겹치면 번호를 붙인다. 설정 화면에서 바꿀 수 있다)
-	const sheetName = await firstFreeSheetName(input.slug);
 	const id = randomId();
 	const outcome = await formsRepo.insertForm({
 		id,
@@ -112,7 +114,7 @@ export async function setFormStatus(
 	status: "open" | "closed",
 	now: number,
 ): Promise<void> {
-	const form = await requireForm(formId);
+	const form = await requireFormSummary(formId);
 	if (status === "open" && !form.publishedVersionId) {
 		throw domainError("conflict", "발행된 버전이 없어 접수를 열 수 없습니다");
 	}
@@ -126,7 +128,7 @@ export async function setFormListed(
 	listed: boolean,
 	now: number,
 ): Promise<void> {
-	await requireForm(formId);
+	await requireFormSummary(formId);
 	await formsRepo.updateListed(formId, listed, now);
 	log.info("form.listing_changed", { formId, listed });
 }

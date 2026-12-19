@@ -194,10 +194,12 @@ export function createSubmitter(deps: SubmitDeps) {
 		now: number,
 		editId?: string,
 	): Promise<SubmitResult> {
-		const loaded = await deps.loadForm(slug);
+		const [loaded, keys] = await Promise.all([
+			deps.loadForm(slug),
+			deps.dataKeys(),
+		]);
 		const { form, definition, store } = loaded;
 		const admission = await admitOrReject({ ...loaded, editId, now, raw });
-		const keys = await deps.dataKeys();
 		const claimed = await deps.claimKey({
 			id: randomId(),
 			formId: form.id,

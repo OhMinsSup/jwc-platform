@@ -9,7 +9,7 @@ import { SingleChoiceField } from "../form/fields/choice-fields";
 const LETTER_A = 65;
 
 const OPTION_ROW_CLASS =
-	"ob-option-row focus-visible:ring-ring-halo focus-visible:ring-3 focus-visible:outline-none";
+	"ob-option-row focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none";
 
 function optionLetter(index: number): string {
 	return index < 26
@@ -240,7 +240,7 @@ export function RatingReply({
 		>
 			{scores.map((score) => (
 				<RadioOption
-					className="ob-kbd type-label1 focus-visible:ring-ring-halo data-checked:bg-primary data-checked:text-primary-foreground hover:bg-primary-subtle size-9 rounded-lg tabular-nums focus-visible:ring-3 focus-visible:outline-none"
+					className="ob-kbd type-label1 focus-visible:ring-ring data-checked:bg-primary data-checked:text-primary-foreground hover:bg-primary-subtle size-9 rounded-lg tabular-nums focus-visible:ring-2 focus-visible:outline-none"
 					key={score}
 					onClick={() => {
 						if (current === score) {

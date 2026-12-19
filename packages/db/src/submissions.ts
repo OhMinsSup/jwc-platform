@@ -1,6 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { Database } from "./client";
+import type { PublishedFormRow } from "./forms";
+import { forms, formVersions, PUBLISHED_FORM_COLUMNS } from "./schema/forms";
 import { messageLog, submissionKeys } from "./schema/submissions";
 
 /**
@@ -8,6 +10,9 @@ import { messageLog, submissionKeys } from "./schema/submissions";
  */
 
 export type SubmissionKeyRow = typeof submissionKeys.$inferSelect;
+export interface StoredSubmissionWithFormRow extends PublishedFormRow {
+	key: SubmissionKeyRow & { storedAt: number };
+}
 type MessageLogInsert = typeof messageLog.$inferInsert;
 
 interface ClaimedSubmissionKey {
@@ -176,6 +181,28 @@ async function listStoredKeysByIdentity(
 		);
 }
 
+/** 저장된 응답 키와 발행된 폼·버전을 단일 JOIN으로 읽는다 (draftDefinition 제외) */
+async function findStoredSubmissionWithForm(
+	db: Database,
+	id: string,
+): Promise<StoredSubmissionWithFormRow | undefined> {
+	const row = await db
+		.select({
+			key: submissionKeys,
+			form: PUBLISHED_FORM_COLUMNS,
+			version: formVersions,
+		})
+		.from(submissionKeys)
+		.innerJoin(forms, eq(submissionKeys.formId, forms.id))
+		.innerJoin(formVersions, eq(forms.publishedVersionId, formVersions.id))
+		.where(and(eq(submissionKeys.id, id), isNotNull(submissionKeys.storedAt)))
+		.get();
+	if (!(row && isStoredKey(row.key))) {
+		return undefined;
+	}
+	return { key: row.key, form: row.form, version: row.version };
+}
+
 export function createSubmissionsRepository(db: Database) {
 	return {
 		claimKey: (input: {
@@ -186,6 +213,8 @@ export function createSubmissionsRepository(db: Database) {
 		}) => claimKey(db, input),
 		findKey: (id: string): Promise<SubmissionKeyRow | undefined> =>
 			db.select().from(submissionKeys).where(eq(submissionKeys.id, id)).get(),
+		findStoredSubmissionWithForm: (id: string) =>
+			findStoredSubmissionWithForm(db, id),
 		listStoredKeys: (formId: string): Promise<SubmissionKeyRow[]> =>
 			db
 				.select()

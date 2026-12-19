@@ -134,6 +134,8 @@ describe("WCAG 2.2 AA 명암비 계약", () => {
 		["--warning", "--warning-soft", AA_NORMAL, "--card"],
 		["--destructive-ink", "--destructive-soft", AA_NORMAL, "--card"],
 		["--info-ink", "--info-soft", AA_NORMAL, "--card"],
+		["--ring", "--card", AA_LARGE_OR_UI],
+		["--ring", "--background", AA_LARGE_OR_UI],
 	];
 
 	const DARK_PAIRS: readonly [string, string, number, string?][] = [
@@ -143,12 +145,16 @@ describe("WCAG 2.2 AA 명암비 계약", () => {
 		["--muted-foreground", "--background", AA_NORMAL],
 		["--muted-foreground", "--card", AA_NORMAL],
 		["--faint-foreground", "--card", AA_NORMAL],
-		["--primary-foreground", "--primary", AA_LARGE_OR_UI],
+		["--primary-foreground", "--primary", AA_NORMAL],
+		["--primary-foreground", "--primary-strong", AA_NORMAL],
+		["--primary-foreground", "--primary-heavy", AA_NORMAL],
 		["--destructive-foreground", "--destructive", AA_NORMAL],
 		["--success-ink", "--success-soft", AA_NORMAL, "--card"],
 		["--warning", "--warning-soft", AA_NORMAL, "--card"],
 		["--destructive-ink", "--destructive-soft", AA_NORMAL, "--card"],
 		["--info-ink", "--info-soft", AA_NORMAL, "--card"],
+		["--ring", "--card", AA_LARGE_OR_UI],
+		["--ring", "--background", AA_LARGE_OR_UI],
 	];
 
 	it("라이트 모드의 모든 본문·상태 조합이 WCAG AA 기준을 만족한다", () => {

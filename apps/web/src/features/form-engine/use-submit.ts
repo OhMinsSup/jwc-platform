@@ -1,9 +1,10 @@
 import type { Answers } from "@jwc/form-core/answers/value";
+import { presentationModeOf } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { track } from "../../platform/analytics/client";
 import { autoBindDevicePush } from "../push/ui/device-push-preference";
@@ -30,8 +31,11 @@ interface SubmitVariables {
 }
 
 async function finalizeSubmitted(args: {
+	answerCount: number;
+	durationMs: number;
 	formTitle: string;
 	isNew: boolean;
+	mode: "chat" | "form";
 	navigate: ReturnType<typeof useNavigate>;
 	slug: string;
 	submissionId: string;
@@ -44,8 +48,11 @@ async function finalizeSubmitted(args: {
 	});
 	await autoBindDevicePush(args.submissionId, args.vapidPublicKey);
 	track("form_submit_succeeded", {
+		answerCount: args.answerCount,
+		durationMs: args.durationMs,
 		formSlug: args.slug,
 		isNew: args.isNew,
+		mode: args.mode,
 	});
 	await args.navigate({
 		to: "/f/$slug/done",
@@ -60,6 +67,53 @@ interface SubmitOptions {
 	vapidPublicKey?: string | null;
 }
 
+function elapsedMs(startedAt: number): number {
+	return Math.max(0, Math.round(performance.now() - startedAt));
+}
+
+async function handleSubmitResult(args: {
+	definition: FormDefinition;
+	durationMs: number;
+	mode: "chat" | "form";
+	navigate: ReturnType<typeof useNavigate>;
+	result: Awaited<ReturnType<typeof submitFormFn>>;
+	setError: (message: string | null) => void;
+	slug: string;
+	vapidPublicKey: string | null;
+	variables: SubmitVariables;
+}) {
+	if (!args.result.ok) {
+		track("form_submit_failed", {
+			code: args.result.code,
+			durationMs: args.durationMs,
+			formSlug: args.slug,
+			mode: args.mode,
+		});
+		args.setError(args.result.message);
+		if (
+			args.result.fieldErrors &&
+			Object.keys(args.result.fieldErrors).length > 0
+		) {
+			args.variables.onFieldErrors?.(
+				pageOfFirstError(args.definition, args.result.fieldErrors),
+				args.result.fieldErrors,
+			);
+		}
+		return;
+	}
+	await finalizeSubmitted({
+		answerCount: Object.keys(args.variables.answers).length,
+		durationMs: args.durationMs,
+		formTitle: args.definition.title,
+		isNew: args.result.data.isNew,
+		mode: args.mode,
+		navigate: args.navigate,
+		slug: args.slug,
+		submissionId: args.result.data.submissionId,
+		vapidPublicKey: args.vapidPublicKey,
+	});
+}
+
 /** 폼 제출 TanStack Query 뮤테이션: 검증 오류면 해당 페이지/필드로 되돌리고, 성공하면 초안을 비우고 완료 화면으로 이동한다 */
 export function useSubmit(
 	slug: string,
@@ -68,34 +122,35 @@ export function useSubmit(
 ) {
 	const navigate = useNavigate();
 	const [error, setError] = useState<string | null>(null);
+	const startedAtRef = useRef(0);
+	const mode = presentationModeOf(definition);
 
 	const mutation = useMutation({
 		mutationFn: ({ answers, turnstileToken }: SubmitVariables) =>
 			submitFormFn({ data: { slug, answers, turnstileToken, editId } }),
-		onMutate: () => setError(null),
-		onSuccess: async (result, variables) => {
-			if (!result.ok) {
-				track("form_submit_failed", { formSlug: slug, code: result.code });
-				setError(result.message);
-				if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
-					variables.onFieldErrors?.(
-						pageOfFirstError(definition, result.fieldErrors),
-						result.fieldErrors,
-					);
-				}
-				return;
-			}
-			await finalizeSubmitted({
-				formTitle: definition.title,
-				isNew: result.data.isNew,
-				navigate,
-				slug,
-				submissionId: result.data.submissionId,
-				vapidPublicKey,
-			});
+		onMutate: () => {
+			startedAtRef.current = performance.now();
+			setError(null);
 		},
+		onSuccess: (result, variables) =>
+			handleSubmitResult({
+				definition,
+				durationMs: elapsedMs(startedAtRef.current),
+				mode,
+				navigate,
+				result,
+				setError,
+				slug,
+				vapidPublicKey,
+				variables,
+			}),
 		onError: () => {
-			track("form_submit_failed", { formSlug: slug, code: "network" });
+			track("form_submit_failed", {
+				code: "network",
+				durationMs: elapsedMs(startedAtRef.current),
+				formSlug: slug,
+				mode,
+			});
 			setError("네트워크 오류가 발생했습니다. 다시 시도해주세요.");
 		},
 	});

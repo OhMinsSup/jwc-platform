@@ -16,13 +16,13 @@ function groupProps(inputId: string, invalid: boolean) {
 }
 
 const CHIP_CLASS =
-	"focus-visible:ring-ring-halo border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none";
+	"focus-visible:ring-ring focus-visible:ring-offset-background border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none";
 
 const TOGGLE_CHIP_CLASS =
-	"focus-visible:ring-ring-halo border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-3 focus-visible:outline-none";
+	"focus-visible:ring-ring focus-visible:ring-offset-background border-input bg-card text-foreground hover:bg-muted group-data-invalid/choice:border-destructive/70 data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground type-label1 max-w-full cursor-pointer rounded-full border px-4 py-2 font-semibold [overflow-wrap:anywhere] transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none";
 
 const CARD_CLASS =
-	"focus-visible:ring-ring-halo border-input bg-card hover:border-border-strong group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none";
+	"focus-visible:ring-ring border-input bg-card hover:border-border-strong group-data-invalid/choice:border-destructive/70 data-checked:border-primary data-checked:bg-primary-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none";
 
 function RadioCard({
 	option,

@@ -46,7 +46,7 @@ export function CountFilter<V extends string>({
 					<button
 						aria-pressed={selected}
 						className={cn(
-							"focus-visible:ring-ring-halo flex min-w-0 flex-col items-start rounded-xl border px-4 py-3 text-left transition-colors focus-visible:ring-3 focus-visible:outline-none",
+							"focus-visible:ring-ring flex min-w-0 flex-col items-start rounded-xl border px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
 							selected
 								? "border-primary bg-primary-subtle"
 								: "bg-card border-border hover:border-border-strong",

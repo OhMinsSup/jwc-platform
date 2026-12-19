@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { replayAllowedOn, sanitizeUrl } from "../src/platform/analytics/events";
+import {
+	replayAllowedOn,
+	sanitizeRoute,
+	sanitizeUrl,
+} from "../src/platform/analytics/events";
+import {
+	isStaticAssetPath,
+	sanitizeServerPath,
+} from "../src/platform/server/telemetry/worker";
 
 describe(sanitizeUrl, () => {
 	it("완료 화면의 신청 열람 토큰도 분석 URL에서 지운다", () => {
@@ -33,7 +41,8 @@ describe(sanitizeUrl, () => {
 });
 
 describe(replayAllowedOn, () => {
-	it("공개 폼 화면만 허용한다", () => {
+	it("공개 홈·폼 화면만 허용한다", () => {
+		expect(replayAllowedOn("/")).toBe(true);
 		expect(replayAllowedOn("/f/retreat")).toBe(true);
 		expect(replayAllowedOn("/f/retreat/")).toBe(true);
 	});
@@ -42,6 +51,17 @@ describe(replayAllowedOn, () => {
 		expect(replayAllowedOn("/admin/forms")).toBe(false);
 		expect(replayAllowedOn("/r/abc")).toBe(false);
 		expect(replayAllowedOn("/f/retreat/done")).toBe(false);
-		expect(replayAllowedOn("/")).toBe(false);
+	});
+});
+
+describe("라우트·서버 경로 정규화", () => {
+	it("열람 토큰·폼 ID·서버 함수 해시를 제거하고 정적 에셋을 구분한다", () => {
+		expect(sanitizeRoute("/r/secret-id?ref=sms")).toBe("/r/:id");
+		expect(sanitizeRoute("/f/retreat/done?id=token")).toBe("/f/:slug/done");
+		expect(sanitizeServerPath("/admin/forms/f123/submissions")).toBe(
+			"/admin/forms/:id/submissions",
+		);
+		expect(sanitizeServerPath("/_serverFn/abc123")).toBe("/_serverFn/:fn");
+		expect(isStaticAssetPath("/assets/app.js")).toBe(true);
 	});
 });

@@ -69,3 +69,16 @@ export const formVersions = sqliteTable(
 		),
 	],
 );
+
+/** 발행 폼 조회 시 무거운 draftDefinition JSON을 읽지 않기 위한 슬림 컬럼 프로젝션 */
+export const PUBLISHED_FORM_COLUMNS = {
+	id: forms.id,
+	slug: forms.slug,
+	status: forms.status,
+	publishedVersionId: forms.publishedVersionId,
+	listed: forms.listed,
+	spreadsheetId: forms.spreadsheetId,
+	sheetName: forms.sheetName,
+	createdAt: forms.createdAt,
+	updatedAt: forms.updatedAt,
+};

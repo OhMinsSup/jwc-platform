@@ -130,4 +130,57 @@ describe(createAnalytics, () => {
 		expect(posthog.capture.mock.calls.length).toBeLessThan(1000);
 		expect(posthog.capture).toHaveBeenCalledWith("viewed", { slug: "0" });
 	});
+
+	it("로드 중 호출된 syncReplay도 초기화 완료 직후 허용 경로와 플래그에 맞춰 리플레이를 시작한다", async () => {
+		posthog.isFeatureEnabled.mockReturnValue(true);
+		const analytics = createAnalytics({
+			events: EVENTS,
+			flags: { "session-replay": { default: true } },
+			replayFlag: "session-replay",
+			replayAllowedOn: (pathname) => pathname === "/f/retreat",
+			sanitizeUrl: (url) => url.replace("/r/secret", "/r/:id"),
+		});
+		analytics.init(CONFIG);
+		analytics.syncReplay("/f/retreat");
+		await settle();
+		expect(posthog.startSessionRecording).toHaveBeenCalledOnce();
+		const initOpts = posthog.init.mock.calls[0]?.[1];
+		expect(initOpts).toMatchObject({
+			session_recording: {
+				maskAllInputs: true,
+				maskTextClass: "ph-mask",
+				recordHeaders: false,
+				recordBody: false,
+			},
+		});
+	});
+
+	it("브라우저 환경에서는 load 이후 유휴 시점까지 posthog-js 로드를 미루고 초기 이벤트를 보존한다", async () => {
+		const queued: (() => void)[] = [];
+		vi.stubGlobal("document", {
+			readyState: "complete",
+			visibilityState: "visible",
+			addEventListener: vi.fn<() => void>(),
+			removeEventListener: vi.fn<() => void>(),
+		});
+		vi.stubGlobal("window", {
+			location: { pathname: "/f/retreat" },
+			addEventListener: vi.fn<() => void>(),
+			removeEventListener: vi.fn<() => void>(),
+			requestIdleCallback: (task: () => void) => {
+				queued.push(task);
+				return 1;
+			},
+		});
+		const analytics = makeAnalytics();
+		analytics.init(CONFIG);
+		analytics.track("viewed", { slug: "retreat" });
+		await settle();
+		expect(posthog.init).not.toHaveBeenCalled();
+		expect(queued).toHaveLength(1);
+		queued[0]?.();
+		await settle();
+		expect(posthog.init).toHaveBeenCalledOnce();
+		expect(posthog.capture).toHaveBeenCalledWith("viewed", { slug: "retreat" });
+	});
 });

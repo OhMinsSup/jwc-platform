@@ -37,7 +37,8 @@ function SubmissionRoomRow(props: {
 	return (
 		<li>
 			<button
-				className="ob-drawer-item focus-visible:ring-ring-halo flex w-full items-center justify-between gap-2.5 rounded-full px-3 py-2 text-start focus-visible:ring-3 focus-visible:outline-none"
+				aria-current={props.active ? "page" : undefined}
+				className="ob-drawer-item focus-visible:ring-ring flex w-full items-center justify-between gap-2.5 rounded-full px-3 py-2 text-start focus-visible:ring-2 focus-visible:outline-none"
 				data-active={props.active ? "true" : undefined}
 				onClick={() => props.onSelect?.(props.item.submissionId)}
 				type="button"
@@ -72,7 +73,7 @@ function SubmissionRoomRow(props: {
 function LookupPillButton({ onClick }: { onClick: () => void }) {
 	return (
 		<button
-			className="ob-drawer-pill-btn focus-visible:ring-ring-halo flex h-10 w-full items-center justify-between gap-2 rounded-full px-3.5 text-start focus-visible:ring-3 focus-visible:outline-none"
+			className="ob-drawer-pill-btn focus-visible:ring-ring flex h-10 w-full items-center justify-between gap-2 rounded-full px-3.5 text-start focus-visible:ring-2 focus-visible:outline-none"
 			onClick={onClick}
 			type="button"
 		>
@@ -141,7 +142,7 @@ export function DrawerGitHubLink({ href }: { href: string }) {
 	return (
 		<a
 			aria-label="GitHub 저장소 (새 창에서 열림)"
-			className="ob-drawer-item text-faint-foreground hover:text-foreground focus-visible:ring-ring-halo type-caption1 flex items-center justify-between gap-2 rounded-full px-3.5 py-2 font-medium focus-visible:ring-3 focus-visible:outline-none"
+			className="ob-drawer-item text-faint-foreground hover:text-foreground focus-visible:ring-ring type-caption1 flex items-center justify-between gap-2 rounded-full px-3.5 py-2 font-medium focus-visible:ring-2 focus-visible:outline-none"
 			href={href}
 			rel="noopener noreferrer"
 			target="_blank"

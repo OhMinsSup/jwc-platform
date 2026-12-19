@@ -5,6 +5,7 @@ import { ArrowRight, CalendarX } from "lucide-react";
 
 import type { listOpenFormsFn } from "../features/forms/functions/public";
 import { openFormsQueryOptions } from "../features/forms/queries";
+import { track } from "../platform/analytics/client";
 import { pageMeta } from "../platform/metadata";
 import { HOME_PATH, indexableHead, siteOriginFrom } from "../platform/search";
 import { homeStructuredData, jsonLdScript } from "../platform/structured-data";
@@ -17,8 +18,7 @@ const HOME_DESCRIPTION =
 const LIST_HEADING_ID = "open-forms-heading";
 
 export const Route = createFileRoute("/")({
-	loader: ({ context }) =>
-		context.queryClient.query({ ...openFormsQueryOptions(), staleTime: 0 }),
+	loader: ({ context }) => context.queryClient.query(openFormsQueryOptions()),
 	head: ({ matches, loaderData }) => {
 		const origin = siteOriginFrom(matches);
 		const search = indexableHead(origin, HOME_PATH);
@@ -99,6 +99,7 @@ function FormCard({ form }: { form: OpenForm }) {
 				<h3 className="type-headline1 font-bold">
 					<Link
 						className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2"
+						onClick={() => track("home_form_clicked", { formSlug: form.slug })}
 						params={{ slug: form.slug }}
 						to="/f/$slug"
 					>

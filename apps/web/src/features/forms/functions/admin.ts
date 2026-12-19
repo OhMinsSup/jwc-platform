@@ -26,7 +26,7 @@ import {
 	setFormListed,
 	setFormStatus,
 } from "../server/admin-forms";
-import { requireForm } from "../server/definitions";
+import { requireForm, requireFormSummary } from "../server/definitions";
 import { changeSheetLocation, responseSheetOf } from "../server/response-sheet";
 
 /**
@@ -45,12 +45,11 @@ function draftTitleText(title: unknown): string | undefined {
  * 발행된 버전의 질문 id. 편집기는 이 id들의 변경을 막는다
  * (기존 응답, 알림 문구 변수, 진행 중인 큐 메시지가 id를 키로 쓰기 때문).
  */
-async function publishedFieldIds(versionId: string | null): Promise<string[]> {
-	if (!versionId) {
+function publishedFieldIdsFrom(definition: unknown): string[] {
+	if (definition === undefined) {
 		return [];
 	}
-	const version = await formsRepo.findVersion(versionId);
-	const parsed = parseStoredFormDefinition(version?.definition);
+	const parsed = parseStoredFormDefinition(definition);
 	return parsed.ok ? parsed.definition.fields.map((field) => field.id) : [];
 }
 
@@ -121,7 +120,11 @@ export const getFormEditorFn = createServerFn({ method: "GET" })
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
 		toResult("admin.getFormEditor", async () => {
-			const form = await requireForm(data.formId);
+			const row = await formsRepo.findFormEditorById(data.formId);
+			if (!row) {
+				throw domainError("not_found", "폼을 찾을 수 없습니다");
+			}
+			const { form, publishedVersion } = row;
 			return {
 				id: form.id,
 				slug: form.slug,
@@ -130,7 +133,7 @@ export const getFormEditorFn = createServerFn({ method: "GET" })
 				published: form.publishedVersionId !== null,
 				/** 전송용 직렬화. 편집은 클라이언트에서 객체로 한다 */
 				draftJson: JSON.stringify(form.draftDefinition),
-				publishedFieldIds: await publishedFieldIds(form.publishedVersionId),
+				publishedFieldIds: publishedFieldIdsFrom(publishedVersion?.definition),
 				spreadsheetUrl: spreadsheetEditUrl(responseSheetOf(form).spreadsheetId),
 			};
 		}),
@@ -228,7 +231,7 @@ export const getSheetSettingsFn = createServerFn({ method: "GET" })
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
 		toResult("admin.getSheetSettings", async () => {
-			const form = await requireForm(data.formId);
+			const form = await requireFormSummary(data.formId);
 			return {
 				id: form.id,
 				/** 빈 문자열이면 기본 스프레드시트 */

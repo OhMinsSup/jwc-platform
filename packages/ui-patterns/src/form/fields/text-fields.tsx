@@ -105,7 +105,7 @@ export function EmailField({
 	);
 }
 
-/** Google libphonenumber 기반으로 입력 중에도 010-0000-0000 형태로 정리한다. 저장 시 정규화는 form-core가 담당. */
+/** 입력 중에도 010-0000-0000 형태로 정리한다. 저장 시 정규화는 form-core가 담당. */
 export function PhoneField({
 	className,
 	describedBy,

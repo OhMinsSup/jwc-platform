@@ -25,7 +25,7 @@ const tabsListVariants = cva(
 );
 
 const TABS_TRIGGER_CLASS =
-	"text-muted-foreground hover:text-foreground focus-visible:border-ring focus-visible:ring-ring-halo type-label1 relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-1 font-semibold whitespace-nowrap transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 group-data-[variant=default]/tabs-list:data-selected:shadow-elev-xs group-data-[variant=line]/tabs-list:data-selected:shadow-none data-selected:bg-card data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+	"text-muted-foreground hover:text-foreground focus-visible:ring-ring type-label1 relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-1 font-semibold whitespace-nowrap transition-all outline-none group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 group-data-[variant=default]/tabs-list:data-selected:shadow-elev-xs group-data-[variant=line]/tabs-list:data-selected:shadow-none data-selected:bg-card data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function Tabs<T extends string = string>({
 	className,

@@ -9,10 +9,13 @@ export const submissionQueryKeys = {
 		[...submissionQueryKeys.all, "list", formId] as const,
 };
 
+const SUBMISSION_VIEW_STALE_MS = 5000;
+
 export function submissionViewQueryOptions(id: string) {
 	return queryOptions({
 		queryKey: submissionQueryKeys.view(id),
 		queryFn: () => getSubmissionViewFn({ data: { id } }),
+		staleTime: SUBMISSION_VIEW_STALE_MS,
 	});
 }
 
