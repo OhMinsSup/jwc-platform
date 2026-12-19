@@ -44,6 +44,13 @@ const DUMMY_ENV_FILES = [
 	"config/env/performance/.dev.vars",
 ] as const;
 
+/** 중계 서버(SMS_TRANSPORT=relay) 기본 구성에서는 Worker 예시 파일에서 생략하는 직접 발송 전용 선택 키 */
+const RELAY_OMITTED_EXAMPLE_KEYS = new Set([
+	"SOLAPI_API_KEY",
+	"SOLAPI_API_SECRET",
+	"SOLAPI_SENDER",
+]);
+
 describe("운영 비밀값 동기화와 배포 스크립트", () => {
 	it("env:sync는 운영 파일 하나만 Worker Secrets로 올린다", () => {
 		expect(scriptsOf("apps/web/package.json")["env:sync"]).toBe(
@@ -72,14 +79,21 @@ describe("운영 비밀값 동기화와 배포 스크립트", () => {
 		expect(ignored.status).toBe(0);
 	});
 
-	it("개발·운영 예시 파일의 키 집합이 env.ts 선언과 정확히 일치한다", () => {
+	it("개발·운영 예시 파일의 키 집합이 env.ts 선언(직접 발송 선택 키 제외)과 일치한다", () => {
 		const declared = declaredEnvKeys();
 		for (const file of EXAMPLE_ENV_FILES) {
 			const keys = envFileKeys(file);
 			const keySet = new Set(keys);
 			expect(keys.length).toBeGreaterThan(0);
 			expect(keys.filter((key) => !declared.has(key))).toStrictEqual([]);
-			expect([...declared].filter((key) => !keySet.has(key))).toStrictEqual([]);
+			expect(
+				[...declared].filter(
+					(key) =>
+						key !== undefined &&
+						!RELAY_OMITTED_EXAMPLE_KEYS.has(key) &&
+						!keySet.has(key),
+				),
+			).toStrictEqual([]);
 		}
 	});
 

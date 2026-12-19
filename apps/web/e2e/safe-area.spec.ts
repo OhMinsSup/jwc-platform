@@ -44,7 +44,7 @@ test.use({
 	viewport: { width: 844, height: 390 },
 });
 
-test("가로 노치 기기에서 공개 대화 화면의 대화 머리·입력창·바닥이 좌우 노치를 피한다", async ({
+test("가로 노치 기기에서 공개 대화 화면의 대화 머리·본문·입력창이 좌우 노치를 피한다", async ({
 	page,
 }) => {
 	await emulateLandscapeNotch(page);
@@ -54,6 +54,6 @@ test("가로 노치 기기에서 공개 대화 화면의 대화 머리·입력�
 	await expect(page.locator("#chat-field-name")).toBeVisible();
 
 	await expectInsideNotch(page, ".ob-header");
+	await expectInsideNotch(page, ".ob-thread");
 	await expectInsideNotch(page, ".ob-composer");
-	await expectInsideNotch(page, "footer");
 });
