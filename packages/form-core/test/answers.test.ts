@@ -148,6 +148,32 @@ describe(validateAnswers, () => {
 		expect(!result.ok && result.errors.pickup_place).toBe("필수 항목입니다");
 	});
 
+	it("픽업 장소로 수인분당선 지하철역을 고르면 픽업 지하철역이 필수이고, 경기광주역이면 숨긴다", () => {
+		const missing = validateAnswers(definition, {
+			...validRetreatAnswers,
+			pickup_place: "suin_bundang",
+		});
+		expect(missing.ok).toBe(false);
+		expect(!missing.ok && missing.errors.pickup_station).toBe(
+			"필수 항목입니다",
+		);
+
+		const provided = validateAnswers(definition, {
+			...validRetreatAnswers,
+			pickup_place: "suin_bundang",
+			pickup_station: "죽전역 1번 출구",
+		});
+		expect(provided.ok).toBe(true);
+		expect(provided.answers.pickup_station).toBe("죽전역 1번 출구");
+
+		const cleared = validateAnswers(definition, {
+			...validRetreatAnswers,
+			pickup_place: "gyeonggi_gwangju",
+			pickup_station: "죽전역 1번 출구",
+		});
+		expect(cleared.answers.pickup_station).toBeUndefined();
+	});
+
 	it("차량/픽업을 선택하지 않아도(개별 이동) 통과하며 상세 답변은 버린다", () => {
 		const { ride_mode: _, ...rest } = validRetreatAnswers;
 		const result = validateAnswers(definition, rest);

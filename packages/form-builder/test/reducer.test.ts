@@ -139,10 +139,10 @@ describe("pages", () => {
 		const next = run(retreat(), { type: "page/remove", pageId: "attendance" });
 		expect(next.pages.map((p) => p.id)).toStrictEqual(["personal", "support"]);
 		expect(next.pages[0]?.fieldIds.slice(-4)).toStrictEqual([
-			"ride_return",
 			"pickup_date",
 			"pickup_time",
 			"pickup_place",
+			"pickup_station",
 		]);
 		expect(next.fields).toHaveLength(retreat().fields.length);
 	});

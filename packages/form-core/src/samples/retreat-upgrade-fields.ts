@@ -12,6 +12,7 @@ const DEFAULT_DESCRIPTION_IDS = [
 	"age_group",
 	"stay_type",
 	"ride_origin",
+	"pickup_place",
 ] as const;
 
 const DEFAULT_DESCRIPTION_TEXTS: readonly string[] =
@@ -38,6 +39,7 @@ const REPLACED_DESCRIPTIONS: readonly (readonly [string, string])[] = [
 		"ride_origin",
 		"어디서 출발하시는지 선택해 주세요.\n기타를 선택하면 직접 입력할 수 있어요.",
 	],
+	["pickup_place", "픽업 차량을 탑승하실 장소를 선택해 주세요."],
 ];
 
 export type TfTeamUpgradeKind = "none" | "converted" | "renamed";

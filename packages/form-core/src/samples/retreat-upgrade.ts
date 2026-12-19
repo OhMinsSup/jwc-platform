@@ -2,13 +2,16 @@ import { parseFormDefinition } from "../definition/definition";
 import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import {
+	needsPlaceDetail,
+	RETREAT_PLACE_DETAIL_SPECS,
+} from "./retreat-place-details";
+import type { PlaceDetailSpec } from "./retreat-place-details";
+import {
 	hasRetreatSignature,
 	LEGACY_UNSTRUCTURED_RIDE_IDS,
 	REPLACED_RETREAT_RIDE_IDS,
 	RETREAT_RIDE_FIELD_IDS,
 	RETREAT_RIDE_FIELDS,
-	RIDE_ORIGIN_DETAIL_VALUES,
-	RIDE_ORIGIN_OTHER_FIELD,
 } from "./retreat-ride";
 import { normalizeRetreatFields } from "./retreat-upgrade-fields";
 import type { NormalizedRetreatFields } from "./retreat-upgrade-fields";
@@ -33,8 +36,6 @@ interface RetreatFieldScan {
 	hasRideDetails: boolean;
 	hasRideMode: boolean;
 	hasSignature: boolean;
-	rideOrigin: FieldDef | undefined;
-	rideOriginOther: FieldDef | undefined;
 }
 
 interface StructuralPlan {
@@ -42,7 +43,7 @@ interface StructuralPlan {
 	hasDepartment: boolean;
 	needsFullRide: boolean;
 	removeRideDetails: boolean;
-	upsertOriginOther: boolean;
+	upsertDetails: readonly PlaceDetailSpec[];
 }
 
 function isLegacyUnstructuredRide(id: string): boolean {
@@ -58,8 +59,6 @@ function inspectRetreatFields(fields: readonly FieldDef[]): RetreatFieldScan {
 		hasRideDetails: false,
 		hasRideMode: false,
 		hasSignature: hasRetreatSignature(fields),
-		rideOrigin: undefined,
-		rideOriginOther: undefined,
 	};
 	for (const field of fields) {
 		const { id } = field;
@@ -75,67 +74,35 @@ function inspectRetreatFields(fields: readonly FieldDef[]): RetreatFieldScan {
 			scan.hasRideDate = true;
 		} else if (id === "ride_details") {
 			scan.hasRideDetails = true;
-		} else if (id === "ride_origin") {
-			scan.rideOrigin = field;
-		} else if (id === RIDE_ORIGIN_OTHER_FIELD.id) {
-			scan.rideOriginOther = field;
 		}
 	}
 	return scan;
 }
 
-function hasRideOriginDetailCondition(field: FieldDef): boolean {
-	if (field.showIf?.op !== "all") {
-		return false;
-	}
-	const hasOfferGuard = field.showIf.conditions.some(
-		(cond) =>
-			cond.op === "equals" &&
-			cond.fieldId === "ride_mode" &&
-			cond.value === "offer",
-	);
-	const hasOriginMatch = field.showIf.conditions.some(
-		(cond) =>
-			cond.op === "in" &&
-			cond.fieldId === "ride_origin" &&
-			RIDE_ORIGIN_DETAIL_VALUES.every((value) => cond.values.includes(value)),
-	);
-	return hasOfferGuard && hasOriginMatch;
-}
-
-function needsRideOriginOther(
-	origin: FieldDef | undefined,
-	existing: FieldDef | undefined,
-): boolean {
-	if (
-		origin?.type !== "single_choice" ||
-		!origin.options.some((opt) =>
-			(RIDE_ORIGIN_DETAIL_VALUES as readonly string[]).includes(opt.value),
-		)
-	) {
-		return false;
-	}
-	return !existing || !hasRideOriginDetailCondition(existing);
-}
-
-function planStructuralChanges(scan: RetreatFieldScan): StructuralPlan {
+function planStructuralChanges(
+	fields: readonly FieldDef[],
+	scan: RetreatFieldScan,
+): StructuralPlan {
 	const needsFullRide =
 		scan.hasLegacyRide ||
 		(scan.hasRideMode && !(scan.hasPickupDate && scan.hasRideDate));
 	const removeRideDetails = !needsFullRide && scan.hasRideDetails;
-	const upsertOriginOther =
-		!needsFullRide &&
-		needsRideOriginOther(scan.rideOrigin, scan.rideOriginOther);
+	const upsertDetails =
+		needsFullRide || !scan.hasRideMode
+			? []
+			: RETREAT_PLACE_DETAIL_SPECS.filter((spec) =>
+					needsPlaceDetail(fields, spec),
+				);
 	return {
 		any:
 			scan.hasDepartment ||
 			needsFullRide ||
 			removeRideDetails ||
-			upsertOriginOther,
+			upsertDetails.length > 0,
 		hasDepartment: scan.hasDepartment,
 		needsFullRide,
 		removeRideDetails,
-		upsertOriginOther,
+		upsertDetails,
 	};
 }
 
@@ -149,7 +116,7 @@ function shouldDropField(id: string, plan: StructuralPlan): boolean {
 	if (plan.removeRideDetails && id === "ride_details") {
 		return true;
 	}
-	return plan.upsertOriginOther && id === RIDE_ORIGIN_OTHER_FIELD.id;
+	return plan.upsertDetails.some((spec) => spec.detailField.id === id);
 }
 
 function rebuildFields(
@@ -162,8 +129,10 @@ function rebuildFields(
 			continue;
 		}
 		next.push(field);
-		if (plan.upsertOriginOther && field.id === "ride_origin") {
-			next.push(structuredClone(RIDE_ORIGIN_OTHER_FIELD));
+		for (const spec of plan.upsertDetails) {
+			if (spec.anchorFieldId === field.id) {
+				next.push(structuredClone(spec.detailField));
+			}
 		}
 	}
 	if (plan.needsFullRide) {
@@ -196,8 +165,10 @@ function rebuildPageFieldIds(
 			continue;
 		}
 		cleaned.push(id);
-		if (plan.upsertOriginOther && id === "ride_origin") {
-			cleaned.push(RIDE_ORIGIN_OTHER_FIELD.id);
+		for (const spec of plan.upsertDetails) {
+			if (spec.anchorFieldId === id) {
+				cleaned.push(spec.detailField.id);
+			}
 		}
 	}
 	if (!insertFullRide) {
@@ -256,10 +227,8 @@ function buildUpgradeSummary(
 	if (structural.removeRideDetails) {
 		summary.push("'차량 지원 추가 안내' 항목 제거");
 	}
-	if (structural.upsertOriginOther) {
-		summary.push(
-			"차량 지원 출발 장소에서 수인분당선·기타 선택 시 상세 출발 장소 입력 질문 추가",
-		);
+	for (const spec of structural.upsertDetails) {
+		summary.push(spec.summary);
 	}
 	if (normalized.tfTeamChange === "converted") {
 		summary.push(
@@ -278,7 +247,7 @@ export function planRetreatDraftUpgrade(
 	current: FormDefinition,
 ): RetreatDraftUpgradePlan {
 	const scan = inspectRetreatFields(current.fields);
-	const structural = planStructuralChanges(scan);
+	const structural = planStructuralChanges(current.fields, scan);
 	const baseFields = structural.any
 		? rebuildFields(current.fields, structural)
 		: current.fields;

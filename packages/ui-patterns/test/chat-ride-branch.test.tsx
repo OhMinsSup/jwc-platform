@@ -13,7 +13,9 @@ const RIDE_ORIGIN_FIELDS = RETREAT_RIDE_FIELDS.filter(
 	(field) =>
 		field.id === "ride_mode" ||
 		field.id === "ride_origin" ||
-		field.id === "ride_origin_other",
+		field.id === "ride_origin_other" ||
+		field.id === "pickup_place" ||
+		field.id === "pickup_station",
 );
 
 const RIDE_ORIGIN_DEFINITION: FormDefinition = {
@@ -101,6 +103,27 @@ describe("차량 지원 출발 장소 상세 분기", () => {
 			ride_mode: "offer",
 			ride_origin: "suin_bundang",
 			ride_origin_other: "죽전역 1번 출구",
+		});
+	});
+
+	it("픽업 요청에서 수인분당선 지하철역을 선택하면 픽업 지하철역 질문이 바로 이어진다", async () => {
+		const user = userEvent.setup();
+		const onSubmit = vi.fn<(answers: Answers) => void>();
+		render(<RideBranchHarness onSubmit={onSubmit} />);
+
+		await user.click(screen.getByRole("radio", { name: /픽업 요청/u }));
+		await user.click(
+			screen.getByRole("radio", { name: /수인분당선 지하철역/u }),
+		);
+
+		await user.type(screen.getByLabelText("픽업 지하철역"), "야탑역 2번 출구");
+		await user.click(screen.getByRole("button", { name: "답변 보내기" }));
+		await user.click(screen.getByRole("button", { name: "제출하기" }));
+
+		expect(onSubmit).toHaveBeenCalledWith({
+			ride_mode: "pickup",
+			pickup_place: "suin_bundang",
+			pickup_station: "야탑역 2번 출구",
 		});
 	});
 });

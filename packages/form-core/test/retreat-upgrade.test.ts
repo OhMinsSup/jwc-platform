@@ -196,37 +196,33 @@ describe(planRetreatDraftUpgrade, () => {
 		expect(already.summary).toStrictEqual([]);
 	});
 
-	it("기존 구조의 구 추가 안내·또래 문구·출발장소 조건을 최신 구조로 정리하고 멱등을 유지한다", () => {
+	it("기존 구조의 구 추가 안내·또래 문구·출발장소 조건·픽업역을 최신 구조로 정리하고 멱등을 유지한다", () => {
 		const current = retreat();
-		const oldOriginOnly: FormDefinition = {
-			...current,
-			fields: current.fields.map((field) => {
+		const outdatedFields = current.fields
+			.filter((field) => field.id !== "pickup_station")
+			.map((field) => {
 				if (field.id === "age_group") {
 					return {
 						...field,
 						description: "조 편성과 방 배정에 참고할 또래를 선택해 주세요.",
 					};
 				}
-				if (field.id === "ride_origin") {
-					return {
-						...field,
-						description:
-							"어디서 출발하시는지 선택해 주세요.\n기타를 선택하면 직접 입력할 수 있어요.",
-					};
-				}
 				if (field.id === "ride_origin_other") {
 					return {
 						...field,
-						showIf: { op: "equals", fieldId: "ride_origin", value: "other" },
+						showIf: {
+							op: "equals" as const,
+							fieldId: "ride_origin",
+							value: "other",
+						},
 					};
 				}
 				return field;
-			}),
-		};
+			});
 		const withLegacyDetails: FormDefinition = {
-			...oldOriginOnly,
+			...current,
 			fields: [
-				...oldOriginOnly.fields,
+				...outdatedFields,
 				{
 					id: "ride_details",
 					type: "long_text",
@@ -237,9 +233,15 @@ describe(planRetreatDraftUpgrade, () => {
 					showIf: { op: "equals", fieldId: "ride_mode", value: "offer" },
 				},
 			],
-			pages: oldOriginOnly.pages.map((page, index) =>
+			pages: current.pages.map((page, index) =>
 				index === 1
-					? { ...page, fieldIds: [...page.fieldIds, "ride_details"] }
+					? {
+							...page,
+							fieldIds: [
+								...page.fieldIds.filter((id) => id !== "pickup_station"),
+								"ride_details",
+							],
+						}
 					: page,
 			),
 		};
@@ -250,9 +252,8 @@ describe(planRetreatDraftUpgrade, () => {
 			upgraded.definition.fields.find((f) => f.id === "age_group")?.description,
 		).toBe("본인의 또래를 선택해 주세요.");
 		expect(
-			upgraded.definition.fields.find((f) => f.id === "ride_origin")
-				?.description,
-		).toContain("수인분당선");
+			upgraded.definition.fields.some((f) => f.id === "pickup_station"),
+		).toBe(true);
 		expect(
 			upgraded.definition.fields.some((f) => f.id === "ride_details"),
 		).toBe(false);
@@ -301,6 +302,7 @@ describe(planRetreatDraftUpgrade, () => {
 			"픽업일자",
 			"픽업시간",
 			"픽업장소",
+			"픽업역",
 			"섬김 지원",
 		]);
 		expect(sheetPlan.columnChanges.removed.map((c) => c.header)).toContain(

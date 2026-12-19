@@ -1,44 +1,14 @@
 import type { FieldDef } from "../definition/fields";
 import type { SheetMigrationPreset } from "../sheet/migration-suggest";
+import {
+	PICKUP_STATION_FIELD,
+	RIDE_OFFER,
+	RIDE_ORIGIN_OTHER_FIELD,
+	RIDE_PICKUP,
+} from "./retreat-place-details";
 
 const RETREAT_START_DATE = "2027-01-14";
 const RETREAT_END_DATE = "2027-01-17";
-
-const RIDE_OFFER = {
-	op: "equals",
-	fieldId: "ride_mode",
-	value: "offer",
-} as const;
-
-const RIDE_PICKUP = {
-	op: "equals",
-	fieldId: "ride_mode",
-	value: "pickup",
-} as const;
-
-export const RIDE_ORIGIN_DETAIL_VALUES = ["suin_bundang", "other"] as const;
-
-export const RIDE_ORIGIN_OTHER_FIELD: FieldDef = {
-	id: "ride_origin_other",
-	type: "short_text",
-	label: "상세 출발 장소",
-	description: "출발하시는 지하철역이나 구체적인 장소를 입력해 주세요.",
-	columnHeader: "출발장소 상세",
-	required: true,
-	maxLength: 100,
-	placeholder: "예) 수인분당선 죽전역 1번 출구, 판교역 등",
-	showIf: {
-		op: "all",
-		conditions: [
-			RIDE_OFFER,
-			{
-				op: "in",
-				fieldId: "ride_origin",
-				values: [...RIDE_ORIGIN_DETAIL_VALUES],
-			},
-		],
-	},
-};
 
 /** 2027 수련회 차량 지원·픽업 분기 질문 목록 */
 export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
@@ -156,7 +126,8 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 		id: "pickup_place",
 		type: "single_choice",
 		label: "픽업 장소",
-		description: "픽업 차량을 탑승하실 장소를 선택해 주세요.",
+		description:
+			"픽업 차량을 탑승하실 장소를 선택해 주세요.\n수인분당선 지하철역을 선택하면 구체적인 역을 입력할 수 있어요.",
 		columnHeader: "픽업장소",
 		required: true,
 		display: "chips",
@@ -167,6 +138,7 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 		],
 		showIf: RIDE_PICKUP,
 	},
+	PICKUP_STATION_FIELD,
 ];
 
 export const RETREAT_RIDE_FIELD_IDS: readonly string[] =
