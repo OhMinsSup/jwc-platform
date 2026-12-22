@@ -45,7 +45,7 @@ flowchart LR
 | `src/features/<기능>/functions*.ts` | TanStack Start 서버 함수 경계: zod 검증 → `adminOnly` → `toResult` → `audited`                                                                |
 | `src/features/<기능>/ui/`           | 기능 전용 UI 컴포넌트 (2개 화면 이상 재사용 시 `@jwc/ui-patterns`로 이동)                                                                     |
 | `src/platform/server/`              | `db.ts`, `runtime.ts`, `log.ts`, `errors/`, `telemetry/`, `security/`, `server-fn.ts`, `validation.ts`, `queue-config.ts`, `sms-transport.ts` |
-| `queues/`, `crons/`, `server.ts`    | Cloudflare Workers 큐·크론 소비자와 운영 진입점                                                                                               |
+| `queues/`, `crons/`, `server.ts`    | Cloudflare Workers 큐·크론 소비자와 `fetch` 진입점                                                                                            |
 
 ## 기능 모듈 목록
 
@@ -62,7 +62,7 @@ flowchart LR
 - **오류 경계**: `classifyError`는 `DomainError`, `SubmissionStoreError`, `RateLimitExceededError`, `SmsSendError`, `ZodError`를 카탈로그 코드로 매핑하고, DB 원인 사슬은 `@jwc/db/errors`의 안전한 진단 코드만 기록합니다(SQL·파라미터 원문 전송 금지).
 - **감사 기록**: 상태를 바꾸는 관리자 서버 함수는 `audited(admin, result => entry, run)`로 선언합니다. `detail`에는 원시값(id·버전·상태·불리언)만 넣고 개인정보를 넣지 않습니다.
 - **관측 카탈로그**: 서버 이벤트는 `platform/server/telemetry/events.ts`, 클라이언트 이벤트는 `platform/analytics/events.ts`에 허용 필드를 먼저 선언합니다. PostHog 전송은 `waitUntil`에서 비동기 실행하며 서비스 요청을 막지 않습니다.
-- **큐와 크론**: `queues/*.ts` 옵션과 `crons/*.ts`의 `cron`은 Void가 정적으로 읽으므로 리터럴만 씁니다. 배치·재시도 설정은 `src/platform/server/queue-config.ts` 한 곳에서 관리합니다.
+- **큐와 크론**: `queues/*.ts` 옵션과 `crons/*.ts`의 `cron`은 Void가 정적으로 읽으므로 리터럴만 씁니다. 배치·재시도 설정은 `src/platform/server/queue-config.ts` 한 곳에서 관리합니다. Void 래퍼가 `server.ts`를 거치지 않고 핸들러를 직접 부르므로, 새 핸들러는 자기 안에서 `observeTask`로 감쌉니다([ADR-0002](../adr/0002-rewrite-implementation-decisions.md)).
 - **미들웨어 번들 경계**: `features/admin-access/server/admin-only.ts`는 TanStack Start 클라이언트 번들 트리쉐이킹을 위해 `session.ts`/`auth.ts`와 분리 유지합니다.
 
 ## 관련 파일

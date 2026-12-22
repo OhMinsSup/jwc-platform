@@ -6,6 +6,7 @@ import type {
 	ObserveOptions,
 	WorkerFetch as GenericWorkerFetch,
 } from "@jwc/observability/worker";
+import { waitUntil } from "void";
 import type { CloudEnv } from "void";
 
 import { log } from "../log";
@@ -66,11 +67,14 @@ export function observeFetch(inner: WorkerFetch): WorkerFetch {
 	return observeFetchWith(inner, OPTIONS);
 }
 
-/** 큐 배치/크론 실행 1회 = 관측 범위 1개 */
+/**
+ * 큐 배치/크론 실행 1회 = 관측 범위 1개. crons/·queues/ 핸들러가 자기 안에서 직접 감싼다.
+ * 운영 빌드의 void 래퍼는 server.ts를 거치지 않고 핸들러를 부르고, 큐에는 ctx도 넘기지 않는다 (ADR-0002).
+ * 그래서 진입점 ctx 대신 void의 waitUntil로 전송을 끝까지 맡긴다.
+ */
 export function observeTask<T>(
 	label: string,
-	ctx: ExecutionContext,
 	run: () => Promise<T>,
 ): Promise<T> {
-	return observeTaskWith(label, ctx, run, OPTIONS);
+	return observeTaskWith(label, { waitUntil }, run, OPTIONS);
 }

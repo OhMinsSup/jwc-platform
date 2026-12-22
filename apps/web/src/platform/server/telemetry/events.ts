@@ -101,7 +101,5 @@ export const SERVER_EVENTS = {
 		fields: ["operation", "code", "error", "durationMs"],
 		analytics: true,
 	},
-	"scheduled.unknown_cron": { fields: ["cron"] },
-	"queue.unknown": { fields: ["queue", "size"] },
 	"telemetry.flush_failed": { fields: ["status", "error"] },
 } as const satisfies EventCatalog;

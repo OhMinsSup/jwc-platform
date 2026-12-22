@@ -5,9 +5,8 @@ import { QUEUES } from "./src/platform/server/queue-config";
 const queues = Object.values(QUEUES);
 
 /**
- * void 1.5 프레임워크(TanStack Start) 모드의 운영 빌드는 fetch 핸들러만 내보내고
- * queues/ 를 wrangler 설정에 반영하지 않는다(빌드 산출물로 확인함).
- * 그래서 워커 엔트리(server.ts)와 큐 바인딩을 명시적으로 선언한다. cron 트리거는 crons/ 에서 추론된다. (ADR-0002 참고)
+ * 워커 엔트리(server.ts)는 fetch만 맡고, 배포 때 void 래퍼가 crons/·queues/ 핸들러를 scheduled/queue에 직접 연결한다.
+ * 큐 이름·배치·재시도는 QUEUES 단일 소스로 고정하려고 명시한다. cron 트리거는 crons/ 에서 추론된다. (ADR-0002 참고)
  */
 export default defineConfig({
 	inference: { appType: "framework" },

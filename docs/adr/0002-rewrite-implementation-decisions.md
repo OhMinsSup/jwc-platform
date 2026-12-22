@@ -35,6 +35,19 @@ ADR-0001의 방향대로 레포를 처음부터 다시 작성하면서 확정한
 
 void가 이후 버전에서 프레임워크 모드 큐를 지원하면 설정이 중복될 수 있다. 업그레이드 시 `dist/server/wrangler.json`의 `queues`를 확인할 것.
 
+### 2026-12-22 갱신: void 1.17은 핸들러를 직접 연결한다
+
+위 전제는 void 1.17.1에서 더는 맞지 않는다. 배포 때 만드는 래퍼가 `crons/`·`queues/`의 기본 내보내기를 직접 import해 `scheduled`/`queue`에 연결하고, `server.ts`가 내보낸 같은 이름의 핸들러는 덮어쓴다. 그래서 큐와 크론은 정상으로 돌았지만 `server.ts` 쪽 분배기에 있던 관측 범위를 건너뛰어 PostHog에 작업 지표·발송 결과·오류가 남지 않았다.
+
+| 대안                                        | 판단                                                           |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| 핸들러 안에서 `observeTask`로 감싸기 (채택) | 누가 부르든 기록이 남고, void 래퍼 구조에 기대지 않는다        |
+| `server.ts` 분배기를 두고 래퍼를 우회하기   | void 내부 동작을 거슬러야 하고 업그레이드 때 다시 깨질 수 있다 |
+
+- `server.ts`는 `fetch`만 내보내고 분배기(`worker-triggers.ts`)는 지웠다.
+- void는 큐 핸들러에 `ctx`를 넘기지 않으므로 PostHog 전송은 `void`의 `waitUntil`에 맡긴다.
+- `apps/web/test/worker-handlers-telemetry.test.ts`가 핸들러를 직접 불러 기록이 나가는지 확인한다.
+
 ## 3. 확인하지 못한 가정 (배포 전 확인 필요)
 
 1. **큐 프로비저닝**: `void deploy`가 `cloudflare.queues`에 명시한 큐(`jwc-form-sheets`, `jwc-form-sms`)를 자동 생성하는지 확인하지 못했다. 생성하지 않으면 한 번 `wrangler queues create`로 만든다.
