@@ -13,6 +13,8 @@ import vitest from "ultracite/oxlint/vitest";
 import { defineConfig } from "vite-plus";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 
+import { TEST_FILE_RULES } from "./tooling/lint-plugins/test-rules";
+
 type LintPreset = Pick<
 	OxlintConfig,
 	"env" | "overrides" | "plugins" | "rules" | "settings"
@@ -259,7 +261,6 @@ const OVERRIDES: OxlintOverride[] = [
 		rules: { "typescript/only-throw-error": "off" },
 	},
 	{
-		// 테스트는 시나리오 단위로 길어진다 (함수 길이 제한은 제품 코드 기준)
 		// toBe(true) → toBeTruthy()는 단언을 약하게 만든다 (1, "a"도 통과). 정확한 값 비교를 유지한다.
 		files: [
 			"**/*.test.{ts,tsx,mjs}",
@@ -270,7 +271,7 @@ const OVERRIDES: OxlintOverride[] = [
 		],
 		plugins: ["vitest"],
 		rules: {
-			"max-lines-per-function": "off",
+			...TEST_FILE_RULES,
 			"vitest/prefer-to-be-falsy": "off",
 			"vitest/prefer-to-be-truthy": "off",
 		},
@@ -281,7 +282,7 @@ const OVERRIDES: OxlintOverride[] = [
 		files: ["apps/web/e2e/**", "packages/performance/e2e/**"],
 		plugins: ["vitest"],
 		rules: {
-			"max-lines-per-function": "off",
+			...TEST_FILE_RULES,
 			"vitest/consistent-test-filename": "off",
 			"vitest/prefer-importing-vitest-globals": "off",
 		},

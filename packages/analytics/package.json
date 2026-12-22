@@ -14,7 +14,7 @@
 	},
 	"dependencies": {
 		"@jwc/common": "workspace:*",
-		"posthog-js": "1.463.0"
+		"posthog-js": "1.467.3"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",

@@ -26,7 +26,7 @@ const preview = spawn(
 const UPSTREAM_HOST = "localhost";
 const UPSTREAM_PORT = 5182;
 
-/** @param {string | undefined} rawUrl 요청 URL 경로 */
+/** @param {string | undefined} rawUrl - 요청 URL 경로 */
 function safeUpstreamPath(rawUrl) {
 	if (
 		typeof rawUrl !== "string" ||
