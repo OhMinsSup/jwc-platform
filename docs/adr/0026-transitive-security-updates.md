@@ -32,6 +32,12 @@
 - `pnpm verify`는 테스트 단계에서 472개 중 1개가 실패했다. `development-environment.test.ts`의 임시 앱에서 `node_modules`를 심볼릭 링크로 연결하면 dotenv 실행 래퍼가 임시 루트의 존재하지 않는 `node_modules/.pnpm/dotenv-cli@11.1.0/.../cli.js`를 찾는다. 별도 임시 앱에서도 같은 경로 오류를 재현했다. 나머지 471개 테스트는 통과했다.
 - 다른 패키지(minimatch, rollup, picomatch, valibot, deepmerge)의 audit 경고는 남아 있으며 별도 작업이다.
 
+## 후속 (2026-12-22)
+
+- `valibot@<1.4.2`를 1.6.0으로 올리는 override를 추가했다. `void`와 `drizzle-valibot`이 넓은 peer 범위로만 요구해 일반 갱신으로는 lockfile에 1.2.0이 그대로 남았다. 같은 메이저(1.x) 안의 갱신이고 우리 코드는 valibot을 직접 쓰지 않는다.
+- 나머지 전이 의존성은 `pnpm update -r --depth Infinity --no-save`로 선언된 범위 안에서 올렸다. 그 결과 `pnpm audit`에 남은 항목이 없다.
+- 상위 패키지가 수정된 버전을 요구하면 이 override도 제거한다.
+
 ## 참고
 
 - [brace-expansion 보안 공지](https://github.com/isaacs/brace-expansion/security/advisories/GHSA-7h2j-956f-4vf2)
