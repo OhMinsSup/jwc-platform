@@ -15,7 +15,7 @@ catalog:
   "@types/node": ^26.6.12
   # 포맷/린트/테스트는 Vite+(vp) 하나로. vite-plus를 올릴 때 아래 oxlint/oxfmt/vitest와
   # 루트 overrides의 vite도 함께 올린다 (`vp toolchain`으로 번들 버전 확인)
-  vite-plus: 1.11.1
+  vite-plus: 1.12.0
   oxlint: 1.98.0
   oxfmt: 0.83.0
   vitest: 5.1.2
