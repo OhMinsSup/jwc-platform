@@ -15,9 +15,9 @@ catalog:
   "@types/node": ^26.6.12
   # 포맷/린트/테스트는 Vite+(vp) 하나로. vite-plus를 올릴 때 아래 oxlint/oxfmt/vitest와
   # 루트 overrides의 vite도 함께 올린다 (`vp toolchain`으로 번들 버전 확인)
-  vite-plus: 1.11.1
-  oxlint: 1.98.0
-  oxfmt: 0.83.0
+  vite-plus: 1.12.0
+  oxlint: 1.99.0
+  oxfmt: 0.84.0
   vitest: 5.1.2
   # 린트 규칙 프리셋. 프리셋 규칙이 oxlint 버전에 묶여 있어 Vite+ 번들 oxlint와 맞는 버전으로 고정한다
   ultracite: 8.4.0
@@ -45,7 +45,7 @@ catalogs:
 # Vite+가 쓰는 Vite/Vitest와 같은 사본을 모든 패키지가 쓰도록 고정한다
 # (Vite 사본이 둘이면 TanStack Start의 instanceof 검사가 깨질 수 있다). vite-plus 버전과 함께 올린다.
 overrides:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: "catalog:"
   # Dependabot 보안 업데이트: 오래된 전이 의존성에만 수정 버전을 적용한다 (ADR-0026).
   "@isaacs/brace-expansion@<5.0.1": 5.0.1
