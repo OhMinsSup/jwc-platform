@@ -5,11 +5,15 @@ import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { FormBuilder } from "../../../../../features/form-builder/ui/form-builder";
-import type { CommandOutcome } from "../../../../../features/form-builder/ui/use-editor-session";
+import type {
+	CommandOutcome,
+	DraftServer,
+} from "../../../../../features/form-builder/ui/use-editor-session";
 import {
+	getFormSummaryFn,
 	publishFormFn,
 	saveDraftFn,
 } from "../../../../../features/forms/functions/admin";
@@ -67,17 +71,33 @@ function invalidatePublishedForm(
 	]);
 }
 
-function useFormCommands(form: LoaderData) {
+function failureOf(result: { code: string; message: string }): CommandOutcome {
+	return {
+		ok: false,
+		message: result.message,
+		stale: result.code === "stale_draft",
+	};
+}
+
+/** 초안 저장. 이 화면이 바탕으로 삼은 초안 번호를 함께 들고 있는다 */
+function useDraftStore(form: LoaderData) {
 	const queryClient = useQueryClient();
-	const onSave = async (
+	const revisionRef = useRef(form.draftRevision);
+	const store = async (
 		definition: FormDefinition,
+		revision: number,
 	): Promise<CommandOutcome> => {
 		const result = await saveDraftFn({
-			data: { formId: form.id, draftJson: JSON.stringify(definition) },
+			data: {
+				formId: form.id,
+				draftJson: JSON.stringify(definition),
+				revision,
+			},
 		});
 		if (!result.ok) {
-			return { ok: false, message: result.message };
+			return failureOf(result);
 		}
+		revisionRef.current = result.data.revision;
 		await queryClient.invalidateQueries({
 			queryKey: formQueryKeys.summary(form.id),
 		});
@@ -88,17 +108,37 @@ function useFormCommands(form: LoaderData) {
 				: "초안을 저장했습니다. 오류를 고쳐야 발행할 수 있습니다.",
 		};
 	};
+	return { revisionRef, store };
+}
+
+function useFormCommands(form: LoaderData): Omit<DraftServer, "onReload"> {
+	const queryClient = useQueryClient();
+	const { revisionRef, store } = useDraftStore(form);
+	const onOverwrite = async (
+		definition: FormDefinition,
+	): Promise<CommandOutcome> => {
+		const latest = await getFormSummaryFn({ data: { formId: form.id } });
+		return latest.ok
+			? await store(definition, latest.data.draftRevision)
+			: failureOf(latest);
+	};
 	const onPublish = async (): Promise<CommandOutcome> => {
-		const result = await publishFormFn({ data: { formId: form.id } });
+		const result = await publishFormFn({
+			data: { formId: form.id, revision: revisionRef.current },
+		});
 		await invalidatePublishedForm(queryClient, form.id, form.slug);
 		return result.ok
 			? {
 					ok: true,
 					message: `버전 ${result.data}을(를) 발행했습니다. 시트 탭 "${form.sheetName}"이 준비되었습니다.`,
 				}
-			: { ok: false, message: result.message };
+			: failureOf(result);
 	};
-	return { onSave, onPublish };
+	return {
+		onOverwrite,
+		onPublish,
+		onSave: (definition) => store(definition, revisionRef.current),
+	};
 }
 
 /**
@@ -106,21 +146,46 @@ function useFormCommands(form: LoaderData) {
  * 서버(parseFormDefinition)가 최종 판정자이며 클라이언트 검증은 즉시 피드백용이다.
  */
 function FormEditorPage() {
-	const form = Route.useLoaderData();
+	const entered = Route.useLoaderData();
+	const queryClient = useQueryClient();
+	const [opened, setOpened] = useState({ form: entered, turn: 0 });
+	const onReload = async (): Promise<CommandOutcome> => {
+		const result = await queryClient.query({
+			...formEditorQueryOptions(entered.id),
+			staleTime: 0,
+		});
+		if (!result.ok) {
+			return failureOf(result);
+		}
+		await queryClient.invalidateQueries({
+			queryKey: formQueryKeys.summary(entered.id),
+		});
+		setOpened(({ turn }) => ({ form: result.data, turn: turn + 1 }));
+		return { ok: true, message: "최신 초안을 불러왔습니다." };
+	};
+	return (
+		<FormEditor form={opened.form} key={opened.turn} onReload={onReload} />
+	);
+}
+
+function FormEditor({
+	form,
+	onReload,
+}: Pick<DraftServer, "onReload"> & { form: LoaderData }) {
 	// 저장된 초안은 첫 렌더에 한 번만 읽는다. 손상되어 null이면 "빈 폼으로 시작"으로만 채운다
 	const [start, setStart] = useState<FormDefinition | null>(() =>
 		parseDraft(form.draftJson),
 	);
-	const { onSave, onPublish } = useFormCommands(form);
+	const commands = useFormCommands(form);
 
 	return (
 		<div>
 			{start ? (
 				<FormBuilder
+					{...commands}
 					initial={start}
+					onReload={onReload}
 					publishedFieldIds={form.publishedFieldIds}
-					onPublish={onPublish}
-					onSave={onSave}
 				/>
 			) : (
 				<Callout

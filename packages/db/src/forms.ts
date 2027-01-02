@@ -70,6 +70,7 @@ function findFormSummaryById(db: Database, id: string) {
 			publishedVersionId: forms.publishedVersionId,
 			spreadsheetId: forms.spreadsheetId,
 			sheetName: forms.sheetName,
+			draftRevision: forms.draftRevision,
 			draftTitle: draftTitleSql,
 		})
 		.from(forms)
@@ -148,6 +149,25 @@ async function insertForm(
 		}
 		throw error;
 	}
+}
+
+/** 초안이 아직 revision일 때만 바꾸고 새 번호를 돌려준다. 그 사이 바뀌었거나 폼이 없으면 undefined */
+async function updateDraft(
+	db: Database,
+	id: string,
+	draft: { definition: unknown; revision: number },
+	now: number,
+): Promise<number | undefined> {
+	const [updated] = await db
+		.update(forms)
+		.set({
+			draftDefinition: draft.definition,
+			draftRevision: draft.revision + 1,
+			updatedAt: now,
+		})
+		.where(and(eq(forms.id, id), eq(forms.draftRevision, draft.revision)))
+		.returning({ revision: forms.draftRevision });
+	return updated?.revision;
 }
 
 async function publishVersion(
@@ -278,16 +298,11 @@ export function createFormsRepository(db: Database) {
 			findPreviousVersion(db, formId, currentVersionId),
 		latestVersionNumber: (formId: string) => latestVersionNumber(db, formId),
 		insertForm: (row: FormInsertRow) => insertForm(db, row),
-		updateDraft: async (
+		updateDraft: (
 			id: string,
-			draftDefinition: unknown,
+			draft: { definition: unknown; revision: number },
 			now: number,
-		): Promise<void> => {
-			await db
-				.update(forms)
-				.set({ draftDefinition, updatedAt: now })
-				.where(eq(forms.id, id));
-		},
+		) => updateDraft(db, id, draft, now),
 		updateStatus: (id: string, status: FormRow["status"], now: number) =>
 			updateFormState(db, id, { status }, now),
 		updateListed: (id: string, listed: boolean, now: number) =>

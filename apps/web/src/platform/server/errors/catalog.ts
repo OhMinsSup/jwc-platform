@@ -49,6 +49,14 @@ export const ERROR_CATALOG = {
 		level: "warn",
 		report: false,
 	},
+	/** 편집기를 연 뒤 다른 곳에서 초안을 저장함. 화면에서 어느 쪽을 남길지 고른다 */
+	stale_draft: {
+		status: 409,
+		defaultMessage: "다른 곳에서 이 초안을 먼저 저장했습니다",
+		retryable: false,
+		level: "info",
+		report: false,
+	},
 	unauthorized: {
 		status: 401,
 		defaultMessage: "관리자 로그인이 필요합니다",

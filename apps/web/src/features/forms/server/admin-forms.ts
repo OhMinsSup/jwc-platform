@@ -56,23 +56,36 @@ export async function createForm(
 	return id;
 }
 
-/** 초안은 검증 실패해도 저장한다 (편집 도중 상태 보존). 검증 결과는 함께 반환한다. */
-export async function saveDraft(formId: string, draft: unknown, now: number) {
-	await requireFormSummary(formId);
-	await formsRepo.updateDraft(formId, draft, now);
-	const parsed = parseFormDefinition(draft);
-	return parsed.ok
-		? { valid: true as const, issues: [] }
-		: { valid: false as const, issues: parsed.issues };
+/**
+ * 초안은 검증 실패해도 저장한다 (편집 도중 상태 보존).
+ * 편집기가 연 뒤로 다른 곳에서 저장한 초안이 있으면 덮어쓰지 않고 stale_draft로 알린다.
+ */
+export async function saveDraft(
+	formId: string,
+	draft: { definition: unknown; revision: number },
+	now: number,
+): Promise<{ revision: number; valid: boolean }> {
+	const revision = await formsRepo.updateDraft(formId, draft, now);
+	if (revision === undefined) {
+		await requireFormSummary(formId);
+		throw domainError("stale_draft");
+	}
+	return { revision, valid: parseFormDefinition(draft.definition).ok };
 }
 
-/** 초안 → 불변 버전으로 발행. 시트 탭/헤더를 먼저 준비해 첫 제출이 실패하지 않게 한다. */
+/**
+ * 초안 → 불변 버전으로 발행. 시트 탭/헤더를 먼저 준비해 첫 제출이 실패하지 않게 한다.
+ * revision은 관리자가 화면에서 본 초안이다. 보지 못한 내용은 발행하지 않는다.
+ */
 export async function publishDraft(
-	formId: string,
+	{ formId, revision }: { formId: string; revision: number },
 	publishedBy: string,
 	now: number,
 ): Promise<number> {
 	const form = await requireForm(formId);
+	if (form.draftRevision !== revision) {
+		throw domainError("stale_draft");
+	}
 	const parsed = parseFormDefinition(form.draftDefinition);
 	if (!parsed.ok) {
 		const fieldErrors = Object.fromEntries(

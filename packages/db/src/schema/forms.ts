@@ -18,6 +18,8 @@ export const forms = sqliteTable(
 			.default("draft"),
 		/** 편집 중인 정의 JSON (검증 전일 수 있음) */
 		draftDefinition: text("draft_definition", { mode: "json" }).notNull(),
+		/** 초안을 저장할 때마다 1씩 는다. 연 뒤로 바뀐 초안을 덮어쓰지 않게 비교한다 */
+		draftRevision: integer("draft_revision").notNull().default(0),
 		publishedVersionId: text("published_version_id"),
 		/** 공개 신청서 목록·사이트맵에 보일지. false면 공유한 링크(/f/slug)로만 들어온다 */
 		listed: integer("listed", { mode: "boolean" }).notNull().default(true),

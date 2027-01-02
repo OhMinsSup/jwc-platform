@@ -18,6 +18,7 @@ import { pageDomId } from "./page-section";
 import { QuestionsTab } from "./questions-tab";
 import { SettingsTab } from "./settings/settings-tab";
 import { settingsDomId } from "./settings/shared";
+import { StaleDraftDialog } from "./stale-draft-dialog";
 import { Toolbar } from "./toolbar";
 import {
 	saveStateOf,
@@ -26,19 +27,16 @@ import {
 	useLeaveGuard,
 	useSaveShortcut,
 } from "./use-editor-session";
-import type { CommandOutcome } from "./use-editor-session";
+import type { DraftServer } from "./use-editor-session";
 import { useOpenCards } from "./use-open-cards";
 import type { OpenCards } from "./use-open-cards";
 
 type Tab = "questions" | "settings";
 
-export interface FormBuilderProps {
+export interface FormBuilderProps extends DraftServer {
 	initial: FormDefinition;
 	/** 발행된 정의의 질문 id. 편집기가 이 id들의 변경을 막는다 */
 	publishedFieldIds: readonly string[];
-	/** 저장된 초안을 발행 (호출 전에 편집기가 검증과 저장을 마친다) */
-	onPublish: () => Promise<CommandOutcome>;
-	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
 }
 
 function scrollToId(id: string): void {
@@ -205,8 +203,7 @@ function LeaveConfirm({
 export function FormBuilder({
 	initial,
 	publishedFieldIds,
-	onSave,
-	onPublish,
+	...server
 }: FormBuilderProps) {
 	const announcer = useRef<LiveRegionHandle>(null);
 	const session = useEditorState(initial, publishedFieldIds, announcer);
@@ -216,9 +213,8 @@ export function FormBuilder({
 		showFirstIssue(session.getDefinition(), target, cards, setTab);
 	const commands = useEditorCommands({
 		...session,
+		...server,
 		markSaved: session.setSaved,
-		onSave,
-		onPublish,
 		onInvalid: showIssues,
 	});
 	const { publish: handlePublish, save: handleSave } = commands;
@@ -249,6 +245,7 @@ export function FormBuilder({
 				<EditorViews cards={cards} definition={session.definition} tab={tab} />
 			</Tabs>
 			<LeaveConfirm blocker={blocker} save={handleSave} />
+			<StaleDraftDialog commands={commands} />
 		</EditorProviders>
 	);
 }
