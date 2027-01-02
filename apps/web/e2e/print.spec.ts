@@ -243,6 +243,46 @@ test("차례대로 놓고, 장을 더하고 빼면 인쇄 장수가 맞게 바�
 	await expect(printButton(page, 1)).toBeVisible();
 });
 
+test("4장을 소책자로 놓으면 양면 한 장이 되고, 차례를 바꾸면 쪽도 바뀐다", async ({
+	page,
+}) => {
+	await upload(page, "1.png", "2.png", "3.png", "4.png");
+	await page.getByRole("radio", { name: "소책자" }).click();
+	await expect(
+		page.getByRole("button", { name: "양면 1장 인쇄하기" }),
+	).toBeVisible();
+	await expect(page.getByRole("note")).toContainText("짧은 쪽으로 넘기기");
+	await expect(slot(page, "1장 앞면 1번 칸")).toHaveAccessibleName(/4\.png$/u);
+	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/1\.png$/u);
+	await expect(slot(page, "1장 뒷면 1번 칸")).toHaveAccessibleName(/2\.png$/u);
+	await expect(slot(page, "1장 뒷면 2번 칸")).toHaveAccessibleName(/3\.png$/u);
+	const pdf = await pdfPages(page);
+	expect(pdf.count).toBe(2);
+
+	await page.getByRole("button", { name: "1.png 뒤로" }).click();
+	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/2\.png$/u);
+	await expect(
+		page.getByRole("button", { name: "2.png 앞으로" }),
+	).toBeDisabled();
+	await page.getByRole("button", { name: "되돌리기" }).click();
+	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/1\.png$/u);
+});
+
+test("보관함 안에서 끌어 차례를 바꾸고, 양면이면 종이 수를 앞뒤로 센다", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 1100 });
+	await upload(page, "a.png", "b.png");
+	await page
+		.getByRole("button", { name: "b.png 칸에 놓기" })
+		.dragTo(page.getByRole("button", { name: "a.png 칸에 놓기" }));
+	await expect(slot(page, "1장 1번 칸")).toHaveAccessibleName(/b\.png$/u);
+	await expect(printButton(page, 2)).toBeVisible();
+	await page.getByRole("radio", { name: "양면" }).click();
+	await expect(printButton(page, 1)).toBeVisible();
+	await expect(slot(page, "1장 뒷면 1번 칸")).toHaveAccessibleName(/a\.png$/u);
+});
+
 test("새로고침해도 이미지와 편집이 그대로 남는다", async ({ page }) => {
 	await upload(page, "square.png");
 	await slot(page, "1장 1번 칸").click();

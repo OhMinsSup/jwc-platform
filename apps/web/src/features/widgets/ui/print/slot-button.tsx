@@ -9,7 +9,7 @@ import type { Frame } from "@jwc/print-editor/paper";
 import { cn } from "@jwc/ui/lib/utils";
 import { Plus } from "lucide-react";
 
-import { IMAGE_DRAG_TYPE } from "./image-drag";
+import { allowImageDrop, droppedImage } from "./image-drag";
 import { usePrintSession } from "./print-context";
 import { frameStyle, PlacedImage } from "./sheet-page";
 import { useSlotGestures } from "./use-slot-gestures";
@@ -39,16 +39,11 @@ export function SlotButton(props: SlotButtonProps) {
 				image ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
 				selected && "touch-none",
 			)}
-			onDragOver={(event) => {
-				if (event.dataTransfer.types.includes(IMAGE_DRAG_TYPE)) {
-					event.preventDefault();
-				}
-			}}
+			onDragOver={allowImageDrop}
 			onDrop={(event) => {
-				const dropped = event.dataTransfer.getData(IMAGE_DRAG_TYPE);
-				if (dropped) {
-					event.preventDefault();
-					session.edit((doc) => placeImage(doc, Number(dropped), at));
+				const dropped = droppedImage(event);
+				if (dropped !== null) {
+					session.edit((doc) => placeImage(doc, dropped, at));
 					session.select(at);
 				}
 			}}

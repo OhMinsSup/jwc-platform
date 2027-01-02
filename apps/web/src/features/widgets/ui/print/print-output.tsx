@@ -1,6 +1,6 @@
-import { filledSheets } from "@jwc/print-editor/document";
 import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
 import { paperSize, slotFrames } from "@jwc/print-editor/paper";
+import { printedSheets } from "@jwc/print-editor/printing";
 import { memo } from "react";
 import { createPortal } from "react-dom";
 
@@ -58,11 +58,11 @@ const PrintPage = memo(function PrintPage({
 	);
 });
 
-/** 빈 장을 뺀 인쇄물. 화면에는 보이지 않고 인쇄할 때만 나온다 */
+/** 인쇄물. 화면에는 보이지 않고 인쇄할 때만 나온다 */
 export function PrintOutput() {
 	const document = usePrintDocument((doc) => doc);
 	const { images, paper } = document;
-	const printed = filledSheets(document);
+	const printed = printedSheets(document);
 	if (printed.length === 0) {
 		return null;
 	}

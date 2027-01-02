@@ -60,8 +60,13 @@ const sheetSchema = z.object({
  * 이미지 파일은 담지 않는다. 칸은 images에서의 자리로 이미지를 가리킨다.
  */
 export const documentSchema = z.object({
-	/** 이미지를 올릴 때 놓는 법. repeat: 한 장을 같은 이미지로 채움, sequence: 빈 칸에 차례대로 */
-	arrange: z.enum(["repeat", "sequence"]),
+	/**
+	 * 이미지를 올릴 때 놓는 법. repeat: 한 면을 같은 이미지로 채움, sequence: 빈 칸에 차례대로,
+	 * booklet: 반으로 접으면 이미지 차례가 쪽 차례가 되게
+	 */
+	arrange: z.enum(["repeat", "sequence", "booklet"]),
+	/** 이어지는 두 면을 종이 한 장의 앞뒤로 본다 */
+	duplex: z.boolean().default(false),
 	images: z.array(imageSchema),
 	nextSheetId: z.number().int(),
 	paper: paperSchema,
@@ -82,6 +87,7 @@ export interface SlotRef {
 
 export const EMPTY_DOCUMENT: PrintDocument = {
 	arrange: "repeat",
+	duplex: false,
 	images: [],
 	nextSheetId: 1,
 	paper: {
@@ -114,7 +120,7 @@ export function placementAt(
 	return sheet?.slots[ref?.slot ?? -1] ?? null;
 }
 
-/** 이미지가 하나라도 놓인 장. 빈 장은 인쇄하지 않는다 */
+/** 이미지가 하나라도 놓인 장 */
 export function filledSheets({ sheets }: PrintDocument): Sheet[] {
 	return sheets.filter(({ slots }) => slots.some((slot) => slot !== null));
 }

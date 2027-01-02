@@ -3,6 +3,7 @@ import { Callout } from "@jwc/ui-patterns/components/callout";
 import { useEffect, useState } from "react";
 
 import { Canvas } from "./canvas";
+import { DuplexGuide } from "./duplex-guide";
 import { Inspector } from "./inspector";
 import { Library } from "./library";
 import { PrintSessionContext, usePrintState } from "./print-context";
@@ -38,6 +39,7 @@ export function PrintEditor() {
 			<div className="space-y-4">
 				<Toolbar />
 				<RejectedFiles />
+				<DuplexGuide />
 				<div className="grid items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
 					<Library />
 					<Canvas />

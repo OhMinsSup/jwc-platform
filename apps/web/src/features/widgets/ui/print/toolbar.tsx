@@ -1,4 +1,4 @@
-import { filledSheets } from "@jwc/print-editor/document";
+import { isDuplex, paperCount } from "@jwc/print-editor/printing";
 import { Button } from "@jwc/ui/components/button";
 import { Printer, Redo2, Undo2 } from "lucide-react";
 
@@ -18,7 +18,8 @@ const STATUS_TEXT: Record<PrintState["status"], string> = {
 
 export function Toolbar() {
 	const status = usePrintState((state) => state.status);
-	const pages = usePrintDocument((doc) => filledSheets(doc).length);
+	const papers = usePrintDocument(paperCount);
+	const duplex = usePrintDocument(isDuplex);
 	return (
 		<div
 			aria-label="편집 도구"
@@ -37,11 +38,12 @@ export function Toolbar() {
 			</p>
 			<Button
 				className="ml-auto"
-				disabled={pages === 0}
+				disabled={papers === 0}
 				onClick={() => window.print()}
 			>
 				<Printer aria-hidden />
-				{pages === 0 ? "인쇄하기" : `${pages}장 인쇄하기`}
+				{papers > 0 && `${duplex ? "양면 " : ""}${papers}장 `}
+				인쇄하기
 			</Button>
 		</div>
 	);
