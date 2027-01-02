@@ -1,3 +1,4 @@
+import { imageOf } from "@jwc/print-editor/document";
 import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
 import { addSheet } from "@jwc/print-editor/edits";
 import { paperSize, slotFrames } from "@jwc/print-editor/paper";
@@ -66,8 +67,8 @@ const SheetCard = memo(function SheetCard({
 						<SlotButton
 							at={{ sheetId: sheet.id, slot }}
 							frame={frame}
-							image={images[placement?.image ?? -1] ?? null}
-							key={`${frame.left}:${frame.top}`}
+							image={imageOf(images, placement) ?? null}
+							key={slot}
 							label={`${name} ${slot + 1}번 칸`}
 							paper={paper}
 							placement={placement}

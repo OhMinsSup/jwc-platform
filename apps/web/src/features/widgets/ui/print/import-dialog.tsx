@@ -1,4 +1,4 @@
-import { LIMITS } from "@jwc/print-editor/document";
+import { EMPTY_DOCUMENT, LIMITS } from "@jwc/print-editor/document";
 import type {
 	Arrange,
 	ImageInfo,
@@ -27,22 +27,20 @@ import { Choice } from "./choice";
 import { ORIENTATIONS } from "./choices";
 import { ImportOrder } from "./import-order";
 import { ImportPreview } from "./import-preview";
-import {
-	usePrintDocument,
-	usePrintSession,
-	usePrintState,
-} from "./print-context";
+import { usePrintSession, usePrintState } from "./print-context";
 import { ValueField } from "./value-field";
 
 /** 올린 이미지의 순서와 놓는 법을 묻는다 */
 export function ImportDialog() {
 	const session = usePrintSession();
 	const images = usePrintState((state) => state.incoming);
-	const document = usePrintDocument((doc) => doc);
 	const open = images.length > 0;
+	const document = usePrintState((state) =>
+		state.incoming.length > 0 ? state.history.present : null,
+	);
 	// 닫히는 동안에는 마지막으로 보인 내용을 그대로 둔다
-	const [shown, setShown] = useState({ document, images });
-	if (open && (shown.images !== images || shown.document !== document)) {
+	const [shown, setShown] = useState({ document: EMPTY_DOCUMENT, images });
+	if (document && (shown.images !== images || shown.document !== document)) {
 		setShown({ document, images });
 	}
 	return (
