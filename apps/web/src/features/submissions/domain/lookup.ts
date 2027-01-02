@@ -66,28 +66,18 @@ export function answersMatchName(
 
 export interface LookupSubmissionItem {
 	editable: boolean;
-	formSlug: string;
 	formTitle: string;
 	submissionId: string;
 	submittedAt: number;
 }
 
-/** 최근 신청부터 중복 없이 최대 MAX_LOOKUP_ITEMS건만 남긴다 */
+/** 최근 신청부터 최대 MAX_LOOKUP_ITEMS건만 남긴다 */
 export function rankLookupSubmissions(
 	items: readonly LookupSubmissionItem[],
 ): LookupSubmissionItem[] {
-	const sorted = items.toSorted((a, b) => b.submittedAt - a.submittedAt);
-	const ranked: LookupSubmissionItem[] = [];
-	for (const item of sorted) {
-		if (ranked.some((kept) => kept.submissionId === item.submissionId)) {
-			continue;
-		}
-		ranked.push(item);
-		if (ranked.length >= MAX_LOOKUP_ITEMS) {
-			break;
-		}
-	}
-	return ranked;
+	return items
+		.toSorted((a, b) => b.submittedAt - a.submittedAt)
+		.slice(0, MAX_LOOKUP_ITEMS);
 }
 
 /** SITE_URL에서 WebOTP·iOS 자동 완성용 호스트명만 추출한다 (스킴·포트·경로 제외) */

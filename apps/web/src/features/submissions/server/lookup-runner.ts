@@ -94,7 +94,6 @@ async function matchKey(
 	}
 	return {
 		editable: isAcceptingResponses(form.definition, form.status, now),
-		formSlug: form.slug,
 		formTitle: form.definition.title,
 		submissionId: key.id,
 		submittedAt: key.createdAt,

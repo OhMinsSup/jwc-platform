@@ -77,12 +77,7 @@ function handleVerifyResult(
 		ok: true,
 	});
 	recordDeviceSubmissions(
-		items.map((item) => ({
-			formSlug: item.formSlug,
-			formTitle: item.formTitle,
-			submissionId: item.submissionId,
-			submittedAt: item.submittedAt,
-		})),
+		items.map(({ formTitle, submissionId }) => ({ formTitle, submissionId })),
 	);
 	onSynced(items);
 }
@@ -123,24 +118,21 @@ export function useVerifyCodeMutation(args: {
 }
 
 export function useEditSubmissionMutation(
-	onEdit: ((item: LookupSubmissionItem) => Promise<string | null>) | undefined,
+	onEdit: (submissionId: string) => Promise<string | null>,
 	onError: (message: string | null) => void,
 	onDone: () => void,
 ) {
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const mutation = useMutation({
-		mutationFn: async (item: LookupSubmissionItem) => {
-			if (!onEdit) {
-				return null;
-			}
+		mutationFn: async (submissionId: string) => {
 			try {
-				return await onEdit(item);
+				return await onEdit(submissionId);
 			} catch {
 				return NETWORK_FAILURE;
 			}
 		},
-		onMutate: (item) => {
-			setEditingId(item.submissionId);
+		onMutate: (submissionId) => {
+			setEditingId(submissionId);
 			onError(null);
 		},
 		onSuccess: (message) => {
@@ -154,8 +146,7 @@ export function useEditSubmissionMutation(
 	});
 	return {
 		editingId,
-		handleEdit: onEdit
-			? (item: LookupSubmissionItem) => mutation.mutate(item)
-			: undefined,
+		handleEdit: (item: LookupSubmissionItem) =>
+			mutation.mutate(item.submissionId),
 	};
 }

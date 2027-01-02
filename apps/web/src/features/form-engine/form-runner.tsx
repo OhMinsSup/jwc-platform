@@ -4,22 +4,16 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import type { PageStep } from "@jwc/form-core/logic/visibility";
 import { ChatView } from "@jwc/ui-patterns/chat/chat-view";
 import { FormStepView } from "@jwc/ui-patterns/form/form-view";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { useHumanCheck } from "../../platform/ui/human-check";
 import { lockedEditDefinition } from "../submissions/domain/edit-lock";
 import { useDeviceSubmissions } from "../submissions/ui/device-submissions";
 import { useChatDraftBindings, useChatStageActions } from "./chat-telemetry";
-import { useLoadSubmissionToDraft } from "./edit-submission-button";
 import { clearDraft, setDraftAnswer, useDraft, useDraftEdit } from "./store";
+import { SubmissionLookup } from "./submission-lookup";
 import { useSubmit } from "./use-submit";
-
-const SubmissionLookupDialog = lazy(() =>
-	import("../submissions/ui/lookup-form").then((mod) => ({
-		default: mod.SubmissionLookupDialog,
-	})),
-);
 
 interface FormRunnerProps {
 	/** 채팅 모드에서 상단 폼 제목을 페이지의 유일한 h1으로 렌더링할지 여부 */
@@ -196,7 +190,6 @@ function ChatModeStage({
 	turnstileSiteKey,
 }: ChatModeStageProps) {
 	const submissions = useDeviceSubmissions();
-	const loadToDraft = useLoadSubmissionToDraft();
 	const chatDraft = useChatDraftBindings(slug, preview);
 	const [lookupOpen, setLookupOpen] = useState(false);
 	const { handleOpenLookup, handleReset, handleSelect, handleTelemetry } =
@@ -222,16 +215,11 @@ function ChatModeStage({
 				submissions={preview ? undefined : submissions}
 				submitState={state.submitState}
 			/>
-			{!preview && lookupOpen && (
-				<Suspense fallback={null}>
-					<SubmissionLookupDialog
-						onEditSubmission={(item) => loadToDraft(item.submissionId)}
-						onOpenChange={setLookupOpen}
-						open={lookupOpen}
-						turnstileSiteKey={turnstileSiteKey}
-					/>
-				</Suspense>
-			)}
+			<SubmissionLookup
+				onOpenChange={setLookupOpen}
+				open={!preview && lookupOpen}
+				turnstileSiteKey={turnstileSiteKey}
+			/>
 		</div>
 	);
 }

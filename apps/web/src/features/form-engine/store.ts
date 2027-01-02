@@ -20,11 +20,6 @@ export interface DraftEdit {
 interface DraftSlot {
 	answers: BrowserStore<Answers>;
 	edit: BrowserStore<DraftEdit | null>;
-	hasPending: {
-		notify: () => void;
-		read: () => boolean;
-		subscribe: (listener: () => void) => () => void;
-	};
 	pending: BrowserStore<Answers>;
 	skipped: BrowserStore<readonly string[]>;
 }
@@ -65,32 +60,6 @@ function parseEdit(value: unknown): DraftEdit | null {
 		: null;
 }
 
-function createHasPendingSignal(pending: BrowserStore<Answers>) {
-	let current = false;
-	const listeners = new Set<() => void>();
-	const read = () => Object.keys(pending.read()).length > 0;
-	const notify = () => {
-		const next = read();
-		if (next === current) {
-			return;
-		}
-		current = next;
-		for (const listener of listeners) {
-			listener();
-		}
-	};
-	const subscribe = (listener: () => void) => {
-		current = read();
-		listeners.add(listener);
-		const unsubscribeStore = pending.subscribe(notify);
-		return () => {
-			listeners.delete(listener);
-			unsubscribeStore();
-		};
-	};
-	return { notify, read, subscribe };
-}
-
 const slots = new Map<string, DraftSlot>();
 
 function slotOf(slug: string): DraftSlot {
@@ -99,13 +68,11 @@ function slotOf(slug: string): DraftSlot {
 		return known;
 	}
 	const key = `${KEY_BASE}:${slug}`;
-	const pending = browserStore(`${key}:pending`, parseAnswers, EMPTY_ANSWERS);
 	const slot: DraftSlot = {
 		answers: browserStore(key, parseAnswers, EMPTY_ANSWERS),
 		skipped: browserStore(`${key}:skipped`, parseSkipped, EMPTY_SKIPPED),
 		edit: browserStore(`${key}:edit`, parseEdit, null),
-		pending,
-		hasPending: createHasPendingSignal(pending),
+		pending: browserStore(`${key}:pending`, parseAnswers, EMPTY_ANSWERS),
 	};
 	slots.set(slug, slot);
 	return slot;
@@ -223,10 +190,14 @@ export function useDraftSkipped(slug: string): readonly string[] {
 	return useBrowserStore(slotOf(slug).skipped);
 }
 
-/** 작성 중 임시 입력 존재 여부만 구독한다 (문자 입력마다 상위 트리가 다시 그려지지 않게 boolean 전이 시에만 알림) */
+/** 작성 중 임시 입력이 있는지. 글자마다가 아니라 있고 없음이 바뀔 때만 다시 그린다 */
 export function useHasDraftPending(slug: string): boolean {
-	const signal = slotOf(slug).hasPending;
-	return useSyncExternalStore(signal.subscribe, signal.read, () => false);
+	const { pending } = slotOf(slug);
+	return useSyncExternalStore(
+		pending.subscribe,
+		() => Object.keys(pending.read()).length > 0,
+		() => false,
+	);
 }
 
 /** 이 신청서 초안이 수정하기로 열렸으면 그 연결, 아니면 null */

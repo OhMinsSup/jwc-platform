@@ -118,13 +118,13 @@ export function createSmsDelivery(deps: SmsDeliveryDeps) {
 	return {
 		/**
 		 * 알림 1건을 렌더링해 sms 큐에 넣는다. 연락처는 답변(저장소 원본)에서 읽는다.
-		 * 큐에는 개인정보를 암호문으로만 싣는다. 템플릿/연락처가 없으면 false.
+		 * 큐에는 개인정보를 암호문으로만 싣는다. 템플릿이나 연락처가 없으면 보낼 것이 없다.
 		 */
 		async enqueueNotification(
 			definition: FormDefinition,
 			answers: Answers,
 			intent: NotificationIntent,
-		): Promise<boolean> {
+		): Promise<void> {
 			const sms = composeSms(
 				definition,
 				answers,
@@ -132,7 +132,7 @@ export function createSmsDelivery(deps: SmsDeliveryDeps) {
 				deps.submissionLink(intent.submissionId),
 			);
 			if (!sms) {
-				return false;
+				return;
 			}
 			const keys = await deps.dataKeys();
 			const message: SmsMessage = {
@@ -141,7 +141,6 @@ export function createSmsDelivery(deps: SmsDeliveryDeps) {
 				traceId: currentRequestId(),
 			};
 			await deps.enqueue(message);
-			return true;
 		},
 
 		/** sms 큐 소비: 발송 전 멱등 키를 원자적으로 선점해 동시 재전송 중복 발송을 막는다 */

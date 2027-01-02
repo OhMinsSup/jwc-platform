@@ -126,7 +126,7 @@ function makeHarness(overrides: Partial<SubmitDeps> = {}) {
 	const keys = makeMemoryKeys();
 	const enqueue = vi
 		.fn<SubmitDeps["enqueueNotification"]>()
-		.mockResolvedValue(true);
+		.mockResolvedValue();
 	const keyPromise = deriveDataKeys(bytesToBase64(new Uint8Array(32).fill(5)));
 	const submit = createSubmitter({
 		acquireWriteLock: keys.acquireWriteLock,

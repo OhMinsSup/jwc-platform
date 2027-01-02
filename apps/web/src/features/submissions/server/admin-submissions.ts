@@ -67,7 +67,6 @@ export async function listSubmissionTable(formId: string) {
 		}),
 	);
 	return {
-		title: definition.title,
 		columns: previews.map((field): PreviewColumn => ({
 			id: field.id,
 			label: columnHeaderOf(field),

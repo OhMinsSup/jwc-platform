@@ -29,7 +29,7 @@ export function enqueueNotification(
 	definition: FormDefinition,
 	answers: Answers,
 	intent: NotificationIntent,
-): Promise<boolean> {
+): Promise<void> {
 	return defaultDelivery.enqueueNotification(definition, answers, intent);
 }
 

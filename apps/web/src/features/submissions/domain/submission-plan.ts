@@ -53,7 +53,7 @@ export interface KeyState {
 	storedAt: number | null;
 }
 
-/** 보낼 알림 1건 (렌더링 전). 멱등 키가 같으면 한 번만 발송된다 */
+/** 저장을 알리는 문자 1건 (렌더링 전). 실제로 보낼지는 composeSms가 정한다. 멱등 키가 같으면 한 번만 발송된다 */
 export interface NotificationIntent {
 	idempotencyKey: string;
 	kind: NotificationKind;
@@ -62,7 +62,7 @@ export interface NotificationIntent {
 
 export interface SubmissionPlan {
 	isNew: boolean;
-	notification: NotificationIntent | null;
+	notification: NotificationIntent;
 	record: SubmissionWrite;
 }
 
@@ -72,7 +72,6 @@ export interface SubmissionPlan {
  * - 재제출이면 납입 여부를 쓰지 않는다(운영자가 시트에서 바꾼 값을 보존, onUpdate)
  */
 export function planSubmissionWrite(
-	definition: FormDefinition,
 	key: KeyState,
 	answers: Answers,
 ): SubmissionPlan {
@@ -86,22 +85,12 @@ export function planSubmissionWrite(
 			submittedAt: key.createdAt,
 			paid: isNew ? false : undefined,
 		},
-		notification: notificationFor(definition, answers, {
+		notification: {
 			kind,
 			submissionId: key.id,
 			idempotencyKey: `${key.id}:${kind}:${key.revision}`,
-		}),
+		},
 	};
-}
-
-/** 템플릿과 연락처가 있을 때만 알림을 만든다 */
-function notificationFor(
-	definition: FormDefinition,
-	answers: Answers,
-	intent: NotificationIntent,
-): NotificationIntent | null {
-	const hasTemplate = Boolean(templateFor(definition, intent.kind, answers));
-	return hasTemplate && contactPhone(definition, answers) ? intent : null;
 }
 
 /** 발송할 문자 (수신 번호 + 본문). 템플릿/연락처가 없으면 null */

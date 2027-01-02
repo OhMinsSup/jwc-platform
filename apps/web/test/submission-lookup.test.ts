@@ -148,7 +148,7 @@ async function makeHarness(overrides: Partial<LookupServiceDeps> = {}) {
 		claimKey: table.claimKey,
 		clock: () => OPEN_AT,
 		dataKeys: () => keyPromise,
-		enqueueNotification: () => Promise.resolve(true),
+		enqueueNotification: () => Promise.resolve(),
 		loadForm: () =>
 			Promise.resolve({
 				form: { id: "f1", status: "open" },
@@ -208,7 +208,6 @@ describe("신청 내역 불러오기 순수 판단", () => {
 		);
 		const items = Array.from({ length: MAX_LOOKUP_ITEMS + 2 }, (_, index) => ({
 			editable: true,
-			formSlug: `f${index}`,
 			formTitle: `폼${index}`,
 			submissionId: `sub-${index}`,
 			submittedAt: index,
@@ -244,7 +243,6 @@ describe(createSubmissionLookupService, () => {
 		expect(synced).toStrictEqual([
 			{
 				editable: true,
-				formSlug: "retreat",
 				formTitle: "2027 겨울 청년부 수련회",
 				submissionId: h.submissionId,
 				submittedAt: OPEN_AT,
