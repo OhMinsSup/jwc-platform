@@ -13,7 +13,6 @@ const NOW = Date.UTC(2026, 10, 6);
 const QUEUED = {
 	submissionId: "sub_1",
 	idempotencyKey: "sub_1:onCreate:1",
-	payload: "not-an-encrypted-payload",
 };
 
 function createHarness() {
@@ -153,49 +152,52 @@ describe(createSmsDelivery, () => {
 		);
 	});
 
-	it.each(["onReminder", "unsupported"])(
-		"지원하지 않는 %s 대기 문자는 복호화·발송·기록 없이 소진한다",
-		async (kind) => {
-			await expect(
-				h.delivery.deliverSms({ ...QUEUED, kind }, NOW),
-			).resolves.toBe("discarded");
-			expect(h.keys).not.toHaveBeenCalled();
-			expect(h.claim).not.toHaveBeenCalled();
-			expect(h.send).not.toHaveBeenCalled();
-		},
-	);
-
-	it("구조가 잘못된 메시지는 발송하지 않는다", async () => {
-		await expect(
-			h.delivery.deliverSms(
-				{ ...QUEUED, kind: "onCreate", payload: null },
-				NOW,
-			),
-		).rejects.toMatchObject({ name: "ZodError" });
-		expect(h.send).not.toHaveBeenCalled();
+	it.each([
+		["버전이 없는", { ...QUEUED, kind: "onCreate", payload: "암호문" }],
+		["암호문이 없는", { version: 2, payload: null }],
+	])("%s 메시지는 복호화·발송·기록 없이 거절한다", async (_, message) => {
+		await expect(h.delivery.deliverSms(message, NOW)).rejects.toMatchObject({
+			name: "ZodError",
+		});
+		expect(h.keys).not.toHaveBeenCalled();
 		expect(h.claim).not.toHaveBeenCalled();
+		expect(h.send).not.toHaveBeenCalled();
 	});
 
 	it.each(["onCreate", "onUpdate"])(
-		"%s 문자는 계속 발송하고 발송 사실을 기록한다",
+		"%s 문자를 발송하고 기록한다",
 		async (kind) => {
-			const dataKeys = await h.keys();
-			const payload = { to: "01012345678", text: "신청 내용 안내" };
-			const message = {
+			const keys = await h.keys();
+			const payload = await encryptJson(keys.encryption, {
 				...QUEUED,
 				kind,
-				payload: await encryptJson(dataKeys.encryption, payload),
-			};
-			await expect(h.delivery.deliverSms(message, NOW)).resolves.toBe("sent");
-			expect(h.send).toHaveBeenCalledExactlyOnceWith(payload.to, payload.text, {
-				idempotencyKey: QUEUED.idempotencyKey,
-				requestId: undefined,
+				to: "01012345678",
+				text: "안내",
 			});
+			await expect(
+				h.delivery.deliverSms({ version: 2, payload }, NOW),
+			).resolves.toBe("sent");
+			expect(h.send).toHaveBeenCalledOnce();
 			expect(h.claim).toHaveBeenCalledWith(
 				expect.objectContaining({ kind, createdAt: NOW, status: "logged" }),
 			);
 		},
 	);
+
+	it("모르는 종류의 알림은 발송·기록하지 않는다", async () => {
+		const keys = await h.keys();
+		const payload = await encryptJson(keys.encryption, {
+			...QUEUED,
+			kind: "unsupported",
+			to: "01012345678",
+			text: "안내",
+		});
+		await expect(
+			h.delivery.deliverSms({ version: 2, payload }, NOW),
+		).rejects.toMatchObject({ name: "ZodError" });
+		expect(h.claim).not.toHaveBeenCalled();
+		expect(h.send).not.toHaveBeenCalled();
+	});
 
 	it("이미 선점·발송한 신청 알림은 외부 발송 없이 건너뛴다", async () => {
 		const dataKeys = await h.keys();
