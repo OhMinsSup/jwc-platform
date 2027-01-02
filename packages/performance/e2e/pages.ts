@@ -22,6 +22,8 @@ export type Interaction =
 	| "editor"
 	| "preview"
 	| "responses"
+	| "widgets"
+	| "print"
 	| "not-found";
 
 export interface PerformancePage {
@@ -138,6 +140,18 @@ const PAGE_TEMPLATES: PageTemplate[] = [
 		path: "/design-system",
 		heading: "Formpass 디자인 시스템",
 		interaction: "text",
+	},
+	{
+		name: "lab",
+		path: "/lab",
+		heading: "위젯",
+		interaction: "widgets",
+	},
+	{
+		name: "lab-print",
+		path: "/lab/print",
+		heading: "이미지 인쇄 편집기",
+		interaction: "print",
 	},
 	{
 		name: "not-found",

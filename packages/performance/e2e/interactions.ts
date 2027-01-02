@@ -29,6 +29,12 @@ const INTERACTIONS: Record<Interaction, (page: Page) => Promise<void>> = {
 		await page.getByRole("button", { name: "대화 메뉴 열기" }).click();
 	},
 	text: typeFirst,
+	widgets: async (page) => {
+		await page.getByRole("main").getByRole("link").first().click();
+	},
+	print: async (page) => {
+		await page.getByText("세로", { exact: true }).click();
+	},
 	recovery: async (page) => {
 		await page
 			.getByRole("button", { name: "인증 앱을 사용할 수 없나요?" })

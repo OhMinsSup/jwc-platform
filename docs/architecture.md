@@ -90,6 +90,7 @@ sequenceDiagram
 | `packages/db`               | `@jwc/db`                | D1 Drizzle 스키마·도메인 쿼리·오류 분류·`node:sqlite` 테스트 어댑터                                                             | [database](rules/database.md)                  |
 | `packages/form-core`        | `@jwc/form-core`         | 폼 정의 스키마, 검증, 조건 분기, 회비·면제, 시트 코덱, 알림 변수(순수)                                                          | [form-domain](rules/form-domain.md)            |
 | `packages/form-builder`     | `@jwc/form-builder`      | 폼 편집기 순수 리듀서, 참조 전파, 오류 목록, 질문 타입별 편집 표                                                                | [form-domain](rules/form-domain.md)            |
+| `packages/print-editor`     | `@jwc/print-editor`      | 이미지 인쇄 편집기 모델: 문서 스키마, 용지·배치 기하, 편집 동작, 되돌리기(순수)                                                 | [web](rules/web.md)                            |
 | `packages/google`           | `@jwc/google`            | 서비스 계정 JWT·토큰, Sheets v4 REST 클라이언트, 시트 주소·탭 규칙                                                              | [database](rules/database.md)                  |
 | `packages/submission-store` | `@jwc/submission-store`  | `SubmissionStore` 포트, Google Sheets·메모리 어댑터, 계약 테스트                                                                | [database](rules/database.md)                  |
 | `packages/observability`    | `@jwc/observability`     | 요청 범위(`requestId`), 카탈로그 로거, PostHog 서버 전송, 워커 래퍼                                                             | [server](rules/server.md)                      |
@@ -134,6 +135,7 @@ flowchart LR
   form-core --> web
   google --> web
   observability --> web
+  print-editor --> web
   security --> web
   sms --> web
   submission-store --> web
@@ -153,7 +155,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  ds[design-system] --> aa[admin-access] --> forms --> fb[form-builder] --> push --> sub[submissions] --> fe[form-engine]
+  ds[design-system] --> wg[widgets] --> aa[admin-access] --> forms --> fb[form-builder] --> push --> sub[submissions] --> fe[form-engine]
 ```
 
 ## 불변 규칙(어기면 시험·린트가 실패)

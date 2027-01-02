@@ -1,0 +1,106 @@
+import { Input } from "@jwc/ui/components/input";
+import { Label } from "@jwc/ui/components/label";
+import { useId, useState } from "react";
+import type { KeyboardEvent } from "react";
+
+import { stepScale } from "./step-scale";
+
+interface ValueFieldProps {
+	/** 소수를 받지 않는 값 (칸 수) */
+	integer?: boolean;
+	label: string;
+	max: number;
+	min: number;
+	/** stepping: 화살표로 이어서 바꾸는 중 (한 번에 되돌릴 수 있게 묶는다) */
+	onChange: (value: number, stepping: boolean) => void;
+	/** 화살표 한 번에 바뀌는 값 */
+	step: number;
+	unit: string;
+	/** 여러 값이 섞여 있으면 null */
+	value: number | null;
+}
+
+const MAX_DECIMALS = 2;
+const DIRECTIONS: Partial<Record<string, number>> = {
+	ArrowDown: -1,
+	ArrowUp: 1,
+};
+
+function rounded(value: number): number {
+	return Number(value.toFixed(MAX_DECIMALS));
+}
+
+/**
+ * 입력하는 동안은 글자(draft)만 바뀌고 Enter나 포커스 이동에서 한 번 적용한다.
+ * 범위를 벗어나면 가까운 끝 값으로, 숫자가 아니면 원래 값으로 돌아간다.
+ */
+function useValueDraft(props: ValueFieldProps) {
+	const { integer = false, max, min, onChange, step, value } = props;
+	const [draft, setDraft] = useState<string | null>(null);
+	const shown = value === null ? "" : String(rounded(value));
+
+	const apply = (next: number, stepping: boolean) => {
+		const exact = integer ? Math.round(next) : next;
+		const limited = rounded(Math.min(max, Math.max(min, exact)));
+		if (String(limited) !== shown) {
+			onChange(limited, stepping);
+		}
+	};
+	const commit = () => {
+		const typed = Number(draft);
+		if (draft !== null && draft.trim() !== "" && Number.isFinite(typed)) {
+			apply(typed, false);
+		}
+		setDraft(null);
+	};
+	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		const direction = DIRECTIONS[event.key];
+		if (direction !== undefined) {
+			event.preventDefault();
+			const current = Number(event.currentTarget.value);
+			setDraft(null);
+			if (Number.isFinite(current)) {
+				apply(current + direction * step * stepScale(event), true);
+			}
+		} else if (event.key === "Enter") {
+			commit();
+		} else if (event.key === "Escape") {
+			setDraft(null);
+		}
+	};
+	return { commit, handleKeyDown, setDraft, text: draft ?? shown };
+}
+
+/** 단위가 붙은 숫자 입력 */
+export function ValueField(props: ValueFieldProps) {
+	const { label, unit, value } = props;
+	const id = useId();
+	const { commit, handleKeyDown, setDraft, text } = useValueDraft(props);
+	return (
+		<div className="min-w-0 space-y-1">
+			<Label className="type-label2" htmlFor={id}>
+				{label}
+			</Label>
+			<div className="relative">
+				<Input
+					autoComplete="off"
+					className="h-9 pr-9 tabular-nums"
+					id={id}
+					inputMode="decimal"
+					onBlur={commit}
+					onChange={(event) => setDraft(event.target.value)}
+					onFocus={(event) => event.target.select()}
+					onKeyDown={handleKeyDown}
+					placeholder={value === null ? "섞임" : undefined}
+					value={text}
+				/>
+				<span
+					aria-hidden
+					className="text-muted-foreground type-label2 pointer-events-none absolute inset-y-0 right-3 flex items-center"
+				>
+					{unit}
+				</span>
+			</div>
+		</div>
+	);
+}

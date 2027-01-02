@@ -17,6 +17,7 @@ export const CRAWLER_DISALLOWED_PATHS = [
 	"/r/",
 	"/admin",
 	"/design-system",
+	"/lab",
 	"/api/",
 	"/_serverFn/",
 ] as const;
