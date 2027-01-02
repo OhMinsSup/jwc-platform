@@ -1,7 +1,7 @@
 import type { ImageInfo, PrintDocument, Quality } from "./document";
 import { printedSize } from "./geometry";
 import { placementsByImage } from "./image-order";
-import { slotSize } from "./paper";
+import { MM_PER_INCH, slotSize } from "./paper";
 
 interface Target {
 	compression: number;
@@ -15,7 +15,6 @@ const TARGETS: Record<Exclude<Quality, "original">, Target> = {
 	medium: { compression: 0.85, dpi: 200 },
 };
 
-const MM_PER_INCH = 25.4;
 /** 크기를 조금 바꿀 때마다 다시 만들지 않게 가로를 이 단위로 올린다 (px) */
 const WIDTH_STEP = 128;
 /** 이만큼도 줄지 않으면 다시 압축해 화질만 잃으므로 원본을 쓴다 */

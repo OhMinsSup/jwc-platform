@@ -186,10 +186,18 @@ export function mapPlacements(
 	change: (placement: Placement, image: ImageInfo) => Placement,
 ): PrintDocument {
 	const changed = (placement: Placement | null) => {
-		const image = document.images[placement?.image ?? -1];
+		const image = imageOf(document.images, placement);
 		return placement && image ? change(placement, image) : placement;
 	};
 	return mapSlots(document, ({ slots }) => slots.map(changed));
+}
+
+/** 칸에 놓인 이미지. 빈 칸이면 undefined */
+export function imageOf(
+	images: readonly ImageInfo[],
+	placement: Placement | null | undefined,
+): ImageInfo | undefined {
+	return placement ? images[placement.image] : undefined;
 }
 
 /** 이미지가 하나라도 놓인 장 */

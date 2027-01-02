@@ -1,4 +1,4 @@
-import { mapPlacements, placementAt } from "./document";
+import { imageOf, mapPlacements, placementAt } from "./document";
 import type { Fit, PrintDocument, SlotRef } from "./document";
 import { fitted, refitted } from "./geometry";
 import { slotSize } from "./paper";
@@ -27,7 +27,7 @@ export function copyEditToAll(
 	at: SlotRef,
 ): PrintDocument {
 	const source = placementAt(document, at);
-	const sourceImage = document.images[source?.image ?? -1];
+	const sourceImage = imageOf(document.images, source);
 	if (!(source && sourceImage)) {
 		return document;
 	}

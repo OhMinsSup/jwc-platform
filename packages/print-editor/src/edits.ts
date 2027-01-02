@@ -4,7 +4,13 @@ import {
 	fitsBooklet,
 	foldedInHalf,
 } from "./booklet";
-import { mapPlacements, mapSlots, newPlacement, placementAt } from "./document";
+import {
+	imageOf,
+	mapPlacements,
+	mapSlots,
+	newPlacement,
+	placementAt,
+} from "./document";
 import type {
 	Arrange,
 	ImageInfo,
@@ -280,7 +286,7 @@ export function changePlacement(
 	change: (placement: Placement, spot: Spot) => Placement,
 ): PrintDocument {
 	const placement = placementAt(document, at);
-	const image = document.images[placement?.image ?? -1];
+	const image = imageOf(document.images, placement);
 	if (!(placement && image)) {
 		return document;
 	}

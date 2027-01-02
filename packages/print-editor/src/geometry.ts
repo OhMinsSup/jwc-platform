@@ -1,5 +1,6 @@
 import { LIMITS } from "./document";
 import type { Fit, Placement } from "./document";
+import { LENGTH_TOLERANCE, MM_PER_INCH } from "./paper";
 import type { Size } from "./paper";
 
 /** 배치가 놓이는 조건: 이미지의 픽셀 크기와 칸의 크기(mm) */
@@ -13,10 +14,7 @@ interface Point {
 	y: number;
 }
 
-const MM_PER_INCH = 25.4;
 const FULL_TURN = 360;
-/** 계산 오차로 보는 길이 (mm) */
-const TOLERANCE = 0.001;
 
 /** 돌린 상자를 감싸는 똑바른 상자. 칸을 이미지 방향에서 볼 때도 같은 식이다 */
 function boundsOf({ height, width }: Size, rotation: number): Size {
@@ -78,19 +76,47 @@ function turned({ x, y }: Point, rotation: number): Point {
 	return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 
-/** 이미지 방향에서 본 가운데의 위치 */
-function alongImage({ offsetX, offsetY, rotation }: Placement): Point {
-	return turned({ x: offsetX, y: offsetY }, -rotation);
+/** 이미지 가운데가 움직일 수 있는 거리(mm). rotation만큼 돌린 축을 따라 잰다 */
+interface Room extends Point {
+	rotation: number;
 }
 
-/** 칸에 빈틈을 만들지 않고(작은 이미지는 칸을 벗어나지 않고) 움직일 수 있는 거리. 이미지 방향 기준 */
-function reachOf(placement: Placement, spot: Spot): Point {
-	const needed = boundsOf(spot.frame, placement.rotation);
+/**
+ * 칸에 다 들어오는 이미지는 칸의 축을 따라 잘리지 않는 데까지,
+ * 넘치는 이미지는 이미지의 축을 따라 빈틈이 생기지 않는 데까지다.
+ */
+function roomOf(placement: Placement, spot: Spot): Room {
+	const { frame } = spot;
+	const bounds = printedBounds(placement, spot);
+	const spare = {
+		x: (frame.width - bounds.width) / 2,
+		y: (frame.height - bounds.height) / 2,
+	};
+	if (Math.min(spare.x, spare.y) >= -LENGTH_TOLERANCE) {
+		return { rotation: 0, x: Math.max(0, spare.x), y: Math.max(0, spare.y) };
+	}
+	const { rotation } = placement;
+	const needed = boundsOf(frame, rotation);
 	const printed = printedSize(placement, spot);
 	return {
+		rotation,
 		x: Math.abs(printed.width - needed.width) / 2,
 		y: Math.abs(printed.height - needed.height) / 2,
 	};
+}
+
+/** room의 축에서 본 이미지 가운데 */
+function centerIn({ rotation }: Room, { offsetX, offsetY }: Placement): Point {
+	return turned({ x: offsetX, y: offsetY }, -rotation);
+}
+
+function isInside(placement: Placement, spot: Spot): boolean {
+	const room = roomOf(placement, spot);
+	const { x, y } = centerIn(room, placement);
+	return (
+		Math.abs(x) <= room.x + LENGTH_TOLERANCE &&
+		Math.abs(y) <= room.y + LENGTH_TOLERANCE
+	);
 }
 
 function clampBetween(value: number, min: number, max: number): number {
@@ -101,11 +127,11 @@ function clamp(value: number, limit: number): number {
 	return clampBetween(value, -limit, limit);
 }
 
-function confined(placement: Placement, reach: Point): Placement {
-	const point = alongImage(placement);
+function confined(placement: Placement, room: Room): Placement {
+	const center = centerIn(room, placement);
 	const { x, y } = turned(
-		{ x: clamp(point.x, reach.x), y: clamp(point.y, reach.y) },
-		placement.rotation,
+		{ x: clamp(center.x, room.x), y: clamp(center.y, room.y) },
+		room.rotation,
 	);
 	return { ...placement, offsetX: x, offsetY: y };
 }
@@ -119,17 +145,18 @@ export function movedBy(placement: Placement, move: Point): Placement {
 	};
 }
 
-/** 끌어서 옮기기(mm). 칸에 빈틈이 생기지 않는 데서 멈춘다. 이미 그 밖에 있었다면 더 나가지만 않는다 */
+/** 끌어서 옮기기(mm). 칸에 빈틈이 생기거나 이미지가 잘리기 전에 멈춘다. 이미 그 밖에 있었다면 더 나가지만 않는다 */
 export function dragged(
 	placement: Placement,
 	move: Point,
 	spot: Spot,
 ): Placement {
-	const start = alongImage(placement);
-	const reach = reachOf(placement, spot);
+	const room = roomOf(placement, spot);
+	const start = centerIn(room, placement);
 	return confined(movedBy(placement, move), {
-		x: Math.max(reach.x, Math.abs(start.x)),
-		y: Math.max(reach.y, Math.abs(start.y)),
+		...room,
+		x: Math.max(room.x, Math.abs(start.x)),
+		y: Math.max(room.y, Math.abs(start.y)),
 	});
 }
 
@@ -156,7 +183,7 @@ export function aligned(
 				? placement.offsetY
 				: offset(side.y, bounds.height, spot.frame.height),
 	};
-	return confined(moved, reachOf(moved, spot));
+	return confined(moved, roomOf(moved, spot));
 }
 
 /** 손가락의 움직임. 길이는 mm이고 자리는 칸 가운데에서 잰다 */
@@ -168,16 +195,14 @@ export interface Pinch {
 	scale: number;
 }
 
-/** 손가락 아래의 그림이 손가락을 따라오게 키우고 옮긴다. 끌기처럼 빈틈이 생기지 않는 데서 멈춘다 */
+/** 손가락 아래의 그림이 손가락을 따라오게 키우고 옮긴다. 끌기와 같은 데서 멈춘다 */
 export function pinched(
 	placement: Placement,
 	{ focus, move, scale }: Pinch,
 	spot: Spot,
 ): Placement {
-	const { max, min } = LIMITS.zoom;
-	const zoom = clampBetween(placement.zoom * scale, min, max);
-	const grown = zoom / placement.zoom;
-	const sized = adjusted(placement, { zoom }, spot);
+	const sized = zoomed(placement, placement.zoom * scale, spot);
+	const grown = sized.zoom / placement.zoom;
 	const follow = (offset: number, at: number, by: number, from: number) =>
 		at + (offset - at) * grown + by - from;
 	return dragged(
@@ -191,19 +216,14 @@ export function pinched(
 }
 
 /**
- * 크기·각도·칸이 바뀐 배치. 위치(mm)는 지키되, 빈틈이 없던 배치라면 바뀐 뒤에도 빈틈이 없게 당긴다.
+ * 크기·각도·칸이 바뀐 배치. 위치(mm)는 지키되, 빈틈도 잘림도 없던 배치라면 바뀐 뒤에도 그렇게 당긴다.
  */
 export function refitted(
 	before: { placement: Placement; spot: Spot },
 	after: { placement: Placement; spot: Spot },
 ): Placement {
-	const point = alongImage(before.placement);
-	const reach = reachOf(before.placement, before.spot);
-	const inside =
-		Math.abs(point.x) <= reach.x + TOLERANCE &&
-		Math.abs(point.y) <= reach.y + TOLERANCE;
-	return inside
-		? confined(after.placement, reachOf(after.placement, after.spot))
+	return isInside(before.placement, before.spot)
+		? confined(after.placement, roomOf(after.placement, after.spot))
 		: after.placement;
 }
 
@@ -216,6 +236,16 @@ export function adjusted(
 		{ placement, spot },
 		{ placement: { ...placement, ...patch }, spot },
 	);
+}
+
+/** 배율을 정한다. 범위를 벗어나면 끝값으로 맞춘다 */
+export function zoomed(
+	placement: Placement,
+	zoom: number,
+	spot: Spot,
+): Placement {
+	const { max, min } = LIMITS.zoom;
+	return adjusted(placement, { zoom: clampBetween(zoom, min, max) }, spot);
 }
 
 /** 0 이상 360 미만의 각도 */
@@ -244,8 +274,7 @@ function cropped(size: number, space: number, offset: number): number {
 /** 맞춤을 고른다. 칸 밖으로 옮겨 둔 이미지도 전체 보이기를 고르면 가운데로 돌아와 잘리지 않는다 */
 export function fitted(placement: Placement, fit: Fit, spot: Spot): Placement {
 	const next = adjusted(placement, { fit, zoom: 1 }, spot);
-	const { horizontal, vertical } = cropOf(next, spot);
-	return fit === "contain" && Math.max(horizontal, vertical) > TOLERANCE
+	return fit === "contain" && !isInside(next, spot)
 		? { ...next, offsetX: 0, offsetY: 0 }
 		: next;
 }

@@ -11,6 +11,10 @@ export interface Frame extends Size {
 	top: number;
 }
 
+export const MM_PER_INCH = 25.4;
+/** 계산 오차로 보는 길이 (mm) */
+export const LENGTH_TOLERANCE = 0.001;
+
 /** 이보다 작은 칸이 나오는 여백·간격은 받지 않는다 */
 export const MIN_SLOT = 10;
 
