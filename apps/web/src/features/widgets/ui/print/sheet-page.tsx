@@ -76,7 +76,7 @@ export function SheetImages({
 		return placement && image ? (
 			<div
 				className="absolute overflow-hidden"
-				key={`${frame.left}:${frame.top}`}
+				key={slot}
 				style={frameStyle(frame, paper)}
 			>
 				<PlacedImage
