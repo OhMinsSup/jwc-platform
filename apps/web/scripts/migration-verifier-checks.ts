@@ -84,7 +84,7 @@ export function findDanglingTemplateKeys(definition: FormDefinition): string[] {
 	return [...new Set(keys.filter((key) => !validKeys.has(key)))];
 }
 
-/** 업그레이드된 정의의 섬김 영역(tf_team) 선택지 라벨 목록 */
+/** 섬김 영역(tf_team) 선택지 라벨 목록 */
 export function extractTfTeamLabels(definition: FormDefinition): string[] {
 	const field = definition.fields.find((item) => item.id === "tf_team");
 	if (!field || !isChoiceField(field)) {

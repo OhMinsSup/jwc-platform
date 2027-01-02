@@ -144,24 +144,14 @@ export const RETREAT_RIDE_FIELDS: readonly FieldDef[] = [
 export const RETREAT_RIDE_FIELD_IDS: readonly string[] =
 	RETREAT_RIDE_FIELDS.map((field) => field.id);
 
-export const LEGACY_UNSTRUCTURED_RIDE_IDS = [
+const KNOWN_RETREAT_FIELD_IDS: readonly string[] = [
 	"arrival_at",
 	"arrival_note",
 	"can_ride",
-] as const;
-
-const RETIRED_STRUCTURED_RIDE_IDS = ["ride_details"] as const;
-
-export const REPLACED_RETREAT_RIDE_IDS: readonly string[] = [
-	...LEGACY_UNSTRUCTURED_RIDE_IDS,
-	...RETIRED_STRUCTURED_RIDE_IDS,
-	...RETREAT_RIDE_FIELD_IDS,
-];
-
-const KNOWN_RETREAT_FIELD_IDS: readonly string[] = [
 	"department",
+	"ride_details",
 	"tf_team",
-	...REPLACED_RETREAT_RIDE_IDS,
+	...RETREAT_RIDE_FIELD_IDS,
 ];
 
 function containsId(ids: readonly string[], target: string): boolean {
@@ -253,7 +243,7 @@ const RETREAT_SIGNATURE_FIELD_IDS = [
 ] as const;
 
 /** 수련회 양식 계열 질문이 포함되어 있는지 판별한다 */
-export function hasRetreatSignature(fields: readonly FieldDef[]): boolean {
+function hasRetreatSignature(fields: readonly FieldDef[]): boolean {
 	return fields.some((field) =>
 		containsId(RETREAT_SIGNATURE_FIELD_IDS, field.id),
 	);
