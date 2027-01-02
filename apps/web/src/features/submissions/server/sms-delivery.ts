@@ -2,7 +2,6 @@ import { decryptJson, encryptJson } from "@jwc/common/crypto";
 import type { DataKeys } from "@jwc/common/crypto";
 import { randomId } from "@jwc/common/encoding";
 import type { Answers } from "@jwc/form-core/answers/value";
-import { NotificationKindSchema } from "@jwc/form-core/definition/definition";
 import type {
 	FormDefinition,
 	NotificationKind,
@@ -18,9 +17,8 @@ import {
 	SMS_MESSAGE_VERSION,
 	SmsMessageSchema,
 	SmsNotificationSchema,
-	SmsPayloadSchema,
 } from "./messages";
-import type { QueuedSmsMessage, SmsMessage, SmsNotification } from "./messages";
+import type { SmsMessage, SmsNotification } from "./messages";
 
 interface DeliveryClaimRow {
 	createdAt: number;
@@ -47,25 +45,7 @@ export interface SmsDeliveryDeps {
 	submissionLink: (submissionId: string) => string;
 }
 
-async function notificationOf(
-	deps: Pick<SmsDeliveryDeps, "dataKeys">,
-	message: QueuedSmsMessage,
-): Promise<SmsNotification> {
-	const keys = await deps.dataKeys();
-	const plaintext = await decryptJson(keys.encryption, message.payload);
-	if (message.version === SMS_MESSAGE_VERSION) {
-		return SmsNotificationSchema.parse(plaintext);
-	}
-	return {
-		...SmsPayloadSchema.parse(plaintext),
-		submissionId: message.submissionId,
-		idempotencyKey: message.idempotencyKey,
-		kind: message.kind,
-	};
-}
-
 interface DeliveryContext {
-	kind: NotificationKind;
 	now: number;
 	traceId: string | undefined;
 }
@@ -73,8 +53,9 @@ interface DeliveryContext {
 async function claimAndSend(
 	deps: SmsDeliveryDeps,
 	message: SmsNotification,
-	{ kind, now, traceId }: DeliveryContext,
+	{ now, traceId }: DeliveryContext,
 ): Promise<boolean> {
+	const { kind } = message;
 	const mode = deps.smsMode();
 	const deliveryId = randomId();
 	const claimed = await deps.claimDelivery({
@@ -147,23 +128,15 @@ export function createSmsDelivery(deps: SmsDeliveryDeps) {
 		async deliverSms(
 			rawMessage: unknown,
 			now: number,
-		): Promise<"sent" | "duplicate" | "discarded"> {
-			const message = SmsMessageSchema.parse(rawMessage);
-			if (
-				message.version !== SMS_MESSAGE_VERSION &&
-				!NotificationKindSchema.safeParse(message.kind).success
-			) {
-				return "discarded";
-			}
-			const payload = await notificationOf(deps, message);
-			const kind = NotificationKindSchema.safeParse(payload.kind);
-			if (!kind.success) {
-				return "discarded";
-			}
-			const delivered = await claimAndSend(deps, payload, {
-				kind: kind.data,
+		): Promise<"sent" | "duplicate"> {
+			const { payload, traceId } = SmsMessageSchema.parse(rawMessage);
+			const keys = await deps.dataKeys();
+			const notification = SmsNotificationSchema.parse(
+				await decryptJson(keys.encryption, payload),
+			);
+			const delivered = await claimAndSend(deps, notification, {
 				now,
-				traceId: message.traceId,
+				traceId,
 			});
 			return delivered ? "sent" : "duplicate";
 		},

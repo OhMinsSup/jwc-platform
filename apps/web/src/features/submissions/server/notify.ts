@@ -36,6 +36,6 @@ export function enqueueNotification(
 export function deliverSms(
 	rawMessage: unknown,
 	now: number,
-): Promise<"sent" | "duplicate" | "discarded"> {
+): Promise<"sent" | "duplicate"> {
 	return defaultDelivery.deliverSms(rawMessage, now);
 }
