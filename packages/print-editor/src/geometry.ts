@@ -1,3 +1,4 @@
+import { LIMITS } from "./document";
 import type { Placement } from "./document";
 import type { Size } from "./paper";
 
@@ -87,8 +88,12 @@ function reachOf(placement: Placement, spot: Spot): Point {
 	};
 }
 
+function clampBetween(value: number, min: number, max: number): number {
+	return Math.min(max, Math.max(min, value));
+}
+
 function clamp(value: number, limit: number): number {
-	return Math.min(limit, Math.max(-limit, value));
+	return clampBetween(value, -limit, limit);
 }
 
 function confined(placement: Placement, reach: Point): Placement {
@@ -121,6 +126,63 @@ export function dragged(
 		x: Math.max(reach.x, Math.abs(start.x)),
 		y: Math.max(reach.y, Math.abs(start.y)),
 	});
+}
+
+/** 정렬할 쪽. -1은 왼쪽·위, 0은 가운데, 1은 오른쪽·아래 */
+export type Side = -1 | 0 | 1;
+
+/** 이미지의 변을 칸의 같은 쪽 변에 맞춘다. 주지 않은 방향은 그대로 둔다 */
+export function aligned(
+	placement: Placement,
+	side: { x?: Side; y?: Side },
+	spot: Spot,
+): Placement {
+	const bounds = boundsOf(printedSize(placement, spot), placement.rotation);
+	const offset = (to: Side, size: number, space: number) =>
+		to === 0 ? 0 : (to * (space - size)) / 2;
+	const moved = {
+		...placement,
+		offsetX:
+			side.x === undefined
+				? placement.offsetX
+				: offset(side.x, bounds.width, spot.frame.width),
+		offsetY:
+			side.y === undefined
+				? placement.offsetY
+				: offset(side.y, bounds.height, spot.frame.height),
+	};
+	return confined(moved, reachOf(moved, spot));
+}
+
+/** 손가락의 움직임. 길이는 mm이고 자리는 칸 가운데에서 잰다 */
+export interface Pinch {
+	/** 시작할 때 두 손가락의 가운데 */
+	focus: Point;
+	move: Point;
+	/** 손가락 사이가 벌어진 배율. 한 손가락이면 1 */
+	scale: number;
+}
+
+/** 손가락 아래의 그림이 손가락을 따라오게 키우고 옮긴다. 끌기처럼 빈틈이 생기지 않는 데서 멈춘다 */
+export function pinched(
+	placement: Placement,
+	{ focus, move, scale }: Pinch,
+	spot: Spot,
+): Placement {
+	const { max, min } = LIMITS.zoom;
+	const zoom = clampBetween(placement.zoom * scale, min, max);
+	const grown = zoom / placement.zoom;
+	const sized = adjusted(placement, { zoom }, spot);
+	const follow = (offset: number, at: number, by: number, from: number) =>
+		at + (offset - at) * grown + by - from;
+	return dragged(
+		sized,
+		{
+			x: follow(placement.offsetX, focus.x, move.x, sized.offsetX),
+			y: follow(placement.offsetY, focus.y, move.y, sized.offsetY),
+		},
+		spot,
+	);
 }
 
 /**

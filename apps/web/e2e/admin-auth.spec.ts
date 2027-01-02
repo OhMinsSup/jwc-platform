@@ -165,6 +165,19 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		expect(calls).toHaveLength(3);
 	});
 
+	test("메뉴의 Labs는 편집하던 화면을 두고 새 창으로 연다", async ({
+		page,
+		baseURL,
+	}) => {
+		await openConsole(page, baseURL);
+		const opened = page.waitForEvent("popup");
+		await menuLink(page, "Labs (새 창)").click();
+		const labs = await opened;
+		await expect(
+			labs.getByRole("heading", { name: "Labs", level: 1 }),
+		).toBeVisible();
+	});
+
 	test("새 폼: 이미 쓰는 주소는 거절을 안내하고, 새 주소로 만들면 편집 화면으로 이동한다", async ({
 		page,
 		baseURL,

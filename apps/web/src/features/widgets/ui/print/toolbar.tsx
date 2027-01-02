@@ -2,6 +2,7 @@ import { isDuplex, paperCount } from "@jwc/print-editor/printing";
 import { Button } from "@jwc/ui/components/button";
 import { Printer, Redo2, Undo2 } from "lucide-react";
 
+import { HelpDialog } from "./help-dialog";
 import {
 	usePrintDocument,
 	usePrintSession,
@@ -21,23 +22,23 @@ export function Toolbar() {
 	const papers = usePrintDocument(paperCount);
 	const duplex = usePrintDocument(isDuplex);
 	return (
-		<div
+		<section
 			aria-label="편집 도구"
-			className="bg-background/85 border-rule sticky top-16 z-20 flex items-center gap-1 border-b py-2 backdrop-blur"
-			role="toolbar"
+			className="bg-background/85 border-rule sticky top-16 z-20 flex items-center gap-1 border-b py-2 backdrop-blur max-lg:top-0"
 		>
 			<HistoryButtons />
+			<HelpDialog />
 			<p
 				className={
 					status === "failed"
-						? "text-destructive-ink type-label2 ml-2"
-						: "text-muted-foreground type-label2 ml-2"
+						? "text-destructive-ink type-label2 ml-2 min-w-0"
+						: "text-muted-foreground type-label2 ml-2 max-sm:sr-only"
 				}
 			>
 				{STATUS_TEXT[status]}
 			</p>
 			<Button
-				className="ml-auto"
+				className="ml-auto pointer-coarse:h-11"
 				disabled={papers === 0}
 				onClick={() => window.print()}
 			>
@@ -45,7 +46,7 @@ export function Toolbar() {
 				{papers > 0 && `${duplex ? "양면 " : ""}${papers}장 `}
 				인쇄하기
 			</Button>
-		</div>
+		</section>
 	);
 }
 
@@ -57,6 +58,7 @@ function HistoryButtons() {
 		<>
 			<Button
 				aria-label="되돌리기"
+				className="pointer-coarse:size-11"
 				disabled={!canUndo}
 				onClick={() => session.undo()}
 				size="icon"
@@ -66,6 +68,7 @@ function HistoryButtons() {
 			</Button>
 			<Button
 				aria-label="다시 실행"
+				className="pointer-coarse:size-11"
 				disabled={!canRedo}
 				onClick={() => session.redo()}
 				size="icon"

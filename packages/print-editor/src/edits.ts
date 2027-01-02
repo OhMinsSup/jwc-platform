@@ -1,5 +1,11 @@
 import { BOOKLET_GRID, bookletSides, fitsBooklet } from "./booklet";
-import { filledSheets, LIMITS, newPlacement, placementAt } from "./document";
+import {
+	filledSheets,
+	LIMITS,
+	mapPlacements,
+	newPlacement,
+	placementAt,
+} from "./document";
 import type {
 	Arrange,
 	ImageInfo,
@@ -66,7 +72,7 @@ function firstEmptySlot({ sheets }: PrintDocument): SlotRef | null {
 /** 이미지 차례대로 소책자의 면을 다시 짠다. 이미지마다 한 편집은 지킨다 */
 function bind(document: PrintDocument): PrintDocument {
 	const pages = placementsByImage(document).map(
-		([edited], image) => edited ?? newPlacement(image),
+		([edited], image) => edited ?? newPlacement(image, document.fit),
 	);
 	return appendSheets({ ...document, sheets: [] }, bookletSides(pages));
 }
@@ -81,7 +87,7 @@ export function placeImage(
 	at: SlotRef | null,
 ): PrintDocument {
 	const target = at ?? firstEmptySlot(document);
-	const placement = newPlacement(image);
+	const placement = newPlacement(image, document.fit);
 	if (target === null && document.arrange === "booklet") {
 		return document;
 	}
@@ -116,7 +122,10 @@ export function addImages(
 	return appendSheets(
 		{ ...added, sheets: filledSheets(added) },
 		images.map((_, index) =>
-			filledSlots(slotCount(document.paper), newPlacement(first + index)),
+			filledSlots(
+				slotCount(document.paper),
+				newPlacement(first + index, document.fit),
+			),
 		),
 	);
 }
@@ -206,22 +215,12 @@ function refitAll(document: PrintDocument, previous: Paper): PrintDocument {
 	if (from.width === to.width && from.height === to.height) {
 		return document;
 	}
-	const refit = (placement: Placement | null) => {
-		const image = document.images[placement?.image ?? -1];
-		return placement && image
-			? refitted(
-					{ placement, spot: { frame: from, image } },
-					{ placement, spot: { frame: to, image } },
-				)
-			: placement;
-	};
-	return {
-		...document,
-		sheets: document.sheets.map((sheet) => ({
-			...sheet,
-			slots: sheet.slots.map(refit),
-		})),
-	};
+	return mapPlacements(document, (placement, image) =>
+		refitted(
+			{ placement, spot: { frame: from, image } },
+			{ placement, spot: { frame: to, image } },
+		),
+	);
 }
 
 /** 칸이 너무 작아지는 값과 소책자에 맞지 않는 나눔은 받지 않고 문서를 그대로 돌려준다 */

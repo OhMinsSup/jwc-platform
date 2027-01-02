@@ -1,5 +1,7 @@
+import { Button } from "@jwc/ui/components/button";
 import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
+import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -11,9 +13,9 @@ interface ValueFieldProps {
 	label: string;
 	max: number;
 	min: number;
-	/** stepping: 화살표로 이어서 바꾸는 중 (한 번에 되돌릴 수 있게 묶는다) */
+	/** stepping: 화살표나 − + 버튼으로 이어서 바꾸는 중 (한 번에 되돌릴 수 있게 묶는다) */
 	onChange: (value: number, stepping: boolean) => void;
-	/** 화살표 한 번에 바뀌는 값 */
+	/** 화살표나 버튼 한 번에 바뀌는 값 */
 	step: number;
 	unit: string;
 	/** 여러 값이 섞여 있으면 null */
@@ -68,38 +70,74 @@ function useValueDraft(props: ValueFieldProps) {
 			setDraft(null);
 		}
 	};
-	return { commit, handleKeyDown, setDraft, text: draft ?? shown };
+	const stepBy = (direction: number) =>
+		apply((value ?? min) + direction * step, true);
+	return { commit, handleKeyDown, setDraft, stepBy, text: draft ?? shown };
+}
+
+const STEPPERS = {
+	down: { direction: -1, icon: Minus, verb: "줄이기" },
+	up: { direction: 1, icon: Plus, verb: "늘리기" },
+} as const;
+
+/** 방향키가 없는 손가락용 버튼 */
+function Stepper({
+	label,
+	onStep,
+	to,
+}: {
+	label: string;
+	onStep: (direction: number) => void;
+	to: keyof typeof STEPPERS;
+}) {
+	const { direction, icon: Icon, verb } = STEPPERS[to];
+	return (
+		<Button
+			aria-label={`${label} ${verb}`}
+			className="hidden size-11 shrink-0 pointer-coarse:inline-flex"
+			onClick={() => onStep(direction)}
+			size="icon"
+			variant="ghost"
+		>
+			<Icon aria-hidden />
+		</Button>
+	);
 }
 
 /** 단위가 붙은 숫자 입력 */
 export function ValueField(props: ValueFieldProps) {
 	const { label, unit, value } = props;
 	const id = useId();
-	const { commit, handleKeyDown, setDraft, text } = useValueDraft(props);
+	const { commit, handleKeyDown, setDraft, stepBy, text } =
+		useValueDraft(props);
 	return (
 		<div className="min-w-0 space-y-1">
 			<Label className="type-label2" htmlFor={id}>
 				{label}
 			</Label>
-			<div className="relative">
-				<Input
-					autoComplete="off"
-					className="h-9 pr-9 tabular-nums"
-					id={id}
-					inputMode="decimal"
-					onBlur={commit}
-					onChange={(event) => setDraft(event.target.value)}
-					onFocus={(event) => event.target.select()}
-					onKeyDown={handleKeyDown}
-					placeholder={value === null ? "섞임" : undefined}
-					value={text}
-				/>
-				<span
-					aria-hidden
-					className="text-muted-foreground type-label2 pointer-events-none absolute inset-y-0 right-3 flex items-center"
-				>
-					{unit}
-				</span>
+			<div className="flex items-center">
+				<Stepper label={label} onStep={stepBy} to="down" />
+				<div className="relative min-w-0 flex-1">
+					<Input
+						autoComplete="off"
+						className="h-9 pr-9 tabular-nums pointer-coarse:h-11 pointer-coarse:pr-7 pointer-coarse:pl-2"
+						id={id}
+						inputMode="decimal"
+						onBlur={commit}
+						onChange={(event) => setDraft(event.target.value)}
+						onFocus={(event) => event.target.select()}
+						onKeyDown={handleKeyDown}
+						placeholder={value === null ? "섞임" : undefined}
+						value={text}
+					/>
+					<span
+						aria-hidden
+						className="text-muted-foreground type-label2 pointer-events-none absolute inset-y-0 right-3 flex items-center pointer-coarse:right-2"
+					>
+						{unit}
+					</span>
+				</div>
+				<Stepper label={label} onStep={stepBy} to="up" />
 			</div>
 		</div>
 	);

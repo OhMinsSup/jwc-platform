@@ -57,6 +57,7 @@ export function SheetActions({
 					({ edit, icon: Icon, label, unavailable }) => (
 						<Button
 							aria-label={`${name} ${label}`}
+							className="pointer-coarse:size-11"
 							disabled={unavailable?.(index, total)}
 							key={label}
 							onClick={() => session.edit((doc) => edit(doc, sheetId))}

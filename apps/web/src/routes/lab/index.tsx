@@ -6,11 +6,11 @@ import { WidgetList } from "../../features/widgets/ui/widget-list";
 import { pageMeta } from "../../platform/metadata";
 
 const DESCRIPTION =
-	"브라우저에서만 동작하는 위젯 모음입니다. 입력한 내용은 이 기기에만 저장됩니다.";
+	"직접 만든 작은 도구 모음입니다. 올린 파일과 작업은 이 기기에만 저장됩니다.";
 
 export const Route = createFileRoute("/lab/")({
 	head: () => ({
-		meta: pageMeta({ title: "위젯", description: DESCRIPTION }),
+		meta: pageMeta({ title: "Labs", description: DESCRIPTION }),
 	}),
 	component: LabPage,
 });
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/lab/")({
 function LabPage() {
 	return (
 		<div className="mx-auto max-w-5xl space-y-8">
-			<PageHeader description={DESCRIPTION} title="위젯" />
+			<PageHeader description={DESCRIPTION} title="Labs" />
 			<WidgetList widgets={WIDGETS} />
 		</div>
 	);

@@ -13,8 +13,7 @@ export function DuplexGuide() {
 	return duplex ? (
 		<Callout role="note" title="인쇄 창에서 양면 인쇄를 켜주세요">
 			넘기는 방향은 &ldquo;{FLIP_EDGES[orientation]}으로 넘기기&rdquo;를
-			고릅니다. 양면이 안 되는 프린터는 홀수 쪽을 먼저 인쇄하고, 종이를 뒤집어
-			넣은 뒤 짝수 쪽을 인쇄합니다.
+			고릅니다.
 		</Callout>
 	) : null;
 }

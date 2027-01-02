@@ -33,6 +33,13 @@ const INTERACTIONS: Record<Interaction, (page: Page) => Promise<void>> = {
 		await page.getByRole("main").getByRole("link").first().click();
 	},
 	print: async (page) => {
+		// 작은 화면에서는 용지 설정이 아래 탭에 접혀 있다
+		const tab = page
+			.getByRole("navigation", { name: "편집 메뉴" })
+			.getByRole("button", { name: "용지" });
+		if (await tab.isVisible()) {
+			await tab.click();
+		}
 		await page.getByText("세로", { exact: true }).click();
 	},
 	recovery: async (page) => {

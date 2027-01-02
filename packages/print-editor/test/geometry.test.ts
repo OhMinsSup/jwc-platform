@@ -16,7 +16,7 @@ import { isPrintable, slotFrames, slotSize } from "../src/paper";
 const A5 = { height: 210, width: 148.5 };
 const poster = { frame: A5, image: { height: 2000, width: 1412 } };
 const square = { frame: A5, image: { height: 1000, width: 1000 } };
-const cover = newPlacement(0);
+const cover = newPlacement(0, "cover");
 const contain = { ...cover, fit: "contain" } as const;
 const { paper } = EMPTY_DOCUMENT;
 
@@ -36,6 +36,7 @@ describe("용지 나누기", () => {
 			margin: { bottom: 10, left: 6, right: 0, top: 20 },
 			orientation: "portrait",
 			rows: 2,
+			size: "A4",
 		});
 		expect(frames).toHaveLength(4);
 		expect(frames[3]).toStrictEqual({

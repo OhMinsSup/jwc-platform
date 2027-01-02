@@ -35,7 +35,8 @@ export function SlotButton(props: SlotButtonProps) {
 			aria-label={`${label}, ${image?.name ?? "비어 있음"}`}
 			aria-pressed={selected}
 			className={cn(
-				"focus-visible:outline-ring absolute overflow-hidden focus-visible:z-20 focus-visible:outline-2",
+				// 위의 고정 줄(html의 scroll-padding에 더해진다)과 아래에 펼친 패널을 비켜 보이게 한다
+				"focus-visible:outline-ring absolute scroll-mt-6 overflow-hidden focus-visible:z-20 focus-visible:outline-2 max-lg:-scroll-mt-12 max-lg:scroll-mb-[calc(40dvh+4rem)]",
 				image ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
 				selected && "touch-none",
 			)}

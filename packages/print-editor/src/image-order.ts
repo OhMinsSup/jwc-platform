@@ -41,7 +41,8 @@ export function moveImage(
 		const list = edits[order[slot.image] ?? -1] ?? [];
 		const turn = seen[slot.image] ?? 0;
 		seen[slot.image] = turn + 1;
-		const edited = list[turn] ?? list[0] ?? newPlacement(slot.image);
+		const edited =
+			list[turn] ?? list[0] ?? newPlacement(slot.image, document.fit);
 		return { ...edited, image: slot.image };
 	};
 	return {

@@ -2,8 +2,10 @@ import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
 import { paperSize, slotFrames } from "@jwc/print-editor/paper";
 import { printedSheets } from "@jwc/print-editor/printing";
 import { memo } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { GuideMarks } from "./guide-marks";
 import { usePrintDocument } from "./print-context";
 import { frameStyle, PlacedImage } from "./sheet-page";
 
@@ -14,7 +16,7 @@ import { frameStyle, PlacedImage } from "./sheet-page";
 function printCss(paper: Paper): string {
 	const { height, width } = paperSize(paper);
 	return `
-@page { size: A4 ${paper.orientation}; margin: 0; }
+@page { size: ${paper.size} ${paper.orientation}; margin: 0; }
 .jwc-print-output { display: none; }
 @media print {
 	html, body { background: white !important; margin: 0 !important; min-height: 0 !important; padding: 0 !important; }
@@ -26,10 +28,12 @@ function printCss(paper: Paper): string {
 }
 
 const PrintPage = memo(function PrintPage({
+	guides,
 	images,
 	paper,
 	sheet,
 }: {
+	guides: ReactNode;
 	images: readonly ImageInfo[];
 	paper: Paper;
 	sheet: Sheet;
@@ -54,6 +58,7 @@ const PrintPage = memo(function PrintPage({
 					</div>
 				) : null;
 			})}
+			{guides}
 		</div>
 	);
 });
@@ -70,7 +75,13 @@ export function PrintOutput() {
 		<div className="jwc-print-output">
 			<style>{printCss(paper)}</style>
 			{printed.map((sheet) => (
-				<PrintPage images={images} key={sheet.id} paper={paper} sheet={sheet} />
+				<PrintPage
+					guides={document.guides ? <GuideMarks document={document} /> : null}
+					images={images}
+					key={sheet.id}
+					paper={paper}
+					sheet={sheet}
+				/>
 			))}
 		</div>,
 		window.document.body,

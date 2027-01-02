@@ -20,7 +20,7 @@ function carriesFiles(event: DragEvent): boolean {
 	return !onFileInput && Boolean(event.dataTransfer?.types.includes("Files"));
 }
 
-/** 편집기가 떠 있는 동안의 창 전체 이벤트: 단축키, 파일 끌어다 놓기, 떠나기 전 저장 */
+/** 편집기가 떠 있는 동안의 창 전체 이벤트: 단축키, 파일 끌어다 놓기와 붙여넣기, 떠나기 전 저장 */
 export function useEditorEvents(session: PrintSession): void {
 	const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
 		const command = historyCommand(event);
@@ -41,6 +41,13 @@ export function useEditorEvents(session: PrintSession): void {
 			void session.addFiles([...(event.dataTransfer?.files ?? [])]);
 		}
 	});
+	const onPaste = useEffectEvent((event: ClipboardEvent) => {
+		const files = [...(event.clipboardData?.files ?? [])];
+		if (files.length > 0) {
+			event.preventDefault();
+			void session.addFiles(files);
+		}
+	});
 	const onHide = useEffectEvent(() => {
 		if (document.visibilityState === "hidden") {
 			session.flush();
@@ -52,6 +59,7 @@ export function useEditorEvents(session: PrintSession): void {
 		window.addEventListener("keydown", onKeyDown, { signal });
 		window.addEventListener("dragover", onDragOver, { signal });
 		window.addEventListener("drop", onDrop, { signal });
+		window.addEventListener("paste", onPaste, { signal });
 		document.addEventListener("visibilitychange", onHide, { signal });
 		return () => controller.abort();
 	}, []);

@@ -1,39 +1,53 @@
 import type { ImageInfo } from "@jwc/print-editor/document";
+import { removeAllImages } from "@jwc/print-editor/edit-all";
 import { placeImage, removeImage } from "@jwc/print-editor/edits";
 import { moveImage } from "@jwc/print-editor/image-order";
 import { Button } from "@jwc/ui/components/button";
-import { ChevronDown, ChevronUp, ImagePlus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ImagePlus, Trash2, X } from "lucide-react";
 
+import { EditorPanel } from "./editor-panel";
 import { allowImageDrop, droppedImage, IMAGE_DRAG_TYPE } from "./image-drag";
 import {
 	usePrintDocument,
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
+import { revealCanvas } from "./reveal-canvas";
 
 /** 올린 이미지 보관함. 누르면 고른 칸(없으면 빈 칸)에, 끌면 놓은 칸에 들어간다 */
 export function Library() {
+	const session = usePrintSession();
 	const images = usePrintDocument((doc) => doc.images);
 	return (
-		<section aria-label="이미지 보관함" className="min-w-0 space-y-3">
+		<EditorPanel name="images" title="이미지">
 			<ImageDropzone />
 			{images.length > 0 && (
 				<>
-					<ul
-						aria-label="올린 이미지"
-						className="flex gap-2 overflow-x-auto p-0.5 lg:flex-col lg:overflow-visible"
-					>
+					<ul aria-label="올린 이미지" className="space-y-2">
 						{images.map((image, index) => (
 							<LibraryItem image={image} index={index} key={image.id} />
 						))}
 					</ul>
-					<p className="text-muted-foreground type-caption1">
-						이미지를 누르면 고른 칸에 들어갑니다. 칸으로 끌어다 놓아도 됩니다.
-						번호는 인쇄 차례이며, 화살표나 끌어다 놓기로 바꿉니다.
+					<p className="text-muted-foreground type-caption1 text-pretty">
+						번호는 인쇄 순서입니다. 화살표로 바꾸고, 이미지를 누르면 고른 칸에
+						들어갑니다.
+						<span className="pointer-coarse:hidden">
+							{" "}
+							끌어다 놓아도 됩니다.
+						</span>
 					</p>
+					<Button
+						className="w-full pointer-coarse:h-11"
+						onClick={() => session.edit(removeAllImages)}
+						size="sm"
+						variant="outline"
+					>
+						<Trash2 aria-hidden />
+						모두 빼기
+					</Button>
 				</>
 			)}
-		</section>
+		</EditorPanel>
 	);
 }
 
@@ -42,11 +56,15 @@ function ImageDropzone() {
 	const session = usePrintSession();
 	const loading = usePrintState((state) => state.status === "loading");
 	return (
-		<div className="border-input bg-card hover:bg-muted focus-within:ring-ring relative flex flex-col items-center rounded-2xl border border-dashed px-4 py-6 text-center transition-colors focus-within:ring-2">
+		<div className="border-input bg-card hover:bg-muted focus-within:ring-ring relative flex flex-col items-center rounded-2xl border border-dashed px-4 py-5 text-center transition-colors focus-within:ring-2">
 			<ImagePlus aria-hidden className="text-muted-foreground size-5" />
 			<p className="type-label1 mt-2 font-semibold">이미지 올리기</p>
 			<p className="text-muted-foreground type-caption1 mt-0.5">
-				화면 어디에나 끌어다 놓아도 됩니다.
+				여러 장을 한꺼번에 고를 수 있습니다.
+				<span className="pointer-coarse:hidden">
+					{" "}
+					끌어다 놓거나 붙여넣어도 됩니다.
+				</span>
 			</p>
 			<input
 				accept="image/*"
@@ -59,6 +77,7 @@ function ImageDropzone() {
 					// 같은 파일을 지웠다가 다시 골라도 change가 일어나게 비운다
 					event.target.value = "";
 					await session.addFiles(files);
+					revealCanvas();
 				}}
 				type="file"
 			/>
@@ -71,7 +90,7 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 	return (
 		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 끌기는 마우스용 지름길이다. 키보드·화면 낭독기는 안의 버튼으로 같은 일을 한다
 		<li
-			className="bg-card border-border flex shrink-0 items-center rounded-xl border pr-1"
+			className="bg-card border-border flex items-center rounded-xl border pr-1"
 			draggable
 			onDragStart={(event) => {
 				event.dataTransfer.setData(IMAGE_DRAG_TYPE, String(index));
@@ -104,9 +123,7 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 					draggable={false}
 					src={session.urlOf(image.id)}
 				/>
-				<span className="type-label2 max-w-32 truncate lg:max-w-none">
-					{image.name}
-				</span>
+				<span className="type-label2 min-w-0 truncate">{image.name}</span>
 			</button>
 			<LibraryItemActions index={index} name={image.name} />
 		</li>
@@ -132,6 +149,7 @@ function LibraryItemActions({ index, name }: { index: number; name: string }) {
 						onClick={() =>
 							session.edit((doc) => moveImage(doc, index, index + by))
 						}
+						className="pointer-coarse:size-11"
 						size="icon-xs"
 						variant="ghost"
 					>
@@ -142,6 +160,7 @@ function LibraryItemActions({ index, name }: { index: number; name: string }) {
 			<Button
 				aria-label={`${name} 빼기`}
 				onClick={() => session.edit((doc) => removeImage(doc, index))}
+				className="pointer-coarse:size-11"
 				size="icon-xs"
 				variant="ghost"
 			>

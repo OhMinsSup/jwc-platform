@@ -144,7 +144,7 @@ const PAGE_TEMPLATES: PageTemplate[] = [
 	{
 		name: "lab",
 		path: "/lab",
-		heading: "위젯",
+		heading: "Labs",
 		interaction: "widgets",
 	},
 	{

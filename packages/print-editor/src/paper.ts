@@ -14,13 +14,22 @@ export interface Frame extends Size {
 /** 이보다 작은 칸이 나오는 여백·간격은 받지 않는다 */
 export const MIN_SLOT = 10;
 
-const PAPER_SIZES: Record<Paper["orientation"], Size> = {
-	landscape: { height: 210, width: 297 },
-	portrait: { height: 297, width: 210 },
+/** 세로로 놓았을 때의 크기 */
+const PAPER_SIZES: Record<Paper["size"], Size> = {
+	A3: { height: 420, width: 297 },
+	A4: { height: 297, width: 210 },
+	A5: { height: 210, width: 148 },
+	Letter: { height: 279.4, width: 215.9 },
 };
 
-export function paperSize(paper: Paper): Size {
-	return PAPER_SIZES[paper.orientation];
+export function paperSize({
+	orientation,
+	size,
+}: Pick<Paper, "orientation" | "size">): Size {
+	const { height, width } = PAPER_SIZES[size];
+	return orientation === "portrait"
+		? { height, width }
+		: { height: width, width: height };
 }
 
 export function slotCount({ columns, rows }: Paper): number {

@@ -20,6 +20,7 @@
 - **Submission Lookup (내 신청 내역 찾기)**: 대화 서랍에서 이 기기(브라우저 `localStorage`)에 남은 신청 내역을 채팅방처럼 열고, 다른 기기에서 신청했다면 이름 + 휴대폰 번호로 6자리 SMS 인증번호(`lookup_verifications`, WebOTP `@도메인 #코드`)를 받아 본인 확인 뒤 일치하는 신청 내역을 이 기기로 동기화해 바로 조회·수정한다. 인증번호 요청 응답에서는 일치 여부를 드러내지 않는다(`features/submissions/{domain,server}/lookup*`).
 - **SMS Transport (문자 보내는 길)**: 실제 발송(`SMS_MODE=live`)일 때 문자가 나가는 경로(`SMS_TRANSPORT`). `relay`는 국내 고정 IP 중계 서버(`apps/sms-relay`)를 거치고, `solapi`는 Worker가 Solapi를 직접 부른다. 어느 쪽이든 `@jwc/sms/sender`의 `SmsSender` seam 뒤의 어댑터다.
 - **Web Push Subscription (신청자 기기 웹푸시 구독)**: 로그인·개인정보 없이 `submission_keys(id)`와 브라우저 익명 기기 식별자(`deviceId`), 암호화된 `PushSubscription`을 연결한 알림 수신 단위(`push_subscriptions`). 프로토콜·검증·발송은 `@jwc/web-push`가 담당한다.
+- **Labs (위젯 모음)**: 폼과 상관없이 브라우저에서만 동작하는 작은 도구(**위젯**)를 모은 화면(`/lab`). 위젯은 코드로 만들어 배포하며 목록은 `features/widgets/catalog.ts`가 단일 소스다.
 
 ## 아키텍처 용어 (`codebase-design`)
 

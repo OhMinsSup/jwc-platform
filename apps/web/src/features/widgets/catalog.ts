@@ -14,7 +14,7 @@ export interface Widget {
 export const WIDGETS: readonly Widget[] = [
 	{
 		name: "이미지 인쇄 편집기",
-		description: "A4 용지에 이미지를 놓고 다듬어 여백 없이 인쇄합니다.",
+		description: "이미지를 용지에 맞게 놓고, 여러 장·양면·소책자로 인쇄합니다.",
 		to: "/lab/print",
 	},
 ];
