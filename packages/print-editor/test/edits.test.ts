@@ -10,15 +10,13 @@ import {
 	changePaper,
 	changePlacement,
 	clearSlot,
-	duplicateSheet,
 	fillSheet,
-	moveSheet,
 	placeImage,
 	removeImage,
-	removeSheet,
 	turnPaper,
 } from "../src/edits";
 import { commit, createHistory, redo, undo } from "../src/history";
+import { duplicateSheet, moveSheet, removeSheet } from "../src/sheet-edits";
 
 function images(...ids: string[]) {
 	return ids.map((id) => ({ height: 2, id, name: `${id}.png`, width: 1 }));
@@ -46,6 +44,13 @@ describe("이미지 놓기", () => {
 			"cd",
 			"e-",
 		]);
+	});
+
+	it("차례대로는 앞 장부터 흩어진 빈 칸을 채우고 남은 것만 새 장에 놓는다", () => {
+		const gapped = removeImage(sequence, 0);
+		expect(
+			layoutOf(addImages(gapped, images("d", "e", "f", "g", "h"))),
+		).toStrictEqual(["db", "ce", "fg", "h-"]);
 	});
 
 	it("놓는 법을 바꾸면 모든 이미지를 다시 놓는다", () => {

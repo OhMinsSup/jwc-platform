@@ -98,6 +98,39 @@ export function placeImage(
 	);
 }
 
+function chunked(placements: readonly Placement[], count: number): Slots[] {
+	const lists: Slots[] = [];
+	for (let start = 0; start < placements.length; start += count) {
+		const chunk = placements.slice(start, start + count);
+		lists.push([...chunk, ...filledSlots(count - chunk.length, null)]);
+	}
+	return lists;
+}
+
+/** 빈 칸을 앞에서부터 채우고, 남은 이미지는 새 장에 놓는다 */
+function fillInOrder(
+	document: PrintDocument,
+	placements: readonly Placement[],
+): PrintDocument {
+	let used = 0;
+	const filled = mapSlots(document, ({ slots }) =>
+		used < placements.length && slots.includes(null)
+			? slots.map((slot) => {
+					if (slot !== null) {
+						return slot;
+					}
+					const next = placements[used] ?? null;
+					used += 1;
+					return next;
+				})
+			: slots,
+	);
+	const rest = placements.slice(used);
+	return rest.length === 0
+		? filled
+		: appendSheets(filled, chunked(rest, slotCount(document.paper)));
+}
+
 export function addImages(
 	document: PrintDocument,
 	images: readonly ImageInfo[],
@@ -111,11 +144,10 @@ export function addImages(
 		return bind(added);
 	}
 	if (document.arrange === "sequence") {
-		let next = added;
-		for (const index of images.keys()) {
-			next = placeImage(next, first + index, null);
-		}
-		return next;
+		return fillInOrder(
+			added,
+			images.map((_, index) => newPlacement(first + index, document.fit)),
+		);
 	}
 	return appendSheets(
 		{ ...added, sheets: [...printedSheets(added)] },
@@ -174,15 +206,6 @@ export function removeImage(
 /** 한 이미지로만 채웠거나 일부러 비워 둔 장 */
 function isUniform({ slots }: Sheet): boolean {
 	return slots.every((slot) => slot?.image === slots[0]?.image);
-}
-
-function chunked(placements: readonly Placement[], count: number): Slots[] {
-	const lists: Slots[] = [];
-	for (let start = 0; start < placements.length; start += count) {
-		const chunk = placements.slice(start, start + count);
-		lists.push([...chunk, ...filledSlots(count - chunk.length, null)]);
-	}
-	return lists;
 }
 
 /** 같은 이미지로 채운 장과 비워 둔 장은 장수를 지키며 칸만 늘리거나 줄이고, 나머지는 차례를 지켜 다시 채운다 */
@@ -285,49 +308,4 @@ export function fillSheet(document: PrintDocument, at: SlotRef): PrintDocument {
 
 export function addSheet(document: PrintDocument): PrintDocument {
 	return appendSheets(document, [filledSlots(slotCount(document.paper), null)]);
-}
-
-export function duplicateSheet(
-	document: PrintDocument,
-	sheetId: number,
-): PrintDocument {
-	const index = document.sheets.findIndex(({ id }) => id === sheetId);
-	const source = document.sheets[index];
-	if (!source) {
-		return document;
-	}
-	const copy = { ...source, id: document.nextSheetId };
-	return {
-		...document,
-		nextSheetId: document.nextSheetId + 1,
-		sheets: document.sheets.toSpliced(index + 1, 0, copy),
-	};
-}
-
-export function removeSheet(
-	document: PrintDocument,
-	sheetId: number,
-): PrintDocument {
-	return {
-		...document,
-		sheets: document.sheets.filter(({ id }) => id !== sheetId),
-	};
-}
-
-/** 장의 차례를 한 칸 앞(-1)이나 뒤(1)로 옮긴다 */
-export function moveSheet(
-	document: PrintDocument,
-	sheetId: number,
-	step: -1 | 1,
-): PrintDocument {
-	const index = document.sheets.findIndex(({ id }) => id === sheetId);
-	const sheet = document.sheets[index];
-	const target = index + step;
-	if (!sheet || target < 0 || target >= document.sheets.length) {
-		return document;
-	}
-	return {
-		...document,
-		sheets: document.sheets.toSpliced(index, 1).toSpliced(target, 0, sheet),
-	};
 }
