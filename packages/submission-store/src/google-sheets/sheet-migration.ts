@@ -26,7 +26,7 @@ import { a1, ALL_COLUMNS, ensureSheetLayout } from "./sheet-layout";
 
 function timestampSuffix(now: number, timeZone: string): string {
 	const local = createZoneClock(timeZone).dateTime(now);
-	// "2026-06-01T20:45" → "20260601_2045"
+	// "2026-06-01 20:45" → "20260601_2045"
 	return `${local.slice(0, 4)}${local.slice(5, 7)}${local.slice(8, 10)}_${local.slice(11, 13)}${local.slice(14, 16)}`;
 }
 

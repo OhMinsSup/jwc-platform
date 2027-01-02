@@ -36,6 +36,12 @@ export interface StoredSubmission {
 	paid: boolean;
 }
 
+/**
+ * 응답을 읽고 쓰는 작업 하나가 쓸 수 있는 시간. 재시도까지 포함하며, 넘으면 unavailable로 실패한다.
+ * 같은 응답의 쓰기 락은 이보다 길어야 늦은 쓰기가 다음 쓰기와 겹치지 않는다.
+ */
+export const STORE_DEADLINE_MS = 20_000;
+
 export interface SubmissionStore {
 	/** 폼 공간을 준비한다 (없으면 만들고, 새 질문 컬럼을 추가). 발행 시 호출 */
 	prepare: (target: StoreTarget) => Promise<void>;

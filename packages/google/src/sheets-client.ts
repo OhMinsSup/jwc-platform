@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 
+import { isRetryableStatus, NO_RESPONSE_STATUS } from "@jwc/common/http";
 import { z } from "zod";
 
 import { appendTableRowsRequest } from "./cell-data";
@@ -22,18 +23,17 @@ const API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
 /** 응답 본문이 계약과 다를 때: 일시 장애와 같이 재시도 가능으로 본다 */
 const INVALID_RESPONSE_STATUS = 500;
 const TOO_MANY_REQUESTS = 429;
-const SERVER_ERROR = 500;
 
 export class SheetsApiError extends Error {
 	override name = "SheetsApiError";
 	readonly status: number;
-	constructor(status: number, message: string) {
-		super(message);
+	constructor(status: number, message: string, options?: ErrorOptions) {
+		super(message, options);
 		this.status = status;
 	}
-	/** 재시도 가치가 있는 오류인지 (할당량/일시 장애) */
+	/** 재시도 가치가 있는 오류인지 (할당량/일시 장애/응답 없음) */
 	get retryable(): boolean {
-		return this.status === TOO_MANY_REQUESTS || this.status >= SERVER_ERROR;
+		return isRetryableStatus(this.status);
 	}
 }
 
@@ -47,6 +47,8 @@ export interface SheetsClient {
 	getValues: (range: string) => Promise<ReadCell[][]>;
 	listSheets: () => Promise<SheetInfo[]>;
 	updateValues: (range: string, rows: CellValue[][]) => Promise<void>;
+	/** 신호가 멈추면 보내던 요청을 끊고 다시 보내지도 않는 클라이언트 */
+	withSignal: (signal: AbortSignal) => SheetsClient;
 }
 
 /** 시트 이름은 작은따옴표로 감싸고 내부 따옴표는 두 번 쓴다 (A1 표기 규칙) */
@@ -92,8 +94,8 @@ export const DEFAULT_RETRY: RetryPolicy = {
 
 /**
  * 어떤 실패를 다시 보낼지.
- * - transient: 429와 5xx (읽기, 같은 범위 덮어쓰기처럼 두 번 실행돼도 결과가 같은 요청)
- * - rateLimitOnly: 429만 (행 추가처럼 두 번 실행되면 중복이 생기는 요청. 5xx는 이미 반영됐을 수 있다)
+ * - transient: 응답 없음, 429, 5xx (읽기, 같은 범위 덮어쓰기처럼 두 번 실행돼도 결과가 같은 요청)
+ * - rateLimitOnly: 429만 (행 추가처럼 두 번 실행되면 중복이 생기는 요청. 5xx와 응답 없음은 이미 반영됐을 수 있다)
  */
 type RetryOn = "transient" | "rateLimitOnly";
 
@@ -111,6 +113,27 @@ function shouldRetry(error: unknown, retryOn: RetryOn): boolean {
 	return retryOn === "transient"
 		? error.retryable
 		: error.status === TOO_MANY_REQUESTS;
+}
+
+/** 응답이 오지 않거나 본문이 중간에 끊긴 실패를 상태가 있는 오류로 바꾼다 */
+async function received<T>(read: () => Promise<T>): Promise<T> {
+	try {
+		return await read();
+	} catch (error) {
+		throw new SheetsApiError(
+			NO_RESPONSE_STATUS,
+			"Sheets API의 응답을 받지 못했습니다",
+			{ cause: error },
+		);
+	}
+}
+
+interface Connection {
+	fetchImpl: typeof fetch;
+	getToken: TokenProvider;
+	retry: RetryPolicy;
+	signal?: AbortSignal;
+	spreadsheetId: string;
 }
 
 interface SheetsTransport {
@@ -150,7 +173,7 @@ function valuesPath(range: string): string {
 }
 
 async function runWithRetry<T>(
-	retry: RetryPolicy,
+	{ retry, signal }: Pick<Connection, "retry" | "signal">,
 	retryOn: RetryOn,
 	action: () => Promise<T>,
 ): Promise<T> {
@@ -159,7 +182,8 @@ async function runWithRetry<T>(
 			// oxlint-disable-next-line no-await-in-loop -- 재시도는 앞 시도의 실패를 본 뒤에만 의미가 있다
 			return await action();
 		} catch (error) {
-			if (attempt >= retry.maxAttempts || !shouldRetry(error, retryOn)) {
+			const last = attempt >= retry.maxAttempts || signal?.aborted === true;
+			if (last || !shouldRetry(error, retryOn)) {
 				throw error;
 			}
 			// oxlint-disable-next-line no-await-in-loop -- 위와 같은 이유로 순차 대기
@@ -168,23 +192,22 @@ async function runWithRetry<T>(
 	}
 }
 
-function createTransport(
-	spreadsheetId: string,
-	getToken: TokenProvider,
-	fetchImpl: typeof fetch,
-	retry: RetryPolicy,
-): SheetsTransport {
+function createTransport(connection: Connection): SheetsTransport {
+	const { fetchImpl, getToken, signal, spreadsheetId } = connection;
 	const base = `${API_BASE}/${encodeURIComponent(spreadsheetId)}`;
 	const call = async (path: string, init: JsonRequestInit) => {
 		const token = await getToken();
-		const response = await fetchImpl(`${base}${path}`, {
-			method: init.method,
-			body: init.body,
-			headers: {
-				authorization: `Bearer ${token}`,
-				"content-type": "application/json",
-			},
-		});
+		const response = await received(() =>
+			fetchImpl(`${base}${path}`, {
+				method: init.method,
+				body: init.body,
+				headers: {
+					authorization: `Bearer ${token}`,
+					"content-type": "application/json",
+				},
+				signal,
+			}),
+		);
 		if (!response.ok) {
 			const detail = await response.text().catch(() => "");
 			throw new SheetsApiError(
@@ -196,9 +219,9 @@ function createTransport(
 	};
 	return {
 		request: (path, schema, init = {}) =>
-			runWithRetry(retry, init.retryOn ?? "transient", async () => {
+			runWithRetry(connection, init.retryOn ?? "transient", async () => {
 				const response = await call(path, init);
-				const parsed = schema.safeParse(await response.json());
+				const parsed = schema.safeParse(await received(() => response.json()));
 				if (!parsed.success) {
 					throw new SheetsApiError(
 						INVALID_RESPONSE_STATUS,
@@ -208,7 +231,7 @@ function createTransport(
 				return parsed.data;
 			}),
 		send: (path, init) =>
-			runWithRetry(retry, init.retryOn ?? "transient", async () => {
+			runWithRetry(connection, init.retryOn ?? "transient", async () => {
 				const response = await call(path, init);
 				try {
 					await response.body?.cancel();
@@ -271,14 +294,10 @@ async function batchGetValues(
 	return ranges.map((_, index) => body.valueRanges?.[index]?.values ?? []);
 }
 
-export function createSheetsClient(
-	spreadsheetId: string,
-	getToken: TokenProvider,
-	fetchImpl: typeof fetch = fetch,
-	retry: RetryPolicy = DEFAULT_RETRY,
-): SheetsClient {
-	const transport = createTransport(spreadsheetId, getToken, fetchImpl, retry);
+function connect(connection: Connection): SheetsClient {
+	const transport = createTransport(connection);
 	return {
+		withSignal: (signal) => connect({ ...connection, signal }),
 		listSheets: () => listSheets(transport),
 		addSheet: (title) => addSheet(transport, title),
 		getValues: (range) => getValues(transport, range),
@@ -312,4 +331,13 @@ export function createSheetsClient(
 				body: JSON.stringify({ requests }),
 			}),
 	};
+}
+
+export function createSheetsClient(
+	spreadsheetId: string,
+	getToken: TokenProvider,
+	fetchImpl: typeof fetch = fetch,
+	retry: RetryPolicy = DEFAULT_RETRY,
+): SheetsClient {
+	return connect({ fetchImpl, getToken, retry, spreadsheetId });
 }

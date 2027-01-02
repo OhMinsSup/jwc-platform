@@ -198,6 +198,9 @@ export class FakeSheets implements SheetsClient {
 		}
 		return Promise.resolve();
 	}
+	withSignal() {
+		return this;
+	}
 	batchUpdate(requests: unknown[]) {
 		this.batchRequests.push(...requests);
 		const state = {

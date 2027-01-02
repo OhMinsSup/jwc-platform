@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 
 import { base64ToBytes } from "@jwc/common/encoding";
+import { NO_RESPONSE_STATUS } from "@jwc/common/http";
 import { jsonBody, recordingFetch, rejectionOf } from "@jwc/common/testing";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -117,6 +118,15 @@ describe("서비스 계정 JWT", () => {
 		await expect(
 			createTokenProvider(account, fake.impl)(),
 		).rejects.toBeInstanceOf(GoogleAuthError);
+	});
+
+	it("토큰 서버에 닿지 못하면 재시도 가능한 오류로 보고한다", async () => {
+		const lost = new TypeError("fetch failed");
+		const getToken = createTokenProvider(account, () => Promise.reject(lost));
+		const error = await rejectionOf(getToken(), GoogleAuthError);
+		expect(error.status).toBe(NO_RESPONSE_STATUS);
+		expect(error.retryable).toBe(true);
+		expect(error.cause).toBe(lost);
 	});
 
 	it("동시 호출은 하나의 토큰 요청으로 합친다", async () => {

@@ -1,8 +1,8 @@
-import { rejectionOf } from "@jwc/common/testing";
+import { hangingFetch, rejectionOf } from "@jwc/common/testing";
 import { GoogleAuthError } from "@jwc/google/service-account";
-import { SheetsApiError } from "@jwc/google/sheets-client";
+import { createSheetsClient, SheetsApiError } from "@jwc/google/sheets-client";
 import { FakeSheets } from "@jwc/google/testing";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
 	contractDefinition,
@@ -10,7 +10,7 @@ import {
 } from "../src/contract";
 import { createGoogleSheetsStore } from "../src/google-sheets/store";
 import { createMemorySubmissionStore } from "../src/memory";
-import { SubmissionStoreError } from "../src/port";
+import { STORE_DEADLINE_MS, SubmissionStoreError } from "../src/port";
 
 describeSubmissionStoreContract("memory", createMemorySubmissionStore);
 describeSubmissionStoreContract("google-sheets", () =>
@@ -43,6 +43,7 @@ describe("google-sheets 어댑터: 공급자 오류 → 포트 오류", () => {
 		["권한 없음(403)", new SheetsApiError(403, "x"), "forbidden", false],
 		["할당량(429)", new SheetsApiError(429, "x"), "unavailable", true],
 		["서버 오류(503)", new SheetsApiError(503, "x"), "unavailable", true],
+		["응답 없음", new SheetsApiError(0, "x"), "unavailable", true],
 		["자격 증명 오류", new GoogleAuthError("bad key"), "forbidden", false],
 		[
 			"토큰 서버 오류",
@@ -58,6 +59,24 @@ describe("google-sheets 어댑터: 공급자 오류 → 포트 오류", () => {
 		expect(error.failure).toBe(failure);
 		expect(error.retryable).toBe(retryable);
 		expect(error.cause).toBe(cause);
+	});
+
+	it("저장소가 멈추면 마감 시간에 끊고 unavailable로 알린다", async () => {
+		const stop = new AbortController();
+		const deadline = vi
+			.spyOn(AbortSignal, "timeout")
+			.mockReturnValue(stop.signal);
+		const fetchImpl = hangingFetch(() => queueMicrotask(() => stop.abort()));
+		const store = createGoogleSheetsStore(
+			createSheetsClient("id", () => Promise.resolve("t"), fetchImpl),
+		);
+		const error = await rejectionOf(
+			store.put(TARGET, { answers: {}, id: "a1", paid: false, submittedAt: 1 }),
+			SubmissionStoreError,
+		);
+		expect(error.failure).toBe("unavailable");
+		expect(deadline).toHaveBeenCalledWith(STORE_DEADLINE_MS);
+		deadline.mockRestore();
 	});
 
 	it("분류할 수 없는 오류는 그대로 전달한다", async () => {

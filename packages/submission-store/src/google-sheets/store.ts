@@ -4,7 +4,7 @@ import { SheetsApiError } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
 
 import type { SheetMigratableStore } from "../migration-port";
-import { SubmissionStoreError } from "../port";
+import { STORE_DEADLINE_MS, SubmissionStoreError } from "../port";
 import type {
 	StoredSubmission,
 	SubmissionStore,
@@ -81,6 +81,14 @@ async function guarded<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
+/** 응답 하나·목록을 다루는 작업. 마감 시간에 보내던 요청까지 끊는다 */
+function withinDeadline(client: SheetsClient) {
+	return <T>(run: (within: SheetsClient) => Promise<T>): Promise<T> =>
+		guarded(() =>
+			run(client.withSignal(AbortSignal.timeout(STORE_DEADLINE_MS))),
+		);
+}
+
 async function requirePaidUpdate(
 	client: SheetsClient,
 	collection: string,
@@ -106,30 +114,31 @@ async function getStoredRecord(
 export function createGoogleSheetsStore(
 	client: SheetsClient,
 ): SubmissionStore & SheetMigratableStore {
+	const timed = withinDeadline(client);
 	return {
 		prepare: (target) =>
 			guarded(async () => {
 				await ensureSheetLayout(client, target.collection, target.definition);
 			}),
 		get: (target, id) =>
-			guarded(() =>
-				getStoredRecord(client, target.collection, target.definition, id),
+			timed((within) =>
+				getStoredRecord(within, target.collection, target.definition, id),
 			),
 		list: (target) =>
-			guarded(async () => {
+			timed(async (within) => {
 				const rows = await readAllRecords(
-					client,
+					within,
 					target.collection,
 					target.definition,
 				);
 				return rows.map(toStored);
 			}),
 		put: (target, record: SubmissionWrite) =>
-			guarded(() =>
-				writeRecord(client, target.collection, target.definition, record),
+			timed((within) =>
+				writeRecord(within, target.collection, target.definition, record),
 			),
 		setPaid: (target, id, paid) =>
-			guarded(() => requirePaidUpdate(client, target.collection, id, paid)),
+			timed((within) => requirePaidUpdate(within, target.collection, id, paid)),
 		previewMigration: (target, options) =>
 			guarded(() =>
 				previewGoogleSheetMigration(

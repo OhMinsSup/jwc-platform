@@ -23,6 +23,7 @@ read_when: D1 테이블·쿼리·마이그레이션·응답 시트 저장소 어
 ## 요약
 
 - **데이터 소유권이 둘로 나뉩니다**: 폼 정의·버전·응답 식별 키·쓰기 락·발송 기록·관리자 인증·감사는 **D1**, 답변 원문과 납입 여부 원본은 **`SubmissionStore`**(기본 Google Sheets)입니다.
+- **저장소 작업에는 마감이 있습니다**: 응답 읽기·쓰기 하나는 재시도까지 포함해 `STORE_DEADLINE_MS`(`@jwc/submission-store`) 안에 끝나거나 `unavailable`로 실패합니다. 같은 응답의 쓰기 락은 이 값에서 계산해 더 길게 둡니다. 그래야 늦은 쓰기가 다음 쓰기와 겹쳐 행이 두 번 생기지 않습니다.
 - D1 테이블 스키마(`schema/*`), 도메인 쿼리(`forms`, `submissions`, `admin-invites`, `audit`, `rate-limit`), SQLite 오류 분류(`errors`), `node:sqlite` 테스트 어댑터(`testing`)는 **`@jwc/db`** 한 곳에 둡니다.
 - `apps/web`에서 `void/db`를 import하는 곳은 [apps/web/src/platform/server/db.ts](../../apps/web/src/platform/server/db.ts) 하나뿐이며, [apps/web/db/schema.ts](../../apps/web/db/schema.ts)는 Void(`void db generate/migrate`·배포 드리프트 검사) 전용 진입 브릿지입니다.
 - 서비스는 `SubmissionStore` 포트에만 의존하며 Google 공급자 오류는 `SubmissionStoreError`로 변환해 경계 밖으로 내보냅니다.
