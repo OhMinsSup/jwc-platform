@@ -1,0 +1,108 @@
+import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
+import { addSheet } from "@jwc/print-editor/edits";
+import { paperSize, slotFrames } from "@jwc/print-editor/paper";
+import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
+import { Button } from "@jwc/ui/components/button";
+import { Images, Plus } from "lucide-react";
+import { memo } from "react";
+
+import {
+	usePrintDocument,
+	usePrintSession,
+	usePrintState,
+} from "./print-context";
+import { SheetActions } from "./sheet-actions";
+import { SlotButton } from "./slot-button";
+
+/** 끄는 동안 바뀌지 않은 장은 다시 그리지 않는다 */
+const SheetCard = memo(function SheetCard({
+	images,
+	index,
+	paper,
+	selectedSlot,
+	sheet,
+	total,
+}: {
+	images: readonly ImageInfo[];
+	index: number;
+	paper: Paper;
+	selectedSlot: number | null;
+	sheet: Sheet;
+	total: number;
+}) {
+	const { height, width } = paperSize(paper);
+	return (
+		<li
+			className={
+				paper.orientation === "portrait" ? "mx-auto max-w-lg" : undefined
+			}
+		>
+			<SheetActions index={index} sheetId={sheet.id} total={total} />
+			<div
+				className="shadow-elev-sm relative bg-white"
+				style={{ aspectRatio: `${width} / ${height}` }}
+			>
+				{slotFrames(paper).map((frame, slot) => {
+					const placement = sheet.slots[slot] ?? null;
+					return (
+						<SlotButton
+							at={{ sheetId: sheet.id, slot }}
+							frame={frame}
+							image={images[placement?.image ?? -1] ?? null}
+							key={`${frame.left}:${frame.top}`}
+							label={`${index + 1}장 ${slot + 1}번 칸`}
+							paper={paper}
+							placement={placement}
+							selected={selectedSlot === slot}
+						/>
+					);
+				})}
+			</div>
+		</li>
+	);
+});
+
+export function Canvas() {
+	const session = usePrintSession();
+	const images = usePrintDocument((doc) => doc.images);
+	const paper = usePrintDocument((doc) => doc.paper);
+	const sheets = usePrintDocument((doc) => doc.sheets);
+	const selection = usePrintState((state) => state.selection);
+	return (
+		<section
+			aria-label="용지"
+			className="bg-muted min-w-0 space-y-6 rounded-2xl p-3 sm:p-6"
+		>
+			{sheets.length === 0 ? (
+				<EmptyState
+					description="이미지를 올리면 용지에 바로 놓입니다."
+					icon={Images}
+					title="아직 용지가 없습니다"
+				/>
+			) : (
+				<ol className="space-y-6">
+					{sheets.map((sheet, index) => (
+						<SheetCard
+							images={images}
+							index={index}
+							key={sheet.id}
+							paper={paper}
+							selectedSlot={
+								selection?.sheetId === sheet.id ? selection.slot : null
+							}
+							sheet={sheet}
+							total={sheets.length}
+						/>
+					))}
+				</ol>
+			)}
+			{images.length > 0 && (
+				<div className="text-center">
+					<Button onClick={() => session.edit(addSheet)} variant="outline">
+						<Plus aria-hidden />빈 장 추가
+					</Button>
+				</div>
+			)}
+		</section>
+	);
+}

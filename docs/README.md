@@ -54,6 +54,7 @@ flowchart LR
 | `apps/web/src/routes/**`, `packages/ui/**`, `packages/ui-patterns/**`       | [web](rules/web.md)                                                | [성능 검증](guides/performance.md)                                         |
 | `packages/observability/**`, `packages/analytics/**`                        | [server](rules/server.md), [web](rules/web.md)                     | —                                                                          |
 | `packages/security/**`, `scripts/security/**`, `config/env/**`              | [security](rules/security.md)                                      | [비밀값 관리](guides/secrets.md), [보안 검사](guides/security-scanning.md) |
+| `packages/print-editor/**`                                                  | [web](rules/web.md#위젯-lab)                                       | —                                                                          |
 | `packages/performance/**`, `tooling/playwright/**`, `apps/web/e2e/**`       | [testing](rules/testing.md)                                        | [성능 검증](guides/performance.md)                                         |
 | `apps/web/void.config.ts`, `apps/web/env.ts`, `apps/web/server.ts`          | [deploy](rules/deploy.md), [security](rules/security.md)           | [개발·배포·운영](guides/deploy.md)                                         |
 | `vite.config.ts`, `knip.config.ts`, `syncpack.config.ts`, `tooling/**`      | [workflow](rules/workflow.md)                                      | [편집기 설정](guides/editor-setup.md)                                      |

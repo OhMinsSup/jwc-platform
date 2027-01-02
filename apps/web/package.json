@@ -27,6 +27,7 @@
 		"@jwc/form-core": "workspace:*",
 		"@jwc/google": "workspace:*",
 		"@jwc/observability": "workspace:*",
+		"@jwc/print-editor": "workspace:*",
 		"@jwc/security": "workspace:*",
 		"@jwc/sms": "workspace:*",
 		"@jwc/submission-store": "workspace:*",

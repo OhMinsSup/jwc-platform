@@ -11,6 +11,7 @@ scope:
     "packages/ui/**",
     "packages/ui-patterns/**",
     "packages/analytics/**",
+    "packages/print-editor/**",
   ]
 read_when: 화면 라우트, UI 컴포넌트, 디자인 토큰, 폼 입력, 메타데이터·검색 노출을 고칠 때
 ---
@@ -52,6 +53,18 @@ flowchart LR
 | 상태·서버 데이터           | 클라이언트 상태는 TanStack Store(`createStore`/`useSelector`), 서버 데이터·변경은 TanStack Query                                                                                                                                                                                                                                                                                                                                                                                                                 | `apps/web/src/{router.tsx,features/*/queries.ts}`                                                                                 |
 | 관리자 정적 폼             | TanStack Form(`@tanstack/react-form`)으로 필드 상태·오류 처리                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `apps/web/src/features/*/ui/`                                                                                                     |
 | 라이브 카탈로그            | 비노출 경로 `/design-system`에서 토큰·오버레이·패턴 확인                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `apps/web/src/routes/design-system.tsx`                                                                                           |
+
+## 위젯 (`/lab`)
+
+위젯은 코드로 하나씩 만들어 배포하는 비노출 화면입니다. 서버 함수와 D1을 쓰지 않고, 데이터는 이 브라우저에만 둡니다.
+
+| 차례 | 할 일                                                                                                                                                                         | 자리                                                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1    | 위젯 화면을 정적 라우트로 추가(동적 ID 없음, 틀은 `lab/route.tsx`가 제공)                                                                                                     | `apps/web/src/routes/lab/<위젯>.tsx`                    |
+| 2    | 화면은 `ui/`에, 편집 모델처럼 큰 순수 로직은 위젯 이름의 패키지로 추가(예: `@jwc/print-editor`)                                                                               | `apps/web/src/features/widgets/ui/`, `packages/<위젯>/` |
+| 3    | 목록에 이름·설명·경로 한 줄 추가(빠지면 `widgets.test.ts` 실패)                                                                                                               | `apps/web/src/features/widgets/catalog.ts`              |
+| 4    | 저장이 필요하면 작은 값은 `browserStore`, 파일처럼 큰 값은 IndexedDB(`ui/print/print-storage.ts` 참고) 사용. 키는 `jwc-form-widget:<위젯>:v1`, 저장 모양이 바뀌면 버전을 올림 | `apps/web/src/platform/ui/browser-store.ts`             |
+| 5    | 성능 시나리오 한 줄 추가(빠지면 `coverage.test.ts` 실패)                                                                                                                      | `packages/performance/e2e/pages.ts`                     |
 
 ## 검색 노출 · 브랜드 · 분석
 

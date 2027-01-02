@@ -12,7 +12,13 @@ import type { PerformancePage } from "./pages";
 import { PERFORMANCE_ORIGIN } from "./settings";
 import { prepareSubmission } from "./submission";
 
-const NAVIGATION_ONLY = new Set(["home", "done", "submission", "not-found"]);
+const NAVIGATION_ONLY = new Set([
+	"home",
+	"done",
+	"submission",
+	"widgets",
+	"not-found",
+]);
 
 type Sample = Awaited<ReturnType<typeof measurePageSample>>;
 

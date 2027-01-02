@@ -180,6 +180,9 @@ importers:
       '@jwc/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@jwc/print-editor':
+        specifier: workspace:*
+        version: link:../../packages/print-editor
       '@jwc/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -422,6 +425,22 @@ importers:
       dotenv-cli:
         specifier: 'catalog:'
         version: 11.1.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(playwright@1.66.1)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
+
+  packages/print-editor:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

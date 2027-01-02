@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
+import { Route as LabRouteRouteImport } from './routes/lab/route'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -20,6 +21,8 @@ import { Route as AdminForgotPasswordRouteImport } from './routes/admin/forgot-p
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminSignupRouteImport } from './routes/admin/signup'
 import { Route as AdminVerifyPhoneRouteImport } from './routes/admin/verify-phone'
+import { Route as LabIndexRouteImport } from './routes/lab/index'
+import { Route as LabPrintRouteImport } from './routes/lab/print'
 import { Route as RIdRouteImport } from './routes/r/$id'
 import { Route as AdminConsoleIndexRouteImport } from './routes/admin/_console/index'
 import { Route as AdminConsoleAdminsRouteImport } from './routes/admin/_console/admins'
@@ -40,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabRouteRoute = LabRouteRouteImport.update({
+  id: '/lab',
+  path: '/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -86,6 +94,16 @@ const AdminVerifyPhoneRoute = AdminVerifyPhoneRouteImport.update({
   id: '/admin/verify-phone',
   path: '/admin/verify-phone',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LabIndexRoute = LabIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabRouteRoute,
+} as any)
+const LabPrintRoute = LabPrintRouteImport.update({
+  id: '/print',
+  path: '/print',
+  getParentRoute: () => LabRouteRoute,
 } as any)
 const RIdRoute = RIdRouteImport.update({
   id: '/r/$id',
@@ -150,6 +168,7 @@ const AdminConsoleFormsFormIdSubmissionsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/lab': typeof LabRouteRouteWithChildren
   '/design-system': typeof DesignSystemRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -160,7 +179,9 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/signup': typeof AdminSignupRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
+  '/lab/print': typeof LabPrintRoute
   '/r/$id': typeof RIdRoute
+  '/lab/': typeof LabIndexRoute
   '/admin/admins': typeof AdminConsoleAdminsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/f/$slug/done': typeof FSlugDoneRoute
@@ -183,7 +204,9 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/signup': typeof AdminSignupRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
+  '/lab/print': typeof LabPrintRoute
   '/r/$id': typeof RIdRoute
+  '/lab': typeof LabIndexRoute
   '/admin/admins': typeof AdminConsoleAdminsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/f/$slug/done': typeof FSlugDoneRoute
@@ -197,6 +220,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/lab': typeof LabRouteRouteWithChildren
   '/design-system': typeof DesignSystemRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -207,7 +231,9 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/signup': typeof AdminSignupRoute
   '/admin/verify-phone': typeof AdminVerifyPhoneRoute
+  '/lab/print': typeof LabPrintRoute
   '/r/$id': typeof RIdRoute
+  '/lab/': typeof LabIndexRoute
   '/admin/_console/admins': typeof AdminConsoleAdminsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/f/$slug/done': typeof FSlugDoneRoute
@@ -223,6 +249,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/lab'
     | '/design-system'
     | '/llms.txt'
     | '/robots.txt'
@@ -233,7 +260,9 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/signup'
     | '/admin/verify-phone'
+    | '/lab/print'
     | '/r/$id'
+    | '/lab/'
     | '/admin/admins'
     | '/api/auth/$'
     | '/f/$slug/done'
@@ -256,7 +285,9 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/signup'
     | '/admin/verify-phone'
+    | '/lab/print'
     | '/r/$id'
+    | '/lab'
     | '/admin/admins'
     | '/api/auth/$'
     | '/f/$slug/done'
@@ -269,6 +300,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/lab'
     | '/design-system'
     | '/llms.txt'
     | '/robots.txt'
@@ -279,7 +311,9 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/signup'
     | '/admin/verify-phone'
+    | '/lab/print'
     | '/r/$id'
+    | '/lab/'
     | '/admin/_console/admins'
     | '/api/auth/$'
     | '/f/$slug/done'
@@ -294,6 +328,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LabRouteRoute: typeof LabRouteRouteWithChildren
   DesignSystemRoute: typeof DesignSystemRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -324,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/design-system'
       fullPath: '/design-system'
       preLoaderRoute: typeof DesignSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -388,6 +430,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/verify-phone'
       preLoaderRoute: typeof AdminVerifyPhoneRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/lab/': {
+      id: '/lab/'
+      path: '/'
+      fullPath: '/lab/'
+      preLoaderRoute: typeof LabIndexRouteImport
+      parentRoute: typeof LabRouteRoute
+    }
+    '/lab/print': {
+      id: '/lab/print'
+      path: '/print'
+      fullPath: '/lab/print'
+      preLoaderRoute: typeof LabPrintRouteImport
+      parentRoute: typeof LabRouteRoute
     }
     '/r/$id': {
       id: '/r/$id'
@@ -469,6 +525,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LabRouteRouteChildren {
+  LabPrintRoute: typeof LabPrintRoute
+  LabIndexRoute: typeof LabIndexRoute
+}
+
+const LabRouteRouteChildren: LabRouteRouteChildren = {
+  LabPrintRoute: LabPrintRoute,
+  LabIndexRoute: LabIndexRoute,
+}
+
+const LabRouteRouteWithChildren = LabRouteRoute._addFileChildren(
+  LabRouteRouteChildren,
+)
+
 interface AdminConsoleFormsFormIdRouteRouteChildren {
   AdminConsoleFormsFormIdPreviewRoute: typeof AdminConsoleFormsFormIdPreviewRoute
   AdminConsoleFormsFormIdSettingsRoute: typeof AdminConsoleFormsFormIdSettingsRoute
@@ -508,6 +578,7 @@ const AdminConsoleRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LabRouteRoute: LabRouteRouteWithChildren,
   DesignSystemRoute: DesignSystemRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

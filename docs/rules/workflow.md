@@ -54,12 +54,12 @@ flowchart TD
 
 ## 따라 해야 하는 일이 있는 변경
 
-| 바꾼 것                    | 따라 할 일                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| 워크스페이스 패키지 추가   | `vite.config.ts` `test.projects`, `docs/architecture.md` 패키지 지도·의존 그림 갱신           |
-| D1 스키마 변경             | `packages/db/src/schema/*` + 필요 시 `apps/web/db/schema.ts` → `pnpm -C apps/web db:generate` |
-| 새 `docs/rules/`·`guides/` | frontmatter·3줄 인용·`## 요약` 작성 후 [문서 지도](../README.md)에 등록, `docs.test.ts` 통과  |
-| 린트 규칙 변경             | `vite.config.ts` 주석에 변경 이유와 기대 효과 기록 후 `pnpm check` 전체 통과 확인             |
+| 바꾼 것                    | 따라 할 일                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 워크스페이스 패키지 추가   | `docs/architecture.md` 패키지 지도·의존 그림 갱신(시험은 `vite.config.ts` `test.projects`의 `packages/*`가 찾음) |
+| D1 스키마 변경             | `packages/db/src/schema/*` + 필요 시 `apps/web/db/schema.ts` → `pnpm -C apps/web db:generate`                    |
+| 새 `docs/rules/`·`guides/` | frontmatter·3줄 인용·`## 요약` 작성 후 [문서 지도](../README.md)에 등록, `docs.test.ts` 통과                     |
+| 린트 규칙 변경             | `vite.config.ts` 주석에 변경 이유와 기대 효과 기록 후 `pnpm check` 전체 통과 확인                                |
 
 ## 에이전트 스킬
 

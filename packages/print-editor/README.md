@@ -1,0 +1,37 @@
+# @jwc/print-editor
+
+이미지 인쇄 편집기의 **순수 함수** 모델. 화면·저장·단축키는 `apps/web/src/features/widgets/ui/print`에 있습니다.
+
+## 구성
+
+| 파일          | 역할                                                                    |
+| ------------- | ----------------------------------------------------------------------- |
+| `document.ts` | 문서(`PrintDocument`) zod 스키마와 타입, 값의 범위(`LIMITS`), 읽기 함수 |
+| `paper.ts`    | 용지 크기, 여백·간격을 뺀 칸의 크기와 자리(mm)                          |
+| `geometry.ts` | 배치(맞춤·배율·각도·위치) → 그릴 상자, 끌기 한계, 잘림 비율, 해상도     |
+| `edits.ts`    | 문서 → 문서 편집 동작. 바뀔 것이 없으면 받은 문서를 그대로 돌려준다     |
+| `history.ts`  | 되돌리기·다시 실행. 같은 묶음 이름으로 이어지는 편집은 한 번에 되돌린다 |
+
+## 데이터 모양
+
+```mermaid
+flowchart LR
+  doc["PrintDocument"] --> images["images[]<br/>크기 · 이름 · 파일 열쇠"]
+  doc --> paper["paper<br/>방향 · 칸 · 간격 · 여백"]
+  doc --> sheets["sheets[]"] --> slots["slots[]<br/>배치 또는 null"]
+  slots -- "image = images의 자리" --> images
+```
+
+- 길이는 모두 mm, 각도는 도(0 이상 360 미만)다. 화면은 용지에 대한 비율로 바꿔 그린다.
+- 칸은 이미지를 `images`의 자리(번호)로 가리킨다. 이미지를 빼는 일은 `removeImage`만 하고, 뒤 번호를 함께 당긴다.
+- 장은 차례를 바꿀 수 있어 번호가 아니라 `id`로 가리킨다(`SlotRef`).
+- 편집은 바뀐 장만 새로 만든다. 화면은 참조가 같은 장을 다시 그리지 않는다.
+
+## 규칙
+
+- I/O·React·전역 상태 금지. 의존은 `zod`뿐이다.
+- 배럴 없이 모듈별 subpath로 공개한다: `@jwc/print-editor/<파일>` (예: `edits`, `geometry`).
+
+## 검증
+
+- `pnpm -C packages/print-editor test`
