@@ -52,6 +52,8 @@ overrides:
   "esbuild@<0.28.1": 0.28.2
   # 상위 패키지가 넓은 peer 범위로만 요구해 lockfile에 남은 취약 버전. 같은 메이저의 수정 버전으로 올린다 (ADR-0026 후속).
   "valibot@<1.4.2": 1.6.0
+  # miniflare와 @cloudflare/vite-plugin이 취약 버전을 정확히 고정해 일반 갱신으로는 바뀌지 않는다.
+  "ws@>=8.0.0 <8.23.4": 8.23.4
 
 # 위 vite 별칭은 패키지 버전이 1.5.0(Vite+ 코어)으로 보여 플러그인들의 `vite@^8` peer 검사가 오탐한다.
 # 실제 번들 Vite는 8.x다(`vp toolchain`).

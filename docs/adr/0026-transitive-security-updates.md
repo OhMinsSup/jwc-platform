@@ -38,6 +38,12 @@
 - 나머지 전이 의존성은 `pnpm update -r --depth Infinity --no-save`로 선언된 범위 안에서 올렸다. 그 결과 `pnpm audit`에 남은 항목이 없다.
 - 상위 패키지가 수정된 버전을 요구하면 이 override도 제거한다.
 
+## 후속 (2027-01-02)
+
+- `ws@>=8.0.0 <8.23.4`를 8.23.4로 올리는 override를 추가했다. `miniflare`와 `@cloudflare/vite-plugin`이 최신판까지 8.23.1을 정확히 고정해, 상위 패키지를 올려도 취약 버전이 남는다.
+- 같은 8.23.x 안의 패치 갱신이다. `ws`는 로컬 개발·시험 서버만 쓰고 운영 Worker 묶음에는 들어가지 않는다.
+- 상위 패키지가 8.23.4 이상을 요구하면 이 override를 제거한다.
+
 ## 참고
 
 - [brace-expansion 보안 공지](https://github.com/isaacs/brace-expansion/security/advisories/GHSA-7h2j-956f-4vf2)
