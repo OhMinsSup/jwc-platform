@@ -1,12 +1,14 @@
 import type { Paper } from "@jwc/print-editor/document";
 import { turnPaper } from "@jwc/print-editor/edits";
 import { paperSize } from "@jwc/print-editor/paper";
+import { resetPaper } from "@jwc/print-editor/reset";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
 
 import { Choice } from "./choice";
 import { ORIENTATIONS } from "./choices";
 import { EditorPanel } from "./editor-panel";
 import { usePrintDocument, usePrintSession } from "./print-context";
+import { QualityChoice } from "./quality-choice";
 import { useChangePaper } from "./use-change-paper";
 
 const SIZES = [
@@ -31,7 +33,11 @@ export function PaperPanel() {
 	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
 	const { height, width } = paperSize(paper);
 	return (
-		<EditorPanel description={`${width} × ${height}mm`} title="용지">
+		<EditorPanel
+			description={`${width} × ${height}mm`}
+			reset={resetPaper}
+			title="용지"
+		>
 			<Choice
 				choices={SIZES}
 				hint="프린터에 넣은 종이와 같은 크기를 고릅니다."
@@ -41,6 +47,7 @@ export function PaperPanel() {
 			/>
 			<OrientationChoice booklet={booklet} orientation={paper.orientation} />
 			{booklet ? null : <SidesChoice />}
+			<QualityChoice />
 			<GuideSwitch booklet={booklet} />
 		</EditorPanel>
 	);

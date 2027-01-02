@@ -67,6 +67,8 @@ flowchart LR
 | 4    | 저장이 필요하면 작은 값은 `browserStore`, 파일처럼 큰 값은 IndexedDB(`ui/print/print-storage.ts` 참고) 사용. 키는 `jwc-form-widget:<위젯>:v1`, 저장 모양이 바뀌면 버전을 올림 | `apps/web/src/platform/ui/browser-store.ts`             |
 | 5    | 성능 시나리오 한 줄 추가(빠지면 `coverage.test.ts` 실패)                                                                                                                      | `packages/performance/e2e/pages.ts`                     |
 
+위젯에서 이미지를 줄이거나 바꾸는 무거운 일은 Web Worker에 맡깁니다(`ui/print/image-optimizer.ts`, `optimize.worker.ts`). 올린 원본은 그대로 저장하고 줄인 것은 메모리에만 두며, 준비되기 전이거나 워커를 쓸 수 없으면 원본을 씁니다.
+
 ## 검색 노출 · 브랜드 · 분석
 
 - **검색 정책**: `apps/web/src/platform/search.ts` 한 곳에서 정합니다. 새 화면은 root의 `noindex`를 그대로 두고, 공개 색인 대상만 `indexableHead`·`jsonLdScript`를 사용합니다. 개인 신청 내역·토큰·질의 문자열은 canonical과 구조화 데이터에 넣지 않습니다.

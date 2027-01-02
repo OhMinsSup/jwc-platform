@@ -31,8 +31,16 @@ export function usePrintDocument<T>(select: (document: PrintDocument) => T): T {
 	return usePrintState((state) => select(state.history.present));
 }
 
+/** 화면과 인쇄물에 쓸 이미지 주소. 줄인 것이 준비되기 전이나 줄일 수 없으면 올린 원본이다 */
+export function useImageUrl(id: string): string | undefined {
+	const session = usePrintSession();
+	const made = usePrintState(({ renditions }) => renditions.get(id)?.url);
+	return made ?? session.urlOf(id);
+}
+
 export interface SelectedSlot {
 	at: SlotRef;
+	imageId: string;
 	name: string;
 	placement: Placement;
 	spot: Spot;
@@ -47,6 +55,7 @@ export function useSelectedSlot(): SelectedSlot | null {
 	return at && image && placement
 		? {
 				at,
+				imageId: image.id,
 				name: image.name,
 				placement,
 				spot: { frame: slotSize(paper), image },

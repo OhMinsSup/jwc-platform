@@ -19,11 +19,13 @@ test.beforeEach(async ({ page }) => {
 	await openEditor(page);
 });
 
-test("이미지를 올리면 A4 가로 한 장에 2개가 여백 없이 나온다", async ({
+test("여백을 0으로 하면 A4 가로 한 장에 2개가 여백 없이 나온다", async ({
 	page,
 }) => {
 	await upload(page, "poster.png");
 	await expect(printButton(page, 1)).toBeVisible();
+	await openPanel(page, "여백");
+	await setValue(page, "네 변 여백", "0");
 
 	const pdf = await pdfPages(page);
 	expect(pdf.count).toBe(1);
@@ -163,5 +165,5 @@ test("용지 크기·개수·자르는 선을 고르면 인쇄물에 함께 나�
 	expect(pdf.count).toBe(1);
 	expect(Number(pdf.size?.width)).toBeCloseTo((210 / 25.4) * 72, -0.5);
 	await page.emulateMedia({ media: "print" });
-	await expect(page.locator(".jwc-print-page > span")).toHaveCount(2);
+	await expect(page.locator(".jwc-print-page > span")).toHaveCount(6);
 });

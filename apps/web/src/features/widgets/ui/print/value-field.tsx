@@ -11,7 +11,11 @@ import { useId, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
 
+import { ResetButton } from "./reset-button";
+
 interface ValueFieldProps {
+	/** 처음 값. 주면 그 값과 다를 때 초기화 버튼이 나온다 */
+	initial?: number;
 	/** 소수를 받지 않는 값 (칸 수) */
 	integer?: boolean;
 	label: string;
@@ -71,6 +75,30 @@ function useTypedValue({ integer = false, onChange, step }: ValueFieldProps) {
 	};
 }
 
+/** 이름과, 처음 값에서 바뀌었을 때만 보이는 초기화 버튼 */
+function FieldLabel({
+	id,
+	initial,
+	label,
+	onChange,
+	value,
+}: ValueFieldProps & { id: string }) {
+	return (
+		<div className="flex h-5 items-center justify-between">
+			<Label className="type-label2" htmlFor={id}>
+				{label}
+			</Label>
+			{initial !== undefined && (
+				<ResetButton
+					changed={value !== initial}
+					label={label}
+					onReset={() => onChange(initial, false)}
+				/>
+			)}
+		</div>
+	);
+}
+
 /** 단위가 붙은 숫자 입력 */
 export function ValueField(props: ValueFieldProps) {
 	const { label, max, min, unit, value } = props;
@@ -78,9 +106,7 @@ export function ValueField(props: ValueFieldProps) {
 	const typed = useTypedValue(props);
 	return (
 		<div className="min-w-0 space-y-1">
-			<Label className="type-label2" htmlFor={id}>
-				{label}
-			</Label>
+			<FieldLabel {...props} id={id} />
 			<NumberInput
 				format={FORMAT}
 				max={max}

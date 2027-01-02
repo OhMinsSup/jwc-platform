@@ -8,17 +8,21 @@ import { addImages, removeImage } from "@jwc/print-editor/edits";
 import { commit, createHistory, redo, undo } from "@jwc/print-editor/history";
 import type { History } from "@jwc/print-editor/history";
 import type { Size } from "@jwc/print-editor/paper";
+import { renditionPlan } from "@jwc/print-editor/quality";
 import { createStore } from "@tanstack/react-store";
 
 import { createAutosave } from "./autosave";
 import type { SaveStatus } from "./autosave";
 import { createImageAssets } from "./image-assets";
 import type { ImageAssets } from "./image-assets";
+import type { ImageOptimizer } from "./image-optimizer";
 import type { PrintStorage } from "./print-storage";
+import { createRenditions, NO_RENDITIONS } from "./renditions";
+import type { RenditionState } from "./renditions";
 
 export type PanelName = "edit" | "images" | "layout" | "margin" | "paper";
 
-export interface PrintState {
+export interface PrintState extends RenditionState {
 	history: History<PrintDocument>;
 	/** 올렸지만 아직 놓는 법을 고르지 않은 이미지 */
 	incoming: readonly ImageInfo[];
@@ -36,11 +40,13 @@ export interface PrintState {
 interface SessionDeps {
 	/** 그릴 수 없는 이미지면 null */
 	decode: (url: string) => Promise<Size | null>;
+	optimizer: ImageOptimizer;
 	storage: PrintStorage;
 }
 
 function createState() {
 	const store = createStore<PrintState>({
+		...NO_RENDITIONS,
 		history: createHistory(EMPTY_DOCUMENT),
 		incoming: [],
 		opening: 0,
@@ -202,25 +208,55 @@ function createIncoming(
 	};
 }
 
-/** 인쇄 편집기 하나의 상태·이미지·자동 저장을 잇는다 */
-export function createPrintSession({ decode, storage }: SessionDeps) {
-	const state = createState();
-	const assets = createImageAssets();
+/** 편집이 멈추면 뒤에서 하는 일: 저장하고, 이미지를 고른 화질로 줄인다 */
+function createBackground(
+	assets: ImageAssets,
+	{ decode, optimizer, storage }: SessionDeps,
+	{ patch, store }: State,
+) {
 	const autosave = createAutosave({
-		onStatus: (status) => state.patch({ status }),
+		onStatus: (status) => patch({ status }),
 		snapshot: () => {
-			const document = state.store.get().history.present;
+			const document = store.get().history.present;
 			return { document, images: assets.blobsOf(document) };
 		},
 		write: ({ document, images }) => storage.save(document, images),
 	});
-	const editing = createEditing(state, autosave.schedule);
-	const importFiles = createImport(assets, decode, state);
-	const restore = createRestore(assets, storage, state);
+	const renditions = createRenditions({
+		blobOf: assets.blobOf,
+		decode,
+		onChange: patch,
+		optimizer,
+		plan: () => renditionPlan(store.get().history.present),
+	});
+	return {
+		flush: autosave.flush,
+		optimize: renditions.schedule,
+		schedule: () => {
+			autosave.schedule();
+			renditions.schedule();
+		},
+		stop: () => {
+			autosave.flush();
+			renditions.stop();
+		},
+	};
+}
+
+/** 인쇄 편집기 하나의 상태·이미지·자동 저장을 잇는다 */
+export function createPrintSession(deps: SessionDeps) {
+	const state = createState();
+	const assets = createImageAssets();
+	const background = createBackground(assets, deps, state);
+	const editing = createEditing(state, background.schedule);
+	const importFiles = createImport(assets, deps.decode, state);
+	const restore = createRestore(assets, deps.storage, state);
 	return {
 		...editing,
 		...createIncoming(importFiles, editing, state),
-		flush: autosave.flush,
+		/** 올린 원본 파일의 크기 (바이트) */
+		bytesOf: (id: string) => assets.blobOf(id)?.size ?? 0,
+		flush: background.flush,
 		select: (selection: SlotRef | null) => state.patch({ selection }),
 		/** 칸을 다루지 않는 패널로 가면 고른 칸을 놓는다. 손가락으로 용지를 다시 넘길 수 있게 된다 */
 		showPanel: (panel: PanelName | null) =>
@@ -232,11 +268,17 @@ export function createPrintSession({ decode, storage }: SessionDeps) {
 		/** 저장한 작업을 불러온다. 돌려준 함수는 남은 저장을 마치고 이미지를 놓아준다 */
 		start: () => {
 			let active = true;
-			state.patch({ status: "loading" });
-			void restore(() => active);
+			state.patch({ ...NO_RENDITIONS, status: "loading" });
+			const open = async () => {
+				await restore(() => active);
+				if (active) {
+					background.optimize();
+				}
+			};
+			void open();
 			return () => {
 				active = false;
-				autosave.flush();
+				background.stop();
 				assets.release();
 			};
 		},

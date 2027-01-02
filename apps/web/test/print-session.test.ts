@@ -13,6 +13,7 @@ import {
 	vi,
 } from "vite-plus/test";
 
+import type { ImageOptimizer } from "../src/features/widgets/ui/print/image-optimizer";
 import { createPrintSession } from "../src/features/widgets/ui/print/print-session";
 import type { PrintStorage } from "../src/features/widgets/ui/print/print-storage";
 
@@ -41,8 +42,18 @@ const REPEAT: ImportSetup = {
 };
 const poster = () => new File(["poster"], "poster.png", { type: "image/png" });
 
-async function startSession(storage: PrintStorage, decoder = decode) {
-	const session = createPrintSession({ decode: decoder, storage });
+/** 워커를 쓸 수 없는 브라우저 */
+const noWorker: ImageOptimizer = {
+	optimize: () => Promise.resolve(null),
+	stop: () => {},
+};
+
+async function startSession(
+	storage: PrintStorage,
+	decoder = decode,
+	optimizer = noWorker,
+) {
+	const session = createPrintSession({ decode: decoder, optimizer, storage });
 	const stop = session.start();
 	await vi.advanceTimersByTimeAsync(0);
 	const current = (): PrintDocument => session.store.get().history.present;

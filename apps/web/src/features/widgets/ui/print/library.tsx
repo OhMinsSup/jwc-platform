@@ -10,6 +10,7 @@ import { EditorPanel } from "./editor-panel";
 import { allowImageDrop, droppedImage, IMAGE_DRAG_TYPE } from "./image-drag";
 import { OrderButtons } from "./order-buttons";
 import {
+	useImageUrl,
 	usePrintDocument,
 	usePrintSession,
 	usePrintState,
@@ -94,6 +95,7 @@ function UploadButton() {
 
 function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 	const session = usePrintSession();
+	const url = useImageUrl(image.id);
 	return (
 		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 끌기는 마우스용 지름길이다. 키보드·화면 낭독기는 안의 버튼으로 같은 일을 한다
 		<li
@@ -130,7 +132,7 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 					decoding="async"
 					draggable={false}
 					loading="lazy"
-					src={session.urlOf(image.id)}
+					src={url}
 				/>
 				<span className="type-label2 min-w-0 truncate">{image.name}</span>
 			</Button>

@@ -1,6 +1,7 @@
-import { LIMITS } from "@jwc/print-editor/document";
+import { LIMITS, SAFE_MARGIN } from "@jwc/print-editor/document";
 import type { Paper } from "@jwc/print-editor/document";
 import { slotCount } from "@jwc/print-editor/paper";
+import { initialPaper, resetMargins } from "@jwc/print-editor/reset";
 import { Disclosure } from "@jwc/ui-patterns/components/form-controls";
 
 import { EditorPanel } from "./editor-panel";
@@ -39,7 +40,7 @@ export function MarginPanel() {
 	const paper = usePrintDocument((doc) => doc.paper);
 	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
 	return (
-		<EditorPanel title="여백">
+		<EditorPanel reset={resetMargins} title="여백">
 			<div className="space-y-2">
 				<ValueGrid>
 					<EvenMargin margin={paper.margin} />
@@ -47,7 +48,9 @@ export function MarginPanel() {
 				</ValueGrid>
 				<p className="text-muted-foreground type-caption1 text-pretty">
 					{booklet ? "가운데 여백은 접는 선 양쪽에 반씩 들어갑니다. " : ""}
-					프린터가 가장자리를 못 찍으면 네 변을 3~5mm로 늘립니다.
+					네 변은 프린터가 못 찍는 가장자리라 {SAFE_MARGIN}mm 이상을 권합니다.
+					그래도 잘리면 더 늘립니다. 이미지가 칸보다 좁으면 남는 자리도 여백처럼
+					보입니다.
 				</p>
 				<SideMargins booklet={booklet} paper={paper} />
 			</div>
@@ -61,6 +64,7 @@ function EvenMargin({ margin }: Pick<Paper, "margin">) {
 	return (
 		<ValueField
 			{...LIMITS.margin}
+			initial={SAFE_MARGIN}
 			label="네 변 여백"
 			onChange={(value, stepping) => {
 				const all = { bottom: value, left: value, right: value, top: value };
@@ -76,6 +80,7 @@ function EvenMargin({ margin }: Pick<Paper, "margin">) {
 /** 이미지 사이가 있는 방향만 보인다. 둘뿐이면 그 사이가 종이의 가운데다 */
 function GapValues({ paper }: { paper: Paper }) {
 	const change = useChangePaper();
+	const initial = initialPaper(paper.orientation);
 	const pair = slotCount(paper) === 2;
 	const gaps = [
 		{
@@ -94,6 +99,7 @@ function GapValues({ paper }: { paper: Paper }) {
 		.map(({ key, label }) => (
 			<ValueField
 				{...LIMITS.gap}
+				initial={initial[key]}
 				key={key}
 				label={label}
 				onChange={(value, stepping) =>
@@ -116,6 +122,7 @@ function SideMargins({ booklet, paper }: { booklet: boolean; paper: Paper }) {
 					({ label, sides }) => (
 						<ValueField
 							{...LIMITS.margin}
+							initial={SAFE_MARGIN}
 							key={label}
 							label={label}
 							onChange={(value, stepping) => {

@@ -4,6 +4,7 @@ import { commonFit, fitAll } from "@jwc/print-editor/edit-all";
 import { arrangeAll } from "@jwc/print-editor/edits";
 import { gridChoices } from "@jwc/print-editor/grid";
 import { MIN_SLOT, slotSize } from "@jwc/print-editor/paper";
+import { initialPaper, resetLayout } from "@jwc/print-editor/reset";
 import { Disclosure } from "@jwc/ui-patterns/components/form-controls";
 
 import { ArrangeChoice } from "./arrange-choice";
@@ -28,6 +29,7 @@ export function LayoutPanel() {
 	return (
 		<EditorPanel
 			description={`한 칸 ${width.toFixed(1)} × ${height.toFixed(1)}mm`}
+			reset={resetLayout}
 			title="배치"
 		>
 			<ArrangeAll />
@@ -94,12 +96,14 @@ const DIVISIONS = [
 
 function CustomGrid({ paper }: { paper: Paper }) {
 	const change = useChangePaper();
+	const initial = initialPaper(paper.orientation);
 	return (
 		<Disclosure contentClassName="space-y-2 pt-2" label="칸 수 직접 정하기">
 			<ValueGrid>
 				{DIVISIONS.map(({ key, label }) => (
 					<ValueField
 						{...LIMITS[key]}
+						initial={initial[key]}
 						integer
 						key={key}
 						label={label}

@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Canvas } from "./canvas";
+import { DropOverlay } from "./drop-overlay";
 import { DuplexGuide } from "./duplex-guide";
+import { EdgeWarning } from "./edge-warning";
+import { createImageOptimizer } from "./image-optimizer";
 import { ImportDialog } from "./import-dialog";
 import { PanelSheet, SHEET_SPACE_CLASS } from "./panel-sheet";
 import {
@@ -42,7 +45,11 @@ async function decodeImage(url: string): Promise<Size | null> {
 export function PrintEditor({ title }: { title: string }) {
 	// oxlint-disable-next-line react/hook-use-state -- 세션은 마운트 동안 교체하지 않는다. useState로 인스턴스 수명을 보장한다.
 	const [session] = useState(() =>
-		createPrintSession({ decode: decodeImage, storage: indexedDbStorage() }),
+		createPrintSession({
+			decode: decodeImage,
+			optimizer: createImageOptimizer(),
+			storage: indexedDbStorage(),
+		}),
 	);
 	// 저장한 작업(IndexedDB)과 blob 주소는 React 밖 자원이라 화면과 수명을 맞춘다
 	useEffect(() => session.start(), [session]);
@@ -92,6 +99,7 @@ function ImageFiles({ children }: { children: ReactNode }) {
 				target="document"
 			>
 				{children}
+				<DropOverlay />
 			</FileInputDropzone>
 		</FileInput>
 	);
@@ -109,6 +117,7 @@ function Workspace() {
 		>
 			<RejectedFiles />
 			<DuplexGuide />
+			<EdgeWarning />
 			<Canvas />
 			<PrintReminder />
 		</div>
