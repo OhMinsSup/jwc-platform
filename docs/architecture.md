@@ -14,7 +14,7 @@ read_when: 저장소를 처음 볼 때, 어느 패키지를 고쳐야 할지 모
 ## 요약
 
 - **Formpass**(`jwc-form`)는 폼 정의(JSON)에서 공개 신청 화면·검증·회비·응답 시트·SMS 알림을 파생하는 서비스입니다.
-- **배치**: Cloudflare Workers(Void + TanStack Start, `apps/web`) 하나가 공개 화면, 관리자 콘솔, 서버 함수, SMS 큐 소비자, 정리 크론을 함께 처리합니다.
+- **배치**: Cloudflare Workers(Void + TanStack Start, `apps/web`) 하나가 공개 화면, 관리자 콘솔, 서버 함수, SMS·웹푸시 큐 소비자, 크론(정리, 입금 확인 푸시)을 함께 처리합니다.
 - **데이터 소유권**: 폼 초안·불변 발행 버전·응답 식별 키·쓰기 락·발송 기록·관리자 인증·감사는 **D1**(`@jwc/db`), 답변 원문과 납입 여부 원본은 **`SubmissionStore`**(기본 Google Sheets)입니다.
 - **의존 방향**: `routes → features → platform → packages`, `features/*/domain|model`은 I/O·UI·바깥 계층을 모르고, 패키지는 앱을 모릅니다(`vite.config.ts` 린트로 강제).
 - **재노출 금지**: 모든 심볼은 정의한 파일에서 subpath로 직접 import합니다(`jwc/no-reexport`).
@@ -43,8 +43,8 @@ flowchart LR
   admin["관리자 브라우저"] -- "https (Better Auth 쿠키)" --> worker
   subgraph cf["Cloudflare Workers (apps/web · Void)"]
     worker["TanStack Start SSR · 서버 함수"]
-    queue["Queue 소비자 (queues/sms.ts)"]
-    cron["Cron (crons/maintenance.ts · 매일 00:30 UTC)"]
+    queue["Queue 소비자 (queues/sms.ts · queues/push.ts)"]
+    cron["Cron (crons/maintenance.ts · 매일 00:30 UTC<br/>crons/payment-push-sync.ts · 3시간마다)"]
   end
   worker --> d1[("D1 (@jwc/db)")]
   cron --> d1

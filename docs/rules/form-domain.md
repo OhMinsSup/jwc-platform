@@ -34,16 +34,16 @@ flowchart LR
 
 ## 핵심 도메인 불변식
 
-| 개념                           | 규칙                                                                                                  | 단일 소스                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Anchor Field (기준 질문)**   | 식별(`identity`)·연락처(`contact`)·회비(`payment`)·진입(`entry`)은 항상 표시되는 필수 질문만 허용     | `packages/form-core/src/definition/anchors.ts`                                                    |
-| **조건 분기 (`showIf`)**       | 앞쪽 필드만 참조 가능(무결성 검사로 순환 차단, 단일 패스 평가)                                        | `packages/form-core/src/logic/visibility.ts`                                                      |
-| **Entry Question (진입 질문)** | 첫 페이지의 첫 예/아니오 질문(`entry.fieldId`). 폼 모드에선 팝업, 채팅 모드에선 첫 대화 문항으로 질문 | `packages/form-core/src/definition/definition.ts`                                                 |
-| **Presentation (표시 방식)**   | `presentation.mode` (`"form"` 기본 / `"chat"` 에이전트 채팅). 생략된 기존 정의는 `"form"` 유지        | `packages/form-core/src/definition/definition.ts`, `packages/form-core/src/logic/conversation.ts` |
-| **Payment Exemption (면제)**   | `payment.exemption.fieldId`가 참이면 0원·면제 라벨(예: `VIP`), 미납으로 세지 않음                     | `packages/form-core/src/payment.ts`                                                               |
-| **Form Acceptance (접수)**     | `status === "open"`이면서 `closesAt` 이하일 때만 접수 허용                                            | `packages/form-core/src/definition/acceptance.ts`                                                 |
-| **시트 셀 코덱**               | 날짜/시간 = 일련번호, number = 숫자, 나머지 = 글자. 색·너비·VIP 행 강조 서식은 저장소 어댑터          | `packages/form-core/src/sheet/cells.ts`, `packages/submission-store/src/sheets/sheet-style.ts`    |
-| **참조 전파 (편집기)**         | 질문 id·선택지 값 변경/삭제 시 `showIf`·기준 질문·알림 문구에 연쇄 반영                               | `packages/form-builder/src/{references,option-references}.ts`                                     |
+| 개념                           | 규칙                                                                                                  | 단일 소스                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Anchor Field (기준 질문)**   | 식별(`identity`)·연락처(`contact`)·회비(`payment`)·진입(`entry`)은 항상 표시되는 필수 질문만 허용     | `packages/form-core/src/definition/anchors.ts`                                                        |
+| **조건 분기 (`showIf`)**       | 앞쪽 필드만 참조 가능(무결성 검사로 순환 차단, 단일 패스 평가)                                        | `packages/form-core/src/logic/visibility.ts`                                                          |
+| **Entry Question (진입 질문)** | 첫 페이지의 첫 예/아니오 질문(`entry.fieldId`). 폼 모드에선 팝업, 채팅 모드에선 첫 대화 문항으로 질문 | `packages/form-core/src/definition/definition.ts`                                                     |
+| **Presentation (표시 방식)**   | `presentation.mode` (`"form"` 기본 / `"chat"` 에이전트 채팅). 생략된 기존 정의는 `"form"` 유지        | `packages/form-core/src/definition/definition.ts`, `packages/form-core/src/logic/conversation.ts`     |
+| **Payment Exemption (면제)**   | `payment.exemption.fieldId`가 참이면 0원·면제 라벨(예: `VIP`), 미납으로 세지 않음                     | `packages/form-core/src/payment.ts`                                                                   |
+| **Form Acceptance (접수)**     | `status === "open"`이면서 `closesAt` 이하일 때만 접수 허용                                            | `packages/form-core/src/definition/acceptance.ts`                                                     |
+| **시트 셀 코덱**               | 날짜/시간 = 일련번호, number = 숫자, 나머지 = 글자. 색·너비·VIP 행 강조 서식은 저장소 어댑터          | `packages/form-core/src/sheet/cells.ts`, `packages/submission-store/src/google-sheets/sheet-style.ts` |
+| **참조 전파 (편집기)**         | 질문 id·선택지 값 변경/삭제 시 `showIf`·기준 질문·알림 문구에 연쇄 반영                               | `packages/form-builder/src/{references,option-references}.ts`                                         |
 
 ## 새 필드 타입 추가 체크리스트
 
@@ -51,7 +51,7 @@ flowchart LR
 | ---- | ------------------------------------------------------------------------ | --------------------------------- |
 | 1    | `packages/form-core/src/definition/fields.ts`                            | Zod 필드 정의 스키마              |
 | 2    | `packages/form-core/src/field-types/registry.ts`                         | 검증·포맷·시트 코덱(`sheet`) 항목 |
-| 3    | `packages/submission-store/src/sheets/sheet-style.ts`                    | `FIELD_WIDTHS` 열 너비            |
+| 3    | `packages/submission-store/src/google-sheets/sheet-style.ts`             | `FIELD_WIDTHS` 열 너비            |
 | 4    | `packages/form-builder/src/{field-catalog,property-specs,conditions}.ts` | 편집기 카탈로그·속성·조건 규칙 표 |
 | 5    | `apps/web/src/features/form-engine/`                                     | 공개 폼 입력 렌더러 표            |
 

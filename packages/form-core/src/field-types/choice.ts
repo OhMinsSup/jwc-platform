@@ -19,6 +19,24 @@ function valueFromLabel(field: ChoiceField, text: string): string {
 
 const MULTI_SEPARATOR = ", ";
 
+/** 쉼표로 이은 이름들을 나눈다. 쉼표가 든 이름은 통째로 알아보고, 모르는 글자는 쉼표까지 읽는다 */
+function splitLabels(field: ChoiceField, text: string): string[] {
+	const labels = field.options
+		.map(({ label }) => label.trim())
+		.toSorted((a, b) => b.length - a.length);
+	const parts: string[] = [];
+	let rest = text.trim();
+	while (rest !== "") {
+		const head = rest;
+		const part =
+			labels.find((label) => head === label || head.startsWith(`${label},`)) ??
+			head.slice(0, `${head},`.indexOf(","));
+		parts.push(part.trim());
+		rest = head.slice(part.length + 1).trim();
+	}
+	return parts.filter(Boolean);
+}
+
 /** 선택지 값 목록. 1개 이상임은 정의 스키마(options.min(1))가 보장한다 */
 function optionValues(field: ChoiceField): string[] {
 	return field.options.map((option) => option.value);
@@ -56,11 +74,7 @@ export const multiChoiceSpec: FieldTypeSpec<FieldOf<"multi_choice">> = {
 			.map((item) => labelOf(field, item))
 			.join(MULTI_SEPARATOR),
 	fromText: (field, text) =>
-		text
-			.split(",")
-			.map((part) => part.trim())
-			.filter(Boolean)
-			.map((part) => valueFromLabel(field, part)),
+		splitLabels(field, text).map((part) => valueFromLabel(field, part)),
 	// 여러 개를 고르므로 드롭다운(값 하나)을 걸지 않는다
 	sheet: { value: "text" },
 };

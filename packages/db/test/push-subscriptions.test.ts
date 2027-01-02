@@ -63,7 +63,7 @@ describe("@jwc/db 웹푸시 구독 저장소 계약", () => {
 		});
 		await expect(pushRepo.existsForDevice("s1", "dev-1")).resolves.toBe(true);
 		await expect(pushRepo.countByFormId("f1")).resolves.toBe(1);
-		await expect(pushRepo.listBySubmissionIds(["s1"])).resolves.toMatchObject([
+		await expect(pushRepo.listByFormId("f1")).resolves.toMatchObject([
 			{ id: "p2", encryptedSubscription: "enc-2" },
 		]);
 		await formsRepo.deleteForm("f1");

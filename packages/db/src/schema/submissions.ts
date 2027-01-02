@@ -38,7 +38,7 @@ export const submissionKeys = sqliteTable(
 	],
 );
 
-/** SMS 발송 사실. 큐의 중복 발송은 idempotencyKey로 막고 알림 상태는 여기서 파생한다. */
+/** SMS 발송 사실. 큐의 중복 발송은 idempotencyKey로 막는다. */
 export const messageLog = sqliteTable(
 	"message_log",
 	{

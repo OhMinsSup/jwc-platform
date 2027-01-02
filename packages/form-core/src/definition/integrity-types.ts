@@ -24,10 +24,12 @@ export interface DefinitionShape {
 	};
 }
 
-/** 시트 헤더 규칙: 편집·발행용과 저장된 정의용이 다르다 (definition.ts) */
+/** 시트에 적히는 이름의 규칙: 편집·발행용과 저장된 정의용이 다르다 (definition.ts) */
 export interface HeaderRules {
 	/** 질문이 시트에서 쓰는 헤더들 (일시 질문은 날짜·시간 열 이름까지) */
 	headersOf: (field: FieldDef) => readonly string[];
 	/** 질문 헤더로 쓸 수 없는 이름 */
 	reservedHeaders: readonly string[];
+	/** 선택지 이름이 겹치는 것을 막는다. 시트에는 이름을 적어, 겹치면 어느 선택지인지 되읽을 수 없다 */
+	uniqueLabels: boolean;
 }

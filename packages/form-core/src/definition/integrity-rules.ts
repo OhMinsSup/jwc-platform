@@ -1,4 +1,5 @@
 import { isChoiceField, isDisplayOnly } from "./fields";
+import type { FieldDef } from "./fields";
 import type {
 	DefinitionShape,
 	HeaderRules,
@@ -37,6 +38,16 @@ export function checkNotifications(
 	return issues;
 }
 
+/** 답 대신 시트에 적히는 이름들 */
+function answerLabels(field: FieldDef): string[] {
+	if (isChoiceField(field)) {
+		return field.options.map(({ label }) => label.trim());
+	}
+	return field.type === "boolean"
+		? [field.trueLabel.trim(), field.falseLabel.trim()]
+		: [];
+}
+
 export function checkFieldRules(
 	definition: DefinitionShape,
 	rules: HeaderRules,
@@ -69,6 +80,13 @@ export function checkFieldRules(
 			issues.push({
 				path: ["fields", index, "options"],
 				message: "옵션 값이 중복됩니다",
+			});
+		}
+		const labels = rules.uniqueLabels ? answerLabels(field) : [];
+		if (new Set(labels).size !== labels.length) {
+			issues.push({
+				path: ["fields", index, "options"],
+				message: "선택지 이름이 겹칩니다",
 			});
 		}
 	}

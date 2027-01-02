@@ -22,6 +22,26 @@ export interface PublishedForm {
 	versionId: string;
 }
 
+/** 저장된 버전의 정의를 검증한다. 손상됐으면 기록하고 not_found를 던진다 */
+function definitionOf(
+	formId: string,
+	version: { definition: unknown; id: string },
+): FormDefinition {
+	const parsed = parseStoredFormDefinition(version.definition);
+	if (!parsed.ok) {
+		log.error("definition.corrupted", {
+			formId,
+			versionId: version.id,
+			issues: parsed.issues.length,
+		});
+		throw domainError(
+			"not_found",
+			"폼 정의가 손상되었습니다. 관리자에게 문의해주세요",
+		);
+	}
+	return parsed.definition;
+}
+
 /**
  * 발행된 정의 로드. DB에 저장된 값도 경계에서 다시 검증한다
  * (스키마 버전 변경이나 수동 수정으로 깨진 데이터를 런타임에 신뢰하지 않기 위함).
@@ -32,22 +52,10 @@ export function parsePublishedRow(
 	if (!row) {
 		throw domainError("not_found", "폼을 찾을 수 없습니다");
 	}
-	const parsed = parseStoredFormDefinition(row.version.definition);
-	if (!parsed.ok) {
-		log.error("definition.corrupted", {
-			formId: row.form.id,
-			versionId: row.version.id,
-			issues: parsed.issues.length,
-		});
-		throw domainError(
-			"not_found",
-			"폼 정의가 손상되었습니다. 관리자에게 문의해주세요",
-		);
-	}
 	return {
 		form: row.form,
 		versionId: row.version.id,
-		definition: parsed.definition,
+		definition: definitionOf(row.form.id, row.version),
 		sheet: resolveSheet(row.form, defaultSpreadsheetId()),
 	};
 }
@@ -78,19 +86,7 @@ export async function loadPublishedDefinition(
 	if (!version) {
 		throw domainError("not_found", "발행된 폼 버전을 찾을 수 없습니다");
 	}
-	const parsed = parseStoredFormDefinition(version.definition);
-	if (!parsed.ok) {
-		log.error("definition.corrupted", {
-			formId,
-			versionId,
-			issues: parsed.issues.length,
-		});
-		throw domainError(
-			"not_found",
-			"폼 정의가 손상되었습니다. 관리자에게 문의해주세요",
-		);
-	}
-	return parsed.definition;
+	return definitionOf(formId, version);
 }
 
 export async function publishedFormBySlug(

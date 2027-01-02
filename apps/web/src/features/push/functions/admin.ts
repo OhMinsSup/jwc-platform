@@ -70,7 +70,7 @@ export const sendFormPushFn = createServerFn({ method: "POST" })
 						data.audience,
 					);
 					const queuedCount = await enqueueAnnouncementPush(
-						targetIds,
+						{ formId: data.formId, submissionIds: targetIds },
 						data.title,
 						data.body,
 					);

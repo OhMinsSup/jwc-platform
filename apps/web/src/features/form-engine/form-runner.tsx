@@ -112,7 +112,11 @@ function useEditableDefinition(props: FormRunnerProps) {
 				: props.definition,
 		[active, props.definition],
 	);
-	return { definition, editId: active?.submissionId };
+	return {
+		definition,
+		editId: active?.submissionId,
+		masked: active?.masked,
+	};
 }
 
 /** 초안 쓰기 핸들러 (slug마다 고정) */
@@ -131,8 +135,10 @@ function useRunnerBindings(
 	editable: ReturnType<typeof useEditableDefinition>,
 ) {
 	const { onStepChange, preview = false, slug } = props;
-	const { definition, editId } = editable;
-	const answers = useDraft(slug);
+	const { definition, editId, masked } = editable;
+	const draft = useDraft(slug);
+	// 잠긴 질문에 답이 있다는 것을 알아야 그 답을 보고 나오는 질문이 숨지 않는다. 서버는 가린 값을 버리고 저장된 값을 쓴다
+	const answers = useMemo(() => ({ ...draft, ...masked }), [draft, masked]);
 	const human = useHumanCheck(
 		preview ? null : (props.turnstileSiteKey ?? null),
 	);

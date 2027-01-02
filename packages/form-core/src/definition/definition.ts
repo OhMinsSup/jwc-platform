@@ -153,12 +153,14 @@ function definitionSchema(rules: HeaderRules) {
  */
 export const FormDefinitionSchema = definitionSchema({
 	reservedHeaders: SYSTEM_COLUMN_HEADERS,
+	uniqueLabels: true,
 	headersOf: (field) => fieldSheetColumns(field).map((column) => column.header),
 });
 
 /** 저장된 정의를 읽을 때 쓰는 스키마: STORED_RESERVED_HEADERS만 막고, 헤더 겹침은 질문당 대표 열 하나로 판정한다 */
 const StoredFormDefinitionSchema = definitionSchema({
 	reservedHeaders: STORED_RESERVED_HEADERS,
+	uniqueLabels: false,
 	// 나눈 열 이름이 다른 질문과 겹치면 시트에서 앞선 열이 이긴다 (sheet/columns.ts)
 	headersOf: (field) => [columnHeaderOf(field)],
 });

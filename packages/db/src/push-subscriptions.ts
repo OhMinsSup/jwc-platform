@@ -3,7 +3,7 @@ import {
 	count,
 	desc,
 	eq,
-	inArray,
+	getTableColumns,
 	isNotNull,
 	isNull,
 	notInArray,
@@ -21,7 +21,6 @@ import { pushSubscriptions, submissionKeys } from "./schema/submissions";
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 type PushSubscriptionInsert = typeof pushSubscriptions.$inferInsert;
 
-const IN_CHUNK_SIZE = 80;
 /** 신청 1건당 유지하는 최대 기기 구독 수 (증폭·남용 방지, 초과 시 오래된 구독 정리) */
 export const MAX_SUBSCRIPTIONS_PER_SUBMISSION = 5;
 
@@ -95,35 +94,18 @@ async function existsForDevice(
 	return row !== undefined;
 }
 
-async function listBySubmissionIds(
+async function listByFormId(
 	db: Database,
-	submissionIds: readonly string[],
+	formId: string,
 ): Promise<PushSubscriptionRow[]> {
-	if (submissionIds.length === 0) {
-		return [];
-	}
-	if (submissionIds.length <= IN_CHUNK_SIZE) {
-		return await db
-			.select()
-			.from(pushSubscriptions)
-			.where(inArray(pushSubscriptions.submissionId, submissionIds));
-	}
-	const queries = [];
-	for (let i = 0; i < submissionIds.length; i += IN_CHUNK_SIZE) {
-		const chunk = submissionIds.slice(i, i + IN_CHUNK_SIZE);
-		queries.push(
-			db
-				.select()
-				.from(pushSubscriptions)
-				.where(inArray(pushSubscriptions.submissionId, chunk)),
-		);
-	}
-	const [first, ...rest] = queries;
-	if (!first) {
-		return [];
-	}
-	const groups = await db.batch([first, ...rest]);
-	return groups.flat();
+	return await db
+		.select(getTableColumns(pushSubscriptions))
+		.from(pushSubscriptions)
+		.innerJoin(
+			submissionKeys,
+			eq(pushSubscriptions.submissionId, submissionKeys.id),
+		)
+		.where(eq(submissionKeys.formId, formId));
 }
 
 async function countByDeviceId(
@@ -206,8 +188,7 @@ export function createPushSubscriptionsRepository(db: Database) {
 				.select()
 				.from(pushSubscriptions)
 				.where(eq(pushSubscriptions.submissionId, submissionId)),
-		listBySubmissionIds: (submissionIds: readonly string[]) =>
-			listBySubmissionIds(db, submissionIds),
+		listByFormId: (formId: string) => listByFormId(db, formId),
 		countByDeviceId: (deviceId: string) => countByDeviceId(db, deviceId),
 		countByFormId: (formId: string) => countByFormId(db, formId),
 		listPendingPaymentPushCandidates: () =>
