@@ -104,7 +104,7 @@ function placementRank(column: SheetColumn): number {
 }
 
 /** 새 탭에 만드는 열들 (legacyOnly 열 제외) */
-function createdColumns(columns: readonly SheetColumn[]): SheetColumn[] {
+export function createdColumns(columns: readonly SheetColumn[]): SheetColumn[] {
 	return columns.filter(
 		(column) => column.kind === "system" || !column.legacyOnly,
 	);
@@ -181,6 +181,5 @@ export function columnCellOf(
 	return {
 		value: "text",
 		choices: SYSTEM_CELLS[column.key].choices?.(definition) ?? null,
-		parts: null,
 	};
 }

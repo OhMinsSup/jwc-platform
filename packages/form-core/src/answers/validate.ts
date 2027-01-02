@@ -61,8 +61,8 @@ function validateSlotRange(
 export function validateAnswers(
 	definition: FormDefinition,
 	raw: Record<string, unknown>,
-	layout: FormLayout = formLayout(definition),
 ): AnswerValidation {
+	const layout = formLayout(definition);
 	return validateSlotRange(layout, raw, 0, layout.fields.length);
 }
 

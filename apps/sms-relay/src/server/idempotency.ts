@@ -1,6 +1,6 @@
 import { RelayReplyBodySchema } from "@jwc/sms/relay";
 import type { RelayReply } from "@jwc/sms/relay";
-import { and, count, eq, gt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 
 import { replies } from "./db/schema";
 import type { RelaySqlite } from "./db/sqlite";
@@ -19,8 +19,6 @@ export interface IdempotencyStore {
 	/** 상태 확인: DB에 질의할 수 있으면 true */
 	ping: () => Promise<boolean>;
 	save: (key: string, reply: RelayReply, now: number) => Promise<void>;
-	/** 남아 있는 기록 수 (운영 점검·시험용) */
-	size: () => Promise<number>;
 }
 
 async function findReply(
@@ -64,10 +62,6 @@ export function createIdempotencyStore({
 				.insert(replies)
 				.values({ key, ...values })
 				.onConflictDoUpdate({ target: replies.key, set: values });
-		},
-		async size() {
-			const row = await db.select({ n: count() }).from(replies).get();
-			return row?.n ?? 0;
 		},
 		async ping() {
 			try {

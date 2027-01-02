@@ -6,7 +6,7 @@ Solapi 문자 발송 v4 REST 클라이언트입니다. SDK가 Node 전용이라 
 
 | 경로                 | 역할                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `@jwc/solapi/client` | `createSolapiClient`(HMAC-SHA256 인증 헤더, 키 재사용, 응답을 해석하지 않고 반환), `messageIdOf` |
+| `@jwc/solapi/client` | `createSolapiClient`(HMAC-SHA256 인증 헤더, 시간 제한, 응답을 해석하지 않고 반환), `messageIdOf` |
 
 ## 규칙
 

@@ -1,7 +1,12 @@
 import type { FormDefinition } from "../definition/definition";
 import type { FieldDef } from "../definition/fields";
 import type { SheetCell } from "./cells";
-import { headerRow, sheetPlan, systemColumnIndex } from "./columns";
+import {
+	createdColumns,
+	headerRow,
+	sheetPlan,
+	systemColumnIndex,
+} from "./columns";
 import type { SheetColumn, SheetPlan } from "./columns";
 import { createRowMigrator } from "./migration-cells";
 import type { MigratedCell } from "./migration-cells";
@@ -245,9 +250,7 @@ function planTargetLayout(input: SheetMigrationInput, plan: SheetPlan) {
 	const previousHeaders = new Set(
 		input.previousDefinition ? headerRow(input.previousDefinition) : [],
 	);
-	const created = plan.columns.filter(
-		(column) => column.kind === "system" || !column.legacyOnly,
-	);
+	const created = createdColumns(plan.columns);
 	const { mappings, consumedBy } = resolveMappings(
 		created,
 		new Set(sourceHeaders.filter(Boolean)),

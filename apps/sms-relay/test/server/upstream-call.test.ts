@@ -1,5 +1,3 @@
-import { once } from "node:events";
-
 import type { SolapiClient } from "@jwc/solapi/client";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -52,17 +50,11 @@ describe("Solapi 한 번 부르기", () => {
 		});
 	});
 
-	it("응답이 시간 제한을 넘으면 끊고 timeout", async () => {
-		const solapi: SolapiClient = {
-			// 응답 없이 기다리다 중단 신호가 오면 fetch처럼 TimeoutError로 실패한다
-			send: async (_message, options) => {
-				if (options?.signal) {
-					await once(options.signal, "abort");
-				}
-				throw new DOMException("시간 초과", "TimeoutError");
-			},
-		};
-		await expect(callUpstream(solapi, MESSAGE, 5)).resolves.toStrictEqual({
+	it("응답이 시간 제한을 넘으면 timeout", async () => {
+		const solapi = replying(() =>
+			Promise.reject(new DOMException("시간 초과", "TimeoutError")),
+		);
+		await expect(callUpstream(solapi, MESSAGE)).resolves.toStrictEqual({
 			kind: "timeout",
 		});
 	});

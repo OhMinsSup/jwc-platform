@@ -22,8 +22,3 @@ export interface RelayReply {
 	body: z.infer<typeof RelayReplyBodySchema>;
 	status: number;
 }
-
-/** 같은 요청을 다시 보내면 결과가 달라질 수 있는 상태: 429와 5xx */
-export function isRetryableStatus(status: number): boolean {
-	return status === 429 || status >= 500;
-}

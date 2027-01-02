@@ -84,13 +84,6 @@ describe("Solapi 직접 발송기", () => {
 		});
 	});
 
-	it("시간 제한 신호를 붙여 보낸다", async () => {
-		const fake = recordingFetch([Response.json({ messageId: "M1" })]);
-		const sender = createSolapiSender(SOLAPI, { fetch: fake.impl });
-		await sender.send("01012345678", "x");
-		expect(fake.calls[0]?.init.signal).toBeInstanceOf(AbortSignal);
-	});
-
 	it("연결 실패는 재시도할 수 있는 실패다", async () => {
 		const sender = createSolapiSender(SOLAPI, {
 			fetch: () => Promise.reject(new TypeError("fetch failed")),
