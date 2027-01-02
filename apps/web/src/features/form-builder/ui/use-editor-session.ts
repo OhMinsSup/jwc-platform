@@ -23,7 +23,23 @@ import type { SaveState } from "./toolbar";
 
 export type CommandOutcome =
 	| { ok: true; message: string }
-	| { ok: false; message: string };
+	| {
+			ok: false;
+			message: string;
+			/** 이 편집기를 연 뒤 다른 곳에서 초안을 저장해 멈췄다 */
+			stale?: boolean;
+	  };
+
+/** 서버 호출 자체는 라우트가 주입한다 (부수효과는 경계에) */
+export interface DraftServer {
+	/** 다른 곳에서 저장한 내용을 버리고 이 정의로 저장 */
+	onOverwrite: (definition: FormDefinition) => Promise<CommandOutcome>;
+	/** 저장된 초안을 발행 (호출 전에 편집기가 검증과 저장을 마친다) */
+	onPublish: () => Promise<CommandOutcome>;
+	/** 저장된 최신 초안으로 편집기를 다시 연다 */
+	onReload: () => Promise<CommandOutcome>;
+	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
+}
 
 /**
  * 편집 상태 + 파생 데이터.
@@ -80,21 +96,20 @@ export function useEditorState(
 	};
 }
 
-interface CommandDeps {
+interface CommandDeps extends DraftServer {
 	getDefinition: () => FormDefinition;
 	isDirty: () => boolean;
 	markPublished: () => void;
 	markSaved: (definition: FormDefinition) => void;
 	/** 발행 전 검증 실패 시 첫 오류로 안내 */
 	onInvalid: (issues: IssueIndex) => void;
-	onPublish: () => Promise<CommandOutcome>;
-	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
 }
 
 /** React 19 async useTransition + 중복 실행 방지 */
 function useBusyRunner() {
 	const [pending, startTransition] = useTransition();
 	const [notice, setNotice] = useState<string | null>(null);
+	const [stale, setStale] = useState(false);
 	const inFlightRef = useRef(false);
 
 	const run = (
@@ -105,14 +120,16 @@ function useBusyRunner() {
 			return Promise.resolve(false);
 		}
 		inFlightRef.current = true;
+		setStale(false);
 		// oxlint-disable-next-line promise/avoid-new -- startTransition(async)의 완료 bool을 호출자에게 돌려준다
 		return new Promise<boolean>((resolve) => {
 			startTransition(async () => {
 				let ok = false;
 				try {
-					const { ok: succeeded, message } = await action();
-					setNotice(message);
-					ok = succeeded;
+					const outcome = await action();
+					setNotice(outcome.message);
+					setStale(!outcome.ok && outcome.stale === true);
+					({ ok } = outcome);
 				} catch {
 					setNotice(fallbackMessage);
 				}
@@ -122,25 +139,31 @@ function useBusyRunner() {
 		});
 	};
 
-	return { busy: pending, notice, setNotice, run };
+	return {
+		busy: pending,
+		dismissStale: () => setStale(false),
+		notice,
+		run,
+		setNotice,
+		stale,
+	};
 }
 
-/** 저장/발행 명령. 서버 호출 자체는 라우트가 주입한다 (부수효과는 경계에) */
-export function useEditorCommands({
-	getDefinition,
-	isDirty,
-	markPublished,
-	markSaved,
-	onSave,
-	onPublish,
-	onInvalid,
-}: CommandDeps) {
-	const { busy, notice, setNotice, run } = useBusyRunner();
-
-	const save = async (): Promise<boolean> => {
+/** 초안 저장과, 다른 곳의 저장과 부딪혔을 때 고르는 명령 */
+function draftCommands(
+	{
+		getDefinition,
+		markSaved,
+		onOverwrite,
+		onReload,
+		onSave,
+	}: Omit<CommandDeps, "isDirty" | "markPublished" | "onInvalid" | "onPublish">,
+	run: ReturnType<typeof useBusyRunner>["run"],
+) {
+	const store = async (send: DraftServer["onSave"]): Promise<boolean> => {
 		const snapshot = getDefinition();
 		const ok = await run(
-			() => onSave(snapshot),
+			() => send(snapshot),
 			"저장하지 못했습니다. 잠시 후 다시 시도해주세요.",
 		);
 		if (ok) {
@@ -148,27 +171,44 @@ export function useEditorCommands({
 		}
 		return ok;
 	};
+	return {
+		overwrite: () => store(onOverwrite),
+		reload: () =>
+			run(
+				onReload,
+				"최신 초안을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+			),
+		save: () => store(onSave),
+	};
+}
+
+export function useEditorCommands(deps: CommandDeps) {
+	const { run, setNotice, ...status } = useBusyRunner();
+	const draft = draftCommands(deps, run);
 
 	const publish = async () => {
-		const fresh = validateDefinition(getDefinition());
+		const fresh = validateDefinition(deps.getDefinition());
 		if (fresh.total > 0) {
 			setNotice(
 				`고칠 곳 ${fresh.total}건이 있어 발행할 수 없습니다. 첫 오류로 이동합니다.`,
 			);
-			onInvalid(fresh);
+			deps.onInvalid(fresh);
 			return;
 		}
-		if (isDirty() && !(await save())) {
+		if (deps.isDirty() && !(await draft.save())) {
 			return;
 		}
 		if (
-			await run(onPublish, "발행하지 못했습니다. 잠시 후 다시 시도해주세요.")
+			await run(
+				deps.onPublish,
+				"발행하지 못했습니다. 잠시 후 다시 시도해주세요.",
+			)
 		) {
-			markPublished();
+			deps.markPublished();
 		}
 	};
 
-	return { busy, notice, save, publish };
+	return { ...draft, ...status, publish };
 }
 
 export function saveStateOf(busy: boolean, dirty: boolean): SaveState {

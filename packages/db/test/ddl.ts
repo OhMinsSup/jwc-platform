@@ -18,6 +18,7 @@ CREATE TABLE forms (
 	slug text NOT NULL UNIQUE,
 	status text DEFAULT 'draft' NOT NULL,
 	draft_definition text NOT NULL,
+	draft_revision integer DEFAULT 0 NOT NULL,
 	published_version_id text,
 	listed integer DEFAULT true NOT NULL,
 	spreadsheet_id text,

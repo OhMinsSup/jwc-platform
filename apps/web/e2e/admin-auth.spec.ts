@@ -19,24 +19,16 @@ import {
 	endReadyAdminSessionSql,
 	readyAdminSessionSql,
 } from "./auth-fixture";
+import {
+	CONSOLE_FORM_SLUGS,
+	deleteConsoleFormsSql,
+} from "./console-forms-fixture";
 import { executeE2ESql } from "./database";
+import {
+	assertOverwriteDraft,
+	assertReloadLatestDraft,
+} from "./draft-conflict-helpers";
 import { E2E_CHAT_FORM, E2E_FORM, E2E_VIP_FORM } from "./fixture";
-
-/** E2E 생성/삭제 테스트용 전용 주소. 다른 데이터와 섞이지 않게 끝나면 정리한다 */
-const CREATED_FORM_SLUG = "e2e-created-form";
-const DELETE_SETTINGS_SLUG = "e2e-delete-settings";
-const DELETE_LIST_SLUG = "e2e-delete-list";
-const CLEANUP_SLUGS = [
-	CREATED_FORM_SLUG,
-	DELETE_SETTINGS_SLUG,
-	DELETE_LIST_SLUG,
-]
-	.map((slug) => `'${slug}'`)
-	.join(", ");
-const deleteTestFormsSql = [
-	`DELETE FROM form_versions WHERE form_id IN (SELECT id FROM forms WHERE slug IN (${CLEANUP_SLUGS}));`,
-	`DELETE FROM forms WHERE slug IN (${CLEANUP_SLUGS});`,
-].join("\n");
 
 test.beforeEach(async () => {
 	executeE2ESql(await adminSeedSql(Date.now()));
@@ -135,7 +127,7 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 	});
 
 	test.afterEach(() => {
-		executeE2ESql(deleteTestFormsSql);
+		executeE2ESql(deleteConsoleFormsSql);
 	});
 
 	test("콘솔 화면 이동은 접근 확인을 다시 묻지 않고, 들어간 화면의 데이터만 읽는다", async ({
@@ -192,9 +184,23 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 		await submit.click();
 		await expect(dialog.getByRole("alert")).toBeVisible();
 		await expect(submit).toBeEnabled();
-		await slug.fill(CREATED_FORM_SLUG);
+		await slug.fill(CONSOLE_FORM_SLUGS.created);
 		await submit.click();
 		await expect(page).toHaveURL(/\/admin\/forms\/[^/]+$/u);
+	});
+
+	test("초안 충돌: 다른 탭이 먼저 저장했으면 덮어쓰지 않고 묻고, 최신 초안을 불러온다", async ({
+		page,
+		baseURL,
+	}) => {
+		await assertReloadLatestDraft(page, baseURL);
+	});
+
+	test("초안 충돌: 덮어쓰면 내 내용이 남고, 다른 탭은 보지 못한 초안을 발행하지 못한다", async ({
+		page,
+		baseURL,
+	}) => {
+		await assertOverwriteDraft(page, baseURL);
 	});
 
 	test("초대: 허용 목록에 없는 이메일은 거절을 안내하고 입력값을 남긴다", async ({
@@ -298,13 +304,13 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 	}) => {
 		await openConsole(page, baseURL);
 		await createFormFromConsole(page, {
-			slug: DELETE_SETTINGS_SLUG,
+			slug: CONSOLE_FORM_SLUGS.deletedFromSettings,
 			title: "설정 삭제 테스트",
 		});
 
 		await page.getByRole("link", { name: "설정" }).click();
 		await page.getByRole("button", { name: "폼 삭제" }).click();
-		await confirmDeleteDialog(page, DELETE_SETTINGS_SLUG);
+		await confirmDeleteDialog(page, CONSOLE_FORM_SLUGS.deletedFromSettings);
 		await expect(page).toHaveURL(/\/admin\/?$/u);
 		await expect(page.getByText("설정 삭제 테스트")).toHaveCount(0);
 
@@ -315,13 +321,13 @@ test.describe("인증을 마친 관리자 콘솔", () => {
 
 		await menuLink(page, "폼").click();
 		await createFormFromConsole(page, {
-			slug: DELETE_LIST_SLUG,
+			slug: CONSOLE_FORM_SLUGS.deletedFromList,
 			title: "목록 삭제 테스트",
 		});
 		await menuLink(page, "폼").click();
 		await expect(page.getByText("목록 삭제 테스트")).toBeVisible();
 		await page.getByRole("button", { name: "목록 삭제 테스트 삭제" }).click();
-		await confirmDeleteDialog(page, DELETE_LIST_SLUG);
+		await confirmDeleteDialog(page, CONSOLE_FORM_SLUGS.deletedFromList);
 		await expect(page.getByText("목록 삭제 테스트")).toHaveCount(0);
 	});
 });

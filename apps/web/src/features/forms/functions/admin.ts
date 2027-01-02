@@ -35,6 +35,8 @@ import { changeSheetLocation, responseSheetOf } from "../server/response-sheet";
 
 const TEMPLATE = z.enum(keysOf(FORM_TEMPLATES));
 const MAX_DRAFT_JSON = 500_000;
+/** 편집기가 불러온 초안의 번호 (forms.draft_revision) */
+const DRAFT_REVISION = z.int().nonnegative();
 
 /** 초안은 검증 실패 상태일 수 있으므로 제목만 방어적으로 꺼낸다 */
 function draftTitleText(title: unknown): string | undefined {
@@ -109,6 +111,7 @@ export const getFormSummaryFn = createServerFn({ method: "GET" })
 				status: form.status,
 				listed: form.listed,
 				published: form.publishedVersionId !== null,
+				draftRevision: form.draftRevision,
 				title: draftTitleText(form.draftTitle) ?? form.slug,
 				spreadsheetUrl: spreadsheetEditUrl(responseSheetOf(form).spreadsheetId),
 			};
@@ -133,6 +136,7 @@ export const getFormEditorFn = createServerFn({ method: "GET" })
 				published: form.publishedVersionId !== null,
 				/** 전송용 직렬화. 편집은 클라이언트에서 객체로 한다 */
 				draftJson: JSON.stringify(form.draftDefinition),
+				draftRevision: form.draftRevision,
 				publishedFieldIds: publishedFieldIdsFrom(publishedVersion?.definition),
 				spreadsheetUrl: spreadsheetEditUrl(responseSheetOf(form).spreadsheetId),
 			};
@@ -143,26 +147,31 @@ export const getFormEditorFn = createServerFn({ method: "GET" })
 export const saveDraftFn = createServerFn({ method: "POST" })
 	.middleware([adminOnly])
 	.validator(
-		z.object({ formId: ID, draftJson: z.string().max(MAX_DRAFT_JSON) }),
+		z.object({
+			formId: ID,
+			draftJson: z.string().max(MAX_DRAFT_JSON),
+			revision: DRAFT_REVISION,
+		}),
 	)
 	.handler(({ data }) =>
 		toResult("admin.saveDraft", async () => {
-			let draft: unknown;
+			let definition: unknown;
 			try {
-				draft = JSON.parse(data.draftJson);
+				definition = JSON.parse(data.draftJson);
 			} catch {
-				return {
-					valid: false as const,
-					issues: [{ path: "(json)", message: "JSON 문법 오류입니다" }],
-				};
+				throw domainError("invalid_input", "JSON 문법 오류입니다");
 			}
-			return await saveDraft(data.formId, draft, Date.now());
+			return await saveDraft(
+				data.formId,
+				{ definition, revision: data.revision },
+				Date.now(),
+			);
 		}),
 	);
 
 export const publishFormFn = createServerFn({ method: "POST" })
 	.middleware([adminOnly])
-	.validator(z.object({ formId: ID }))
+	.validator(z.object({ formId: ID, revision: DRAFT_REVISION }))
 	.handler(({ data, context }) =>
 		toResult("admin.publish", () =>
 			audited(
@@ -173,7 +182,7 @@ export const publishFormFn = createServerFn({ method: "POST" })
 					targetId: data.formId,
 					detail: { version },
 				}),
-				() => publishDraft(data.formId, context.admin.email, Date.now()),
+				() => publishDraft(data, context.admin.email, Date.now()),
 			),
 		),
 	);

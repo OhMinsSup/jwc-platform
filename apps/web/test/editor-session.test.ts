@@ -28,14 +28,18 @@ interface HarnessProps {
 	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
 }
 
+const onOverwrite = vi.fn<HarnessProps["onSave"]>();
+
 function Harness({ initial, onSave }: HarnessProps) {
 	const announcer = useRef<LiveRegionHandle>(null);
 	const session = useEditorState(initial, [], announcer);
 	const commands = useEditorCommands({
 		...session,
 		markSaved: session.setSaved,
-		onSave,
+		onOverwrite,
 		onPublish: () => Promise.resolve({ ok: true, message: "발행" }),
+		onReload: () => Promise.resolve({ ok: true, message: "불러옴" }),
+		onSave,
 		onInvalid: () => {
 			throw new Error("이 테스트의 정의는 모두 발행할 수 있습니다");
 		},
@@ -48,6 +52,16 @@ function Harness({ initial, onSave }: HarnessProps) {
 		null,
 		createElement("output", null, session.dirty ? "미저장" : "저장됨"),
 		createElement("samp", null, [...session.actions.lockedFieldIds].join(",")),
+		createElement("strong", null, commands.stale ? "부딪힘" : ""),
+		createElement(
+			"button",
+			{
+				onClick: () => {
+					void commands.overwrite();
+				},
+			},
+			"덮어쓰기",
+		),
 		createElement(
 			"button",
 			{
@@ -119,6 +133,9 @@ describe("편집·저장 세션", () => {
 	beforeEach(async () => {
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 		onSave.mockReset().mockResolvedValue({ ok: true, message: "저장 성공" });
+		onOverwrite
+			.mockReset()
+			.mockResolvedValue({ ok: true, message: "저장 성공" });
 		container = document.createElement("div");
 		// oxlint-disable-next-line unicorn/prefer-modern-dom-apis -- Workers의 HTMLRewriter.append와 DOM 타입 충돌을 피한다.
 		document.body.insertAdjacentElement("beforeend", container);
@@ -157,6 +174,20 @@ describe("편집·저장 세션", () => {
 		await click("편집");
 		await click("저장");
 		expect(container.querySelector("output")?.textContent).toBe("미저장");
+	});
+
+	it("다른 곳의 저장과 부딪히면 편집을 지키고, 덮어쓰기를 고르면 저장한다", async () => {
+		onSave.mockResolvedValue({ ok: false, message: "부딪힘", stale: true });
+		await click("편집");
+		await click("저장");
+		expect(container.querySelector("output")?.textContent).toBe("미저장");
+		expect(container.querySelector("strong")?.textContent).toBe("부딪힘");
+		await click("덮어쓰기");
+		expect(onOverwrite).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ title: "수정" }),
+		);
+		expect(container.querySelector("output")?.textContent).toBe("저장됨");
+		expect(container.querySelector("strong")?.textContent).toBe("");
 	});
 
 	it("저장 응답을 기다리며 추가한 편집은 미저장으로 남는다", async () => {

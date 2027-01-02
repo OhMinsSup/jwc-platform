@@ -85,6 +85,13 @@
       "when": 1797607282717,
       "tag": "20261218152122_flat_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798885139461,
+      "tag": "20270102101859_lowly_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

@@ -59,7 +59,17 @@ export async function applyDraftUpgrade(
 			{ fieldErrors },
 		);
 	}
-	await formsRepo.updateDraft(form.id, plan.definition, now);
+	const revision = await formsRepo.updateDraft(
+		form.id,
+		{ definition: plan.definition, revision: form.draftRevision },
+		now,
+	);
+	if (revision === undefined) {
+		throw domainError(
+			"stale_draft",
+			"그 사이 다른 곳에서 초안을 저장했습니다. 다시 시도해주세요",
+		);
+	}
 	log.info("form.draft_upgraded", {
 		formId: form.id,
 		changes: plan.summary.length,

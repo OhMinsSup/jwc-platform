@@ -50,12 +50,12 @@ flowchart LR
 
 ## D1 테이블 지도 (`@jwc/db`)
 
-| 스키마 모듈                  | 테이블                                                                     | 핵심 불변식                                                                                            |
-| ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `@jwc/db/schema/auth`        | `user`, `session`, `account`, `verification`                               | `user_bootstrap_uq` (최초 관리자 1명 부분 유니크), 사용자 삭제 시 연쇄 삭제                            |
-| `@jwc/db/schema/forms`       | `forms`, `form_versions`                                                   | 가상 생성 열(`spreadsheet_key`, `sheet_name_key`) 복합 유니크, 발행 버전 불변                          |
-| `@jwc/db/schema/submissions` | `submission_keys`, `message_log`, `push_subscriptions`                     | `(form_id, identity_hash)` 유니크, CAS 쓰기 락, `idempotency_key` 멱등 선점, 구독은 신청·기기마다 하나 |
-| `@jwc/db/schema/security`    | `rate_limit_buckets`, `admin_invites`, `audit_log`, `lookup_verifications` | 코드 해시만 저장, `audit_log`는 관리자 탈퇴 후에도 보존(FK 없음)                                       |
+| 스키마 모듈                  | 테이블                                                                     | 핵심 불변식                                                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `@jwc/db/schema/auth`        | `user`, `session`, `account`, `verification`                               | `user_bootstrap_uq` (최초 관리자 1명 부분 유니크), 사용자 삭제 시 연쇄 삭제                                           |
+| `@jwc/db/schema/forms`       | `forms`, `form_versions`                                                   | 가상 생성 열(`spreadsheet_key`, `sheet_name_key`) 복합 유니크, 발행 버전 불변, `draft_revision`이 같을 때만 초안 저장 |
+| `@jwc/db/schema/submissions` | `submission_keys`, `message_log`, `push_subscriptions`                     | `(form_id, identity_hash)` 유니크, CAS 쓰기 락, `idempotency_key` 멱등 선점, 구독은 신청·기기마다 하나                |
+| `@jwc/db/schema/security`    | `rate_limit_buckets`, `admin_invites`, `audit_log`, `lookup_verifications` | 코드 해시만 저장, `audit_log`는 관리자 탈퇴 후에도 보존(FK 없음)                                                      |
 
 ## `@jwc/db` 작성 규칙
 

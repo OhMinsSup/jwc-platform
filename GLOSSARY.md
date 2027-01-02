@@ -5,6 +5,7 @@
 ## 도메인 용어
 
 - **Form (폼)**: 신청을 받기 위한 단위. 초안(`draftDefinition`), 발행 버전(`publishedVersionId`), 접수 상태(`FormStatus`: `draft` | `open` | `closed`), 응답 시트 위치(`spreadsheetId`, `sheetName`)를 가진다.
+- **Draft Revision (초안 번호)**: 초안을 저장할 때마다 1씩 느는 번호(`forms.draft_revision`). 편집기는 자기가 연 번호를 함께 보내고, 그 사이 다른 곳에서 저장했으면 저장·발행을 `stale_draft`로 막아 어느 쪽을 남길지 관리자에게 묻는다.
 - **FormDefinition (폼 정의)**: JSON 데이터. 페이지, 질문(`FieldDef`), 표시 조건(`showIf`), 기준 질문(식별·연락처·회비), 알림 문구, 마감 일시(`closesAt`)·시간대(`timezone`)를 선언한다. 발행 후 버전 스냅샷(`form_versions`)은 불변이다.
 - **Form Layout (폼 레이아웃)**: 정의를 한 번 컴파일한 결과(`formLayout`, `@jwc/form-core/definition/layout`). 질문을 표시 순서의 **슬롯** 번호로 놓고, 슬롯별 검사기와 슬롯 번호로 바꾼 표시 조건(`SlotCondition`)을 함께 둔다. 표시·검증·대화 진행은 레이아웃과 답만 받는다 (ADR-0038).
 - **Form Responses (폼 응답 열기)**: 발행된 폼과 그 응답 시트에 묶인 저장소(`openFormResponses`, `features/forms/server/form-responses.ts`). 응답을 읽고 쓰는 서버 코드는 모두 여기서 저장소를 연다.
