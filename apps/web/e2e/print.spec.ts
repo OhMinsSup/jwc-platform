@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
 	PNG_BASE64,
@@ -16,6 +17,15 @@ import {
 test.beforeEach(async ({ page }) => {
 	await openEditor(page);
 });
+
+/** 모든 이미지의 맞춤을 고른다 */
+async function chooseFit(page: Page, name: string) {
+	await openPanel(page, "배치");
+	await page
+		.getByRole("radiogroup", { name: "모든 이미지 맞춤" })
+		.getByRole("radio", { name })
+		.click();
+}
 
 test("위치·각도·확대를 숫자로 넣고, 잘못된 값은 되돌린다", async ({ page }) => {
 	await upload(page, "square.png");
@@ -50,6 +60,7 @@ test("끌어서 옮긴 칸만 바뀌고, 한 번에 되돌리고 다시 실행�
 	page,
 }) => {
 	await upload(page, "square.png");
+	await chooseFit(page, "꽉 채우기");
 	const target = slot(page, "1장 1번 칸");
 	const start = await imageLeft(page, "1장 1번 칸");
 	const other = await imageLeft(page, "1장 2번 칸");
@@ -135,7 +146,7 @@ test("한 이미지의 편집을 모두에게 쓰고, 맞춤은 한 번에 바�
 	);
 	await page
 		.getByRole("radiogroup", { name: "맞춤", exact: true })
-		.getByRole("radio", { name: "전체 보이기" })
+		.getByRole("radio", { name: "꽉 채우기" })
 		.click();
 	await openPanel(page, "배치");
 	const all = page.getByRole("radiogroup", { name: "모든 이미지 맞춤" });

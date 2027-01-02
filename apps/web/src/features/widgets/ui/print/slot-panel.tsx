@@ -6,10 +6,12 @@ import {
 	adjusted,
 	cropOf,
 	dpiOf,
+	fitted,
 	normalizedAngle,
 	printedSize,
 } from "@jwc/print-editor/geometry";
 import type { Spot } from "@jwc/print-editor/geometry";
+import { resetPlacement } from "@jwc/print-editor/reset";
 import { Button } from "@jwc/ui/components/button";
 import { Slider } from "@jwc/ui/components/slider";
 import { CopyCheck, Images, Trash2 } from "lucide-react";
@@ -21,6 +23,7 @@ import { PlacementButtons } from "./placement-buttons";
 import {
 	usePrintDocument,
 	usePrintSession,
+	usePrintState,
 	useSelectedSlot,
 } from "./print-context";
 import type { SelectedSlot } from "./print-context";
@@ -46,7 +49,11 @@ export function SlotPanel() {
 		);
 	}
 	return (
-		<EditorPanel description={slot.name} title="고른 이미지">
+		<EditorPanel
+			description={slot.name}
+			reset={(doc) => resetPlacement(doc, slot.at)}
+			title="고른 이미지"
+		>
 			<FitChoice slot={slot} />
 			<ZoomControls key={slotKey(slot.at)} slot={slot} />
 			<PlacementButtons slot={slot} />
@@ -67,9 +74,7 @@ function FitChoice({ slot }: { slot: SelectedSlot }) {
 		<Choice
 			choices={FITS}
 			label="맞춤"
-			onChange={(fit) =>
-				change((current, spot) => adjusted(current, { fit, zoom: 1 }, spot))
-			}
+			onChange={(fit) => change((current, spot) => fitted(current, fit, spot))}
 			value={slot.placement.fit}
 		/>
 	);
@@ -86,6 +91,7 @@ function ZoomControls({ slot }: { slot: SelectedSlot }) {
 	return (
 		<div className="grid grid-cols-2 items-end gap-3 pointer-coarse:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 			<ValueField
+				initial={100}
 				label="크기"
 				max={LIMITS.zoom.max * 100}
 				min={LIMITS.zoom.min * 100}
@@ -147,6 +153,7 @@ function TransformValues({ slot }: { slot: SelectedSlot }) {
 			{VALUES.map(({ apply, key, ...field }) => (
 				<ValueField
 					{...field}
+					initial={0}
 					key={key}
 					onChange={(value, stepping) =>
 						change(
@@ -200,9 +207,15 @@ function percentText(ratio: number): string {
 	return `${(ratio * 100).toFixed(1)}%`;
 }
 
-function PrintQuality({ slot: { placement, spot } }: { slot: SelectedSlot }) {
+function PrintQuality({
+	slot: { imageId, placement, spot },
+}: {
+	slot: SelectedSlot;
+}) {
+	const made = usePrintState(({ renditions }) => renditions.get(imageId));
+	const kept = made ? made.width / spot.image.width : 1;
 	const crop = cropOf(placement, spot);
-	const dpi = Math.round(dpiOf(placement, spot));
+	const dpi = Math.round(dpiOf(placement, spot) * kept);
 	const { height, width } = printedSize(placement, spot);
 	return (
 		<dl className="type-label2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 tabular-nums">

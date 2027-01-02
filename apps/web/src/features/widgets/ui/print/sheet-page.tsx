@@ -9,7 +9,7 @@ import { paperSize, slotFrames } from "@jwc/print-editor/paper";
 import type { Frame } from "@jwc/print-editor/paper";
 import type { CSSProperties } from "react";
 
-import { usePrintSession } from "./print-context";
+import { useImageUrl } from "./print-context";
 
 function percent(value: number): string {
 	return `${value * 100}%`;
@@ -37,14 +37,14 @@ export function PlacedImage({
 	image: ImageInfo;
 	placement: Placement;
 }) {
-	const session = usePrintSession();
+	const url = useImageUrl(image.id);
 	const box = placedBox(placement, { frame, image });
 	return (
 		<img
 			alt={alt}
 			className="pointer-events-none absolute max-w-none select-none"
 			draggable={false}
-			src={session.urlOf(image.id)}
+			src={url}
 			style={{
 				height: percent(box.height),
 				left: percent(box.centerX),

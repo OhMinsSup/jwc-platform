@@ -15,6 +15,7 @@ export function createImageAssets() {
 			assets.set(id, { blob, url });
 			return url;
 		},
+		blobOf: (id: string): Blob | undefined => assets.get(id)?.blob,
 		/** 문서가 쓰는 이미지 파일만 */
 		blobsOf: ({ images }: PrintDocument): Map<string, Blob> =>
 			new Map(
