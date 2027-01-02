@@ -29,7 +29,12 @@ function memoryStorage(saved: Saved | null = null) {
 		held.saved = { document, images };
 		return Promise.resolve();
 	});
-	return { held, load: () => Promise.resolve(held.saved), save };
+	return {
+		claim: () => () => {},
+		held,
+		load: () => Promise.resolve(held.saved),
+		save,
+	};
 }
 
 const decode = (): Promise<Size | null> =>
@@ -180,7 +185,76 @@ describe("인쇄 편집 세션", () => {
 		});
 	});
 
+	describe("편집기를 떠난 뒤", () => {
+		it("열던 이미지가 늦게 열려도 저장한 작업을 건드리지 않는다", async () => {
+			const storage = memoryStorage();
+			const open = vi.fn<(size: Size) => void>();
+			let waits = false;
+			const { place, session, stop } = await startSession(storage, () =>
+				waits
+					? // oxlint-disable-next-line promise/avoid-new -- 다 열리는 때를 시험이 정한다
+						new Promise((resolve) => {
+							open.mockImplementation(resolve);
+						})
+					: decode(),
+			);
+			await place(3);
+			await vi.advanceTimersByTimeAsync(300);
+			const before = storage.held.saved;
+			waits = true;
+			const adding = session.addFiles([poster()]);
+			stop();
+			open({ height: 2, width: 1 });
+			await adding;
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(storage.held.saved).toBe(before);
+			expect(storage.held.saved?.images.size).toBe(3);
+		});
+	});
+
 	describe("저장소 문제", () => {
+		it("저장한 작업을 읽지 못했으면 새 편집으로 덮지 않는다", async () => {
+			const storage = memoryStorage();
+			const first = await startSession(storage);
+			await first.place(3);
+			await vi.advanceTimersByTimeAsync(300);
+			const before = storage.held.saved;
+			const { place, session } = await startSession({
+				...storage,
+				load: broken,
+			});
+			await place();
+			await vi.advanceTimersByTimeAsync(300);
+			expect(storage.held.saved).toBe(before);
+			expect(session.store.get()).toMatchObject({
+				status: "failed",
+				unsaved: "unread",
+			});
+		});
+
+		it("다른 탭에서 열면 이 탭은 더 저장하지 않는다", async () => {
+			const storage = memoryStorage();
+			const lose = vi.fn<() => void>();
+			const { place, session } = await startSession({
+				...storage,
+				claim: (onLost) => {
+					lose.mockImplementation(onLost);
+					return () => {};
+				},
+			});
+			await place();
+			await vi.advanceTimersByTimeAsync(300);
+			const before = storage.held.saved;
+			lose();
+			await place();
+			await vi.advanceTimersByTimeAsync(300);
+			expect(storage.held.saved).toBe(before);
+			expect(session.store.get()).toMatchObject({
+				status: "failed",
+				unsaved: "moved",
+			});
+		});
+
 		it("알 수 없는 모양의 저장 값은 버리고 빈 문서로 시작한다", async () => {
 			const storage = memoryStorage({
 				document: { old: 1 },
@@ -225,6 +299,7 @@ describe("인쇄 편집 세션", () => {
 
 		it("저장소를 쓸 수 없어도 편집할 수 있고 실패를 알린다", async () => {
 			const { current, place, session } = await startSession({
+				claim: () => () => {},
 				load: broken,
 				save: broken,
 			});

@@ -8,7 +8,7 @@ import {
 import { Library } from "./library";
 import { PANELS } from "./panels";
 import { usePrintSession, usePrintState } from "./print-context";
-import type { PanelName } from "./print-session";
+import type { PanelName } from "./print-state";
 
 /** 페이지를 스크롤하지 않아도 카드 전체가 보이는 높이까지만 커진다. 긴 내용은 카드 안에서 스크롤된다 */
 const CARD_CLASS =

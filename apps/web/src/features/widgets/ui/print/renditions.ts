@@ -4,8 +4,10 @@ import type { Rendition } from "@jwc/print-editor/quality";
 import type { ImageOptimizer } from "./image-optimizer";
 
 /** 원본 대신 화면과 인쇄물에 쓰는, 크기를 줄인 이미지 */
-export interface MadeImage {
+interface MadeImage {
 	bytes: number;
+	/** 지금 고른 화질로 인쇄하기에 모자라지 않음. 아니면 새로 만들 때까지 화면에만 쓴다 */
+	enough: boolean;
 	url: string;
 	width: number;
 }
@@ -32,7 +34,7 @@ interface RenditionDeps {
 
 interface Entry {
 	/** 줄이지 못했으면 null. 같은 크기로 다시 해 보지 않게 남겨 둔다 */
-	image: MadeImage | null;
+	image: Omit<MadeImage, "enough"> | null;
 	spec: Rendition;
 }
 
@@ -43,9 +45,35 @@ function sameSpec(a: Rendition, b: Rendition | undefined): boolean {
 	return a.width === b?.width && a.compression === b.compression;
 }
 
+function isEnough(made: Rendition, wanted: Rendition | undefined): boolean {
+	return (
+		wanted !== undefined &&
+		made.width >= wanted.width &&
+		made.compression >= wanted.compression
+	);
+}
+
+function madeImages(
+	entries: ReadonlyMap<string, Entry>,
+	wanted: ReadonlyMap<string, Rendition>,
+): RenditionState["renditions"] {
+	const made = new Map<string, MadeImage>();
+	for (const [id, { image, spec }] of entries) {
+		if (image) {
+			made.set(id, { ...image, enough: isEnough(spec, wanted.get(id)) });
+		}
+	}
+	return made;
+}
+
 /** 줄여 둔 이미지와 blob 주소 */
 function createEntries({ onChange, plan }: RenditionDeps) {
 	const entries = new Map<string, Entry>();
+	let published = NO_RENDITIONS;
+	const publish = (optimizing: number) => {
+		published = { optimizing, renditions: madeImages(entries, plan()) };
+		onChange(published);
+	};
 	const drop = (id: string) => {
 		URL.revokeObjectURL(entries.get(id)?.image?.url ?? "");
 		entries.delete(id);
@@ -68,18 +96,20 @@ function createEntries({ onChange, plan }: RenditionDeps) {
 				([id, spec]) => !sameSpec(spec, entries.get(id)?.spec),
 			);
 		},
-		publish: (optimizing: number) =>
-			onChange({
-				optimizing,
-				renditions: new Map(
-					[...entries].flatMap(([id, { image }]) =>
-						image ? [[id, image] as const] : [],
-					),
-				),
-			}),
+		publish,
 		put: (id: string, entry: Entry) => {
 			drop(id);
 			entries.set(id, entry);
+		},
+		/** 편집 때문에 인쇄에 쓸 수 있는지가 바뀐 것이 있을 때만 알린다 */
+		review: () => {
+			const now = madeImages(entries, plan());
+			const changed = [...now].some(
+				([id, { enough }]) => published.renditions.get(id)?.enough !== enough,
+			);
+			if (changed) {
+				publish(published.optimizing);
+			}
 		},
 	};
 }
@@ -89,7 +119,7 @@ async function makeImage(
 	{ blobOf, decode, optimizer }: RenditionDeps,
 	id: string,
 	spec: Rendition,
-): Promise<MadeImage | null> {
+): Promise<Entry["image"]> {
 	const blob = blobOf(id);
 	const made = blob && (await optimizer.optimize({ blob, ...spec }));
 	if (!made) {
@@ -138,6 +168,7 @@ export function createRenditions(deps: RenditionDeps) {
 	return {
 		/** 편집이 잠깐 멈추면 맞춘다. 도는 중이면 그 작업이 이어서 새 문서를 본다 */
 		schedule: () => {
+			entries.review();
 			clearTimeout(timer);
 			timer = setTimeout(() => {
 				if (run === null) {

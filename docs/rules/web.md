@@ -67,7 +67,9 @@ flowchart LR
 | 4    | 저장이 필요하면 작은 값은 `browserStore`, 파일처럼 큰 값은 IndexedDB(`ui/print/print-storage.ts` 참고) 사용. 키는 `jwc-form-widget:<위젯>:v1`, 저장 모양이 바뀌면 버전을 올림 | `apps/web/src/platform/ui/browser-store.ts`             |
 | 5    | 성능 시나리오 한 줄 추가(빠지면 `coverage.test.ts` 실패)                                                                                                                      | `packages/performance/e2e/pages.ts`                     |
 
-위젯에서 이미지를 줄이거나 바꾸는 무거운 일은 Web Worker에 맡깁니다(`ui/print/image-optimizer.ts`, `optimize.worker.ts`). 올린 원본은 그대로 저장하고 줄인 것은 메모리에만 두며, 준비되기 전이거나 워커를 쓸 수 없으면 원본을 씁니다.
+위젯에서 이미지를 줄이거나 바꾸는 무거운 일은 Web Worker에 맡깁니다(`ui/print/image-optimizer.ts`, `optimize.worker.ts`). 올린 원본은 그대로 저장하고 줄인 것은 메모리에만 두며, 준비되기 전이거나 워커를 쓸 수 없으면 원본을 씁니다. 화질을 올린 직후처럼 줄인 것이 고른 화질에 모자라면 화면에는 잠깐 보여도 인쇄물에는 쓰지 않습니다.
+
+위젯이 저장한 작업은 덮거나 지우기 전에 지킵니다. 저장한 작업을 읽지 못했으면 저장하지 않고, 화면을 떠난 뒤에 끝난 일은 버리며, 여러 탭에서 열면 마지막에 연 탭만 저장합니다(`ui/print/print-session.ts`, `print-storage.ts`).
 
 ## 검색 노출 · 브랜드 · 분석
 

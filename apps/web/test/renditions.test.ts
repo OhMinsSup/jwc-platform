@@ -92,6 +92,30 @@ describe(createRenditions, () => {
 		expect(held.state.renditions.size).toBe(0);
 	});
 
+	it("더 좋은 화질이 필요해지면 새로 만들기 전부터 인쇄에 모자란다고 알린다", async () => {
+		const { held, renditions, sync } = setup(() => Promise.resolve(small));
+		await sync([["a", spec(512)]]);
+		const change = (next: Rendition | null) => {
+			held.plan = new Map(next ? [["a", next]] : []);
+			renditions.schedule();
+			return held.state.renditions.get("a")?.enough;
+		};
+		expect(held.state.renditions.get("a")?.enough).toBe(true);
+		expect(change(spec(640))).toBe(false);
+		expect(change(spec(256))).toBe(true);
+		expect(change({ ...spec(512), compression: 0.95 })).toBe(false);
+		expect(change(null)).toBe(false);
+	});
+
+	it("인쇄에 쓸 수 있는지가 그대로면 편집마다 알리지 않는다", async () => {
+		const { held, renditions, sync } = setup(() => Promise.resolve(small));
+		await sync([["a", spec(512)]]);
+		const before = held.state;
+		held.plan = new Map([["a", spec(384)]]);
+		renditions.schedule();
+		expect(held.state).toBe(before);
+	});
+
 	it("줄이지 못하면 원본을 쓰게 두고 같은 크기로 다시 시키지 않는다", async () => {
 		const { held, optimizer, sync } = setup(() => Promise.resolve(null));
 		await sync([["a", spec(512)]]);

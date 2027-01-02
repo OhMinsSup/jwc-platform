@@ -3,12 +3,14 @@ import { z } from "zod";
 
 /** 편집기가 작업을 두는 곳. 세션은 이 모양만 안다 */
 export interface PrintStorage {
+	/** 저장할 권리를 얻는다. 다른 탭이 가져가면 onLost를 부르고, 돌려준 함수는 권리를 놓는다 */
+	claim: (onLost: () => void) => () => void;
 	/** 저장한 것이 없으면 null. 문서 모양은 믿지 않고 세션이 검사한다 */
 	load: () => Promise<{
 		document: unknown;
 		images: ReadonlyMap<string, Blob>;
 	} | null>;
-	/** 문서와 이미지를 한 번에 맞춘다. images에 없는 이미지는 지운다 */
+	/** 문서와 이미지를 한 번에 맞춘다. 문서가 쓰지 않는 이미지는 지운다 */
 	save: (
 		document: PrintDocument,
 		images: ReadonlyMap<string, Blob>,
@@ -20,9 +22,7 @@ const DOCUMENTS = "documents";
 const IMAGES = "images";
 const DOCUMENT_KEY = "v1";
 
-const recordsSchema = z.array(
-	z.object({ blob: z.instanceof(Blob), id: z.string() }),
-);
+const recordSchema = z.object({ blob: z.instanceof(Blob), id: z.string() });
 
 function failure(): Error {
 	return new Error("IndexedDB 작업이 실패했습니다");
@@ -72,10 +72,14 @@ async function readAll(database: IDBDatabase) {
 		settled<unknown>(transaction.objectStore(DOCUMENTS).get(DOCUMENT_KEY)),
 		settled<unknown[]>(transaction.objectStore(IMAGES).getAll()),
 	]);
-	const images = recordsSchema.parse(records);
-	return document === undefined
-		? null
-		: { document, images: new Map(images.map(({ blob, id }) => [id, blob])) };
+	const images = new Map<string, Blob>();
+	for (const record of records) {
+		const { data } = recordSchema.safeParse(record);
+		if (data) {
+			images.set(data.id, data.blob);
+		}
+	}
+	return document === undefined ? null : { document, images };
 }
 
 async function writeAll(
@@ -87,8 +91,9 @@ async function writeAll(
 	const store = transaction.objectStore(IMAGES);
 	const keys = await settled(store.getAllKeys());
 	const saved = new Set(keys);
+	const used = new Set<IDBValidKey>(document.images.map(({ id }) => id));
 	for (const key of saved) {
-		if (typeof key !== "string" || !images.has(key)) {
+		if (!used.has(key)) {
 			store.delete(key);
 		}
 	}
@@ -102,9 +107,32 @@ async function writeAll(
 	await completed(transaction);
 }
 
+/** 마지막에 연 탭이 저장을 이어받는다. 먼저 연 탭은 그 순간 권리를 잃는다 */
+function claimWrites(onLost: () => void): () => void {
+	const life = new AbortController();
+	// oxlint-disable-next-line promise/avoid-new -- 권리를 놓는 이벤트(콜백 API)를 Promise로 바꾼다
+	const released = new Promise<void>((resolve) => {
+		life.signal.addEventListener("abort", () => resolve());
+	});
+	const hold = async () => {
+		try {
+			await navigator.locks.request(DATABASE, { steal: true }, () => released);
+		} catch {
+			if (!life.signal.aborted) {
+				onLost();
+			}
+		}
+	};
+	if ("locks" in navigator) {
+		void hold();
+	}
+	return () => life.abort();
+}
+
 /** 이 브라우저의 IndexedDB. localStorage(약 5MB)에는 이미지가 들어가지 않는다 */
 export function indexedDbStorage(): PrintStorage {
 	return {
+		claim: claimWrites,
 		load: () => withDatabase(readAll),
 		save: (document, images) =>
 			withDatabase((database) => writeAll(database, document, images)),

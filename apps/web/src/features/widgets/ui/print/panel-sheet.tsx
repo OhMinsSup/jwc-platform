@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import { PANELS } from "./panels";
 import { usePrintSession, usePrintState } from "./print-context";
-import type { PanelName } from "./print-session";
+import type { PanelName } from "./print-state";
 
 /** 시트가 덮은 만큼 용지를 더 넘길 수 있게 하는 자리. SHEET_CLASS의 높이와 같다 */
 export const SHEET_SPACE_CLASS =

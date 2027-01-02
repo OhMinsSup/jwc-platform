@@ -23,6 +23,10 @@ async function optimized({
 		}
 		context.fillStyle = "white";
 		context.fillRect(0, 0, width, height);
+		// 캔버스가 이 기기의 한계보다 크면 오류 없이 비어 있는 브라우저가 있다. 그대로 쓰면 백지가 인쇄된다
+		if (context.getImageData(0, 0, 1, 1).data[3] === 0) {
+			return null;
+		}
 		context.imageSmoothingQuality = "high";
 		context.drawImage(bitmap, 0, 0, width, height);
 		const made = await canvas.convertToBlob({

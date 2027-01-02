@@ -213,7 +213,7 @@ function PrintQuality({
 	slot: SelectedSlot;
 }) {
 	const made = usePrintState(({ renditions }) => renditions.get(imageId));
-	const kept = made ? made.width / spot.image.width : 1;
+	const kept = made?.enough ? made.width / spot.image.width : 1;
 	const crop = cropOf(placement, spot);
 	const dpi = Math.round(dpiOf(placement, spot) * kept);
 	const { height, width } = printedSize(placement, spot);

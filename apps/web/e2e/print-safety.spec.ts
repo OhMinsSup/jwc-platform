@@ -148,7 +148,16 @@ test("큰 이미지는 워커에서 고른 화질로 줄이고, 원본으로 되
 	await expect(page.getByText(/^이미지 용량 .+MB → .+MB$/u)).toBeVisible();
 	await page.getByRole("radio", { name: "가볍게" }).click();
 	await expect.poll(() => shownWidth(page)).toBe(896);
-	await page.getByRole("radio", { name: "원본" }).click();
+	const original = page.getByRole("radio", { name: "원본" });
+	const sources = await original.evaluate(async (radio: HTMLElement) => {
+		radio.click();
+		// oxlint-disable-next-line promise/avoid-new -- 새로 만들기를 시작하기 전의 첫 화면을 본다
+		await new Promise(requestAnimationFrame);
+		return [".jwc-print-page img", "[aria-label^='1장 1번 칸'] img"].map(
+			(selector) => document.querySelector(selector)?.getAttribute("src"),
+		);
+	});
+	expect(sources[0]).not.toBe(sources[1]);
 	await expect.poll(() => shownWidth(page)).toBe(3000);
 });
 

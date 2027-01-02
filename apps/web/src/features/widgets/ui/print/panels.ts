@@ -12,7 +12,7 @@ import { LayoutPanel } from "./layout-panel";
 import { Library } from "./library";
 import { MarginPanel } from "./margin-panel";
 import { PaperPanel } from "./paper-panel";
-import type { PanelName } from "./print-session";
+import type { PanelName } from "./print-state";
 import { SlotPanel } from "./slot-panel";
 
 interface PanelEntry {

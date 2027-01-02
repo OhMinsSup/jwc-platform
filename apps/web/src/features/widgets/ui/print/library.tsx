@@ -95,7 +95,7 @@ function UploadButton() {
 
 function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 	const session = usePrintSession();
-	const url = useImageUrl(image.id);
+	const url = useImageUrl(image.id, "screen");
 	return (
 		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 끌기는 마우스용 지름길이다. 키보드·화면 낭독기는 안의 버튼으로 같은 일을 한다
 		<li

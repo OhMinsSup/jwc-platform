@@ -12,7 +12,7 @@ import {
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
-import type { PrintState } from "./print-session";
+import type { PrintState } from "./print-state";
 
 const STATUS_TEXT: Record<PrintState["status"], string> = {
 	failed: "이 기기에 저장하지 못했습니다",
@@ -21,8 +21,14 @@ const STATUS_TEXT: Record<PrintState["status"], string> = {
 	saving: "저장 중",
 };
 
+const UNSAVED_TEXT: Record<NonNullable<PrintState["unsaved"]>, string> = {
+	moved: "다른 탭에서 열어 여기서는 저장하지 않습니다",
+	unread: "저장한 작업을 읽지 못했습니다. 새로고침해주세요",
+};
+
 export function EditorToolbar({ title }: { title: string }) {
 	const status = usePrintState((state) => state.status);
+	const unsaved = usePrintState((state) => state.unsaved);
 	const papers = usePrintDocument(paperCount);
 	const duplex = usePrintDocument(isDuplex);
 	const amount = papers > 0 ? `${duplex ? "양면 " : ""}${papers}장 ` : "";
@@ -40,12 +46,12 @@ export function EditorToolbar({ title }: { title: string }) {
 			<HelpDialog />
 			<p
 				className={
-					status === "failed"
+					status === "failed" || unsaved
 						? "text-destructive-ink type-label2 ml-2 min-w-0"
 						: "text-muted-foreground type-label2 ml-2 max-sm:sr-only"
 				}
 			>
-				{STATUS_TEXT[status]}
+				{unsaved ? UNSAVED_TEXT[unsaved] : STATUS_TEXT[status]}
 			</p>
 			<ToolbarButton
 				aria-label={`${amount}인쇄하기`}
