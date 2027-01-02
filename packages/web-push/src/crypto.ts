@@ -17,7 +17,8 @@ const RECORD_SIZE = 4096;
 const GCM_TAG_BYTES = 16;
 const MAX_PLAINTEXT_BYTES = RECORD_SIZE - GCM_TAG_BYTES - 1;
 const FINAL_RECORD_DELIMITER = 0x02;
-const DEFAULT_TTL_SECONDS = 86_400;
+/** 기기가 꺼져 있을 때 푸시 서비스가 알림을 맡아 두는 시간 */
+const TTL_SECONDS = 86_400;
 const VAPID_EXPIRY_SECONDS = 12 * 3600;
 
 const INFO_WEBPUSH = utf8("WebPush: info\0");
@@ -41,7 +42,6 @@ export interface WebPushRequest {
 
 export interface WebPushRequestOptions {
 	nowMs?: number;
-	ttlSeconds?: number;
 }
 
 /** VAPID P-256 개인 키를 서명용 CryptoKey로 가져온다 */
@@ -200,7 +200,6 @@ export async function buildWebPushRequest(
 	options: WebPushRequestOptions = {},
 ): Promise<WebPushRequest> {
 	const nowMs = options.nowMs ?? Date.now();
-	const ttl = options.ttlSeconds ?? DEFAULT_TTL_SECONDS;
 	const [authorization, body] = await Promise.all([
 		buildVapidHeader(subscription.endpoint, vapid, nowMs),
 		encryptWebPushPayload(utf8(JSON.stringify(payload)), subscription.keys),
@@ -211,7 +210,7 @@ export async function buildWebPushRequest(
 			Authorization: authorization,
 			"Content-Encoding": "aes128gcm",
 			"Content-Type": "application/octet-stream",
-			TTL: String(ttl),
+			TTL: String(TTL_SECONDS),
 			Urgency: "normal",
 		},
 		body,

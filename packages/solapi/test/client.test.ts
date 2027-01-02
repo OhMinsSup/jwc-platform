@@ -1,12 +1,13 @@
 import { createHmac } from "node:crypto";
 
 import { jsonBody, recordingFetch } from "@jwc/common/testing";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
 	createSolapiClient,
 	messageIdOf,
 	SOLAPI_SEND_URL,
+	SOLAPI_TIMEOUT_MS,
 } from "../src/client";
 
 const credentials = { apiKey: "KEY", apiSecret: "SECRET" };
@@ -61,12 +62,15 @@ describe("Solapi 클라이언트", () => {
 		expect(salts[0]).not.toBe(salts[1]);
 	});
 
-	it("부르는 쪽의 중단 신호를 fetch에 넘긴다 (시간 제한용)", async () => {
+	it("시간 제한을 넘으면 요청을 끊는다", async () => {
+		const stop = new AbortController();
+		const limit = vi.spyOn(AbortSignal, "timeout").mockReturnValue(stop.signal);
 		const fake = recordingFetch([Response.json({})]);
 		const client = createSolapiClient(credentials, { fetch: fake.impl });
-		const controller = new AbortController();
-		await client.send(MESSAGE, { signal: controller.signal });
-		expect(fake.calls[0]?.init.signal).toBe(controller.signal);
+		await client.send(MESSAGE);
+		expect(limit).toHaveBeenCalledWith(SOLAPI_TIMEOUT_MS);
+		expect(fake.calls[0]?.init.signal).toBe(stop.signal);
+		limit.mockRestore();
 	});
 });
 

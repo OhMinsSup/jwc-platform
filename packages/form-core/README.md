@@ -19,7 +19,7 @@
 
 ## 공개 방식
 
-배럴(`index.ts`) 없이 모듈별 subpath로 공개한다: `@jwc/form-core/<경로>` (예: `answers/validate`, `definition/definition`, `payment/calculate`, `samples/retreat-2026`). 새 모듈은 파일을 추가하면 바로 import할 수 있다.
+배럴(`index.ts`) 없이 모듈별 subpath로 공개한다: `@jwc/form-core/<경로>` (예: `answers/validate`, `definition/definition`, `payment`, `samples/retreat-2026`). 새 모듈은 파일을 추가하면 바로 import할 수 있다.
 
 ## 검증
 

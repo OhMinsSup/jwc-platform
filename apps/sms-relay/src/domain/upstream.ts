@@ -1,4 +1,4 @@
-import { isRetryableStatus } from "@jwc/sms/relay";
+import { isRetryableStatus } from "@jwc/common/http";
 import type { RelayReply } from "@jwc/sms/relay";
 
 /**

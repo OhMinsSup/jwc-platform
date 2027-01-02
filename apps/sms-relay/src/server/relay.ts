@@ -18,7 +18,6 @@ export interface RelayDeps {
 	sender: string;
 	solapi: SolapiClient;
 	store: IdempotencyStore;
-	timeoutMs?: number;
 }
 
 export interface SendContext {
@@ -55,7 +54,7 @@ export function createRelay(deps: RelayDeps): Relay {
 
 	async function sendOnce(request: SendRequest): Promise<Delivered> {
 		const message = { to: request.to, from: deps.sender, text: request.text };
-		const result = await callUpstream(deps.solapi, message, deps.timeoutMs);
+		const result = await callUpstream(deps.solapi, message);
 		const decision = decideUpstream(result);
 		if (decision.remember) {
 			await remember(deps, request.idempotencyKey, decision.reply);

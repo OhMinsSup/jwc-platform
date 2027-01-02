@@ -43,8 +43,6 @@ export function fieldValueFromText(field: FieldDef, text: string): unknown {
 /** 응답 시트 칸 정보 (선택지는 정의에서 계산한 값) */
 export interface SheetCellInfo {
 	choices: readonly string[] | null;
-	/** 시트에서 나누는 조각들 (없으면 null = 열 하나) */
-	parts: readonly SheetPart[] | null;
 	value: CellValueKind;
 }
 
@@ -63,7 +61,6 @@ export function sheetCellOf(field: FieldDef): SheetCellInfo {
 	return {
 		value: sheet.value,
 		choices: sheet.choices?.(field) ?? null,
-		parts: sheet.parts ?? null,
 	};
 }
 
@@ -118,5 +115,5 @@ export function fieldSheetColumns(field: FieldDef): FieldSheetColumn[] {
 
 /** 조각 열의 시트 칸 정보 (조각 이름이 곧 값 종류, 선택지 없음) */
 export function partCellOf(part: SheetPart): SheetCellInfo {
-	return { value: part, choices: null, parts: null };
+	return { value: part, choices: null };
 }

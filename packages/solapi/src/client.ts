@@ -10,6 +10,8 @@ import { z } from "zod";
 
 export const SOLAPI_SEND_URL = "https://api.solapi.com/messages/v4/send";
 const SALT_BYTES = 16;
+/** 멈춘 연결 하나가 Worker 요청·큐 소비자·중계 서버를 함께 붙잡지 않게 끊는 시간 */
+export const SOLAPI_TIMEOUT_MS = 10_000;
 
 export interface SolapiCredentials {
 	apiKey: string;
@@ -27,16 +29,9 @@ export interface SolapiClientDeps {
 	now?: () => Date;
 }
 
-export interface SolapiSendOptions {
-	/** 부르는 쪽 시간 제한·취소 (예: `AbortSignal.timeout(ms)`) */
-	signal?: AbortSignal;
-}
-
 export interface SolapiClient {
-	send: (
-		message: SolapiMessage,
-		options?: SolapiSendOptions,
-	) => Promise<Response>;
+	/** SOLAPI_TIMEOUT_MS 안에 응답이 없으면 TimeoutError로 실패한다 */
+	send: (message: SolapiMessage) => Promise<Response>;
 }
 
 /** 발송 성공(2xx) 응답에서 기록용 식별자만 꺼낸다 */
@@ -63,10 +58,10 @@ export function createSolapiClient(
 		return `HMAC-SHA256 apiKey=${credentials.apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 	}
 	return {
-		async send(message, options = {}) {
+		async send(message) {
 			return await fetchImpl(SOLAPI_SEND_URL, {
 				method: "POST",
-				signal: options.signal,
+				signal: AbortSignal.timeout(SOLAPI_TIMEOUT_MS),
 				headers: {
 					authorization: await authorization(),
 					"content-type": "application/json",

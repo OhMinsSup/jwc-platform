@@ -3,12 +3,7 @@ import type { SolapiClient, SolapiMessage } from "@jwc/solapi/client";
 
 import type { UpstreamResult } from "../domain/upstream";
 
-/**
- * Solapi를 한 번 부르고 결과를 판단 표(domain/upstream)가 읽는 형태로 바꾼다.
- * 시간 제한이 없으면 멈춘 연결 하나가 Worker 요청과 큐 소비자를 함께 붙잡는다.
- */
-
-const UPSTREAM_TIMEOUT_MS = 10_000;
+/** Solapi를 한 번 부르고 결과를 판단 표(domain/upstream)가 읽는 형태로 바꾼다. */
 
 function isTimeout(error: unknown): boolean {
 	return error instanceof Error && error.name === "TimeoutError";
@@ -23,13 +18,10 @@ async function readMessageId(response: Response): Promise<string> {
 export async function callUpstream(
 	solapi: SolapiClient,
 	message: SolapiMessage,
-	timeoutMs: number = UPSTREAM_TIMEOUT_MS,
 ): Promise<UpstreamResult> {
 	let response: Response;
 	try {
-		response = await solapi.send(message, {
-			signal: AbortSignal.timeout(timeoutMs),
-		});
+		response = await solapi.send(message);
 	} catch (error) {
 		return { kind: isTimeout(error) ? "timeout" : "unreachable" };
 	}

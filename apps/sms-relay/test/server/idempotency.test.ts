@@ -81,7 +81,10 @@ describe("중복 요청 기억 (SQLite · Drizzle)", () => {
 		const store = await openTestStore();
 		await store.save("old", REPLY, 0);
 		await store.save("new", REPLY, IDEMPOTENCY_TTL_MS + 1);
-		await expect(store.size()).resolves.toBe(1);
+		await expect(store.lookup("old", 1)).resolves.toBeNull();
+		await expect(
+			store.lookup("new", IDEMPOTENCY_TTL_MS + 2),
+		).resolves.toStrictEqual(REPLY);
 	});
 
 	it("상태 확인은 열려 있으면 true, 닫은 뒤에는 false", async () => {

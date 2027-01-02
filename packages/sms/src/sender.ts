@@ -1,11 +1,15 @@
 import { importHmacKey } from "@jwc/common/crypto";
 import { randomId } from "@jwc/common/encoding";
+import { isRetryableStatus } from "@jwc/common/http";
 import { signedRequestHeaders } from "@jwc/common/signed-request";
-import { createSolapiClient, messageIdOf } from "@jwc/solapi/client";
+import {
+	createSolapiClient,
+	messageIdOf,
+	SOLAPI_TIMEOUT_MS,
+} from "@jwc/solapi/client";
 import type { SolapiClientDeps, SolapiCredentials } from "@jwc/solapi/client";
 
 import {
-	isRetryableStatus,
 	RELAY_SEND_PATH,
 	RelayReplyBodySchema,
 	REQUEST_ID_HEADER,
@@ -73,8 +77,6 @@ export interface SolapiSenderConfig extends SolapiCredentials {
 	sender: string;
 }
 
-const SOLAPI_TIMEOUT_MS = 10_000;
-
 export function createSolapiSender(
 	config: SolapiSenderConfig,
 	deps: SolapiClientDeps = {},
@@ -83,10 +85,7 @@ export function createSolapiSender(
 	return {
 		async send(to, text) {
 			const response = await reach("Solapi", () =>
-				client.send(
-					{ to, from: config.sender, text },
-					{ signal: AbortSignal.timeout(SOLAPI_TIMEOUT_MS) },
-				),
+				client.send({ to, from: config.sender, text }),
 			);
 			return {
 				messageId: messageIdOf(await successOrThrow(response, "Solapi")),
@@ -105,11 +104,10 @@ export interface RelaySenderDeps {
 	now?: () => number;
 	/** 호출자가 요청 id를 넘기지 않을 때 쓸 값 (지금 요청의 상관관계 id) */
 	requestId?: () => string | undefined;
-	timeoutMs?: number;
 }
 
-/** 중계 서버의 Solapi 시간 제한(SOLAPI_TIMEOUT_MS)보다 길게 기다린다 */
-const RELAY_TIMEOUT_MS = 15_000;
+/** 중계 서버가 Solapi의 시간 초과를 알려 올 때까지 기다린다 */
+const RELAY_TIMEOUT_MS = SOLAPI_TIMEOUT_MS + 5000;
 
 function relayBody(to: string, text: string, options: SmsSendOptions): string {
 	return JSON.stringify({
@@ -141,7 +139,7 @@ export function createRelaySender(
 					method: "POST",
 					headers,
 					body,
-					signal: AbortSignal.timeout(deps.timeoutMs ?? RELAY_TIMEOUT_MS),
+					signal: AbortSignal.timeout(RELAY_TIMEOUT_MS),
 				}),
 			);
 			const parsed = RelayReplyBodySchema.safeParse(
