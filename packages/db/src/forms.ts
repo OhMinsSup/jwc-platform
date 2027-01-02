@@ -132,6 +132,7 @@ async function latestVersionNumber(
 		.from(formVersions)
 		.where(eq(formVersions.formId, formId))
 		.orderBy(desc(formVersions.version))
+		.limit(1)
 		.get();
 	return row?.version ?? 0;
 }
@@ -200,7 +201,7 @@ function listFormsBySheetName(db: Database, sheetName: string) {
 			sheetName: forms.sheetName,
 		})
 		.from(forms)
-		.where(eq(forms.sheetNameKey, sheetName.trim().toLowerCase()));
+		.where(eq(forms.sheetNameKey, sql`lower(${sheetName.trim()})`));
 }
 
 async function updateSheetLocation(
@@ -275,6 +276,7 @@ function findPreviousVersion(
 			),
 		)
 		.orderBy(desc(formVersions.version))
+		.limit(1)
 		.get();
 }
 
