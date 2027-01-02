@@ -1,13 +1,11 @@
 import { identifyScope } from "@jwc/observability/scope";
-import { clientIpOf } from "@jwc/security/rate-limit";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { enforceRateLimit } from "../../platform/server/security/rate-limit";
+import { limitClient } from "../../platform/server/security/client-limit";
 import { toResult } from "../../platform/server/server-fn";
-import { MAX_EMAIL_LENGTH } from "../../platform/server/validation";
-import { AdminSignupSchema } from "./domain/admin-input";
+import { AdminSignupSchema, MAX_EMAIL_LENGTH } from "./domain/admin-input";
 import {
 	createInvite,
 	recentInvites,
@@ -64,7 +62,7 @@ export const signUpAdminFn = createServerFn({ method: "POST" })
 		toResult("admin.signUp", async () => {
 			const now = Date.now();
 			const headers = getRequestHeaders();
-			await enforceRateLimit("admin_auth", clientIpOf(headers), now);
+			await limitClient("admin_auth");
 			const admin = await signUpAdmin(data, headers, now);
 			identifyScope(admin.userId);
 			// 가입한 본인이 행위자다 (가입 전에는 세션이 없다)

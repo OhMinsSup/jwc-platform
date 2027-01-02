@@ -123,13 +123,13 @@ describe("신청자 기기 웹푸시 서비스 오케스트레이션", () => {
 				pushSender: () => ({ send: () => Promise.resolve(nextOutcome) }),
 			});
 
-			const saved = await service.registerDeviceSubscription({
+			await service.registerDevice({
 				deviceId: "device-anon-1",
 				now: 20,
-				submissionId: "s1",
+				submissionIds: ["s1"],
 				subscription,
 			});
-			const storedRow = await pushRepo.findById(saved.id);
+			const [storedRow] = await pushRepo.listBySubmissionId("s1");
 			expect(storedRow?.encryptedSubscription).not.toContain("fcm.googleapis");
 
 			const count = await service.enqueuePaymentConfirmed("수련회", "s1");
@@ -188,28 +188,32 @@ describe("신청자 기기 웹푸시 서비스 오케스트레이션", () => {
 				pushRepo,
 				pushSender: () => ({ send: () => Promise.resolve("sent") }),
 			});
-			await service.registerDeviceSubscription({
-				deviceId: "device-shared-1",
-				now: 20,
-				submissionId: "s1",
-				subscription,
-			});
-			await service.registerDeviceSubscription({
-				deviceId: "device-shared-1",
-				now: 21,
-				submissionId: "s2",
-				subscription,
-			});
+			await expect(
+				service.registerDevice({
+					deviceId: "device-shared-1",
+					now: 20,
+					submissionIds: ["s1", "s2", "deleted-submission"],
+					subscription,
+				}),
+			).resolves.toStrictEqual({ registered: 2 });
+			await expect(
+				service.registerDevice({
+					deviceId: "device-shared-1",
+					now: 21,
+					submissionIds: ["deleted-submission", "s1"],
+					subscription,
+				}),
+			).rejects.toMatchObject({ code: "not_found" });
 
 			await expect(
-				service.unregisterDeviceSubscription("s1", "device-shared-1"),
-			).resolves.toStrictEqual({ remainingForDevice: 1, removed: true });
+				service.unregisterDevice("device-shared-1", ["s1"]),
+			).resolves.toStrictEqual({ remainingForDevice: 1 });
 			await expect(
 				service.getDeviceStatus("s2", "device-shared-1"),
 			).resolves.toStrictEqual({ subscribed: true });
 			await expect(
-				service.unregisterDeviceSubscription("s2", "device-shared-1"),
-			).resolves.toStrictEqual({ remainingForDevice: 0, removed: true });
+				service.unregisterDevice("device-shared-1", ["s2"]),
+			).resolves.toStrictEqual({ remainingForDevice: 0 });
 		} finally {
 			close();
 		}
@@ -248,10 +252,10 @@ describe("신청자 기기 웹푸시 서비스 오케스트레이션", () => {
 				pushSender: () => ({ send: () => Promise.resolve("sent") }),
 			});
 			await expect(
-				service.registerDeviceSubscription({
+				service.registerDevice({
 					deviceId: "dev-evil-1",
 					now: 20,
-					submissionId: "s1",
+					submissionIds: ["s1"],
 					subscription: {
 						endpoint: "https://evil.example/webhook",
 						keys: valid.keys,
@@ -263,10 +267,10 @@ describe("신청자 기기 웹푸시 서비스 오케스트레이션", () => {
 			offCurve[0] = 0x04;
 			offCurve.fill(0xff, 1);
 			await expect(
-				service.registerDeviceSubscription({
+				service.registerDevice({
 					deviceId: "dev-badkey-1",
 					now: 21,
-					submissionId: "s1",
+					submissionIds: ["s1"],
 					subscription: {
 						endpoint: valid.endpoint,
 						keys: {

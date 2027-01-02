@@ -44,7 +44,8 @@ export interface PushServiceDeps {
 export interface RegisterDevicePushInput {
 	deviceId: string;
 	now: number;
-	submissionId: string;
+	/** 지금 보는 신청이 첫째 */
+	submissionIds: readonly string[];
 	subscription: WebPushSubscription;
 }
 
@@ -92,35 +93,53 @@ async function enqueueNotifications(
 	return rows.length;
 }
 
-async function registerDeviceSubscription(
+/** 저장된 신청만 남긴다. 지금 보는 신청(첫째)이 없으면 등록하지 않는다 */
+async function storedSubmissionIds(
+	deps: Pick<PushServiceDeps, "findSubmissionKey">,
+	submissionIds: readonly string[],
+): Promise<string[]> {
+	const keys = await Promise.all(
+		submissionIds.map((id) => deps.findSubmissionKey(id)),
+	);
+	const stored = keys.flatMap((key) =>
+		key && key.storedAt !== null ? [key.id] : [],
+	);
+	if (stored.length === 0 || stored[0] !== submissionIds[0]) {
+		throw domainError("not_found", "신청 내역을 찾을 수 없습니다");
+	}
+	return stored;
+}
+
+async function registerDevice(
 	deps: PushServiceDeps,
 	input: RegisterDevicePushInput,
-): Promise<{ id: string }> {
+): Promise<{ registered: number }> {
 	if (!deps.isPushConfigured()) {
 		throw domainError("conflict", "웹푸시 알림이 설정되지 않았습니다");
 	}
-	const submission = await deps.findSubmissionKey(input.submissionId);
-	if (!submission || submission.storedAt === null) {
-		throw domainError("not_found", "신청 내역을 찾을 수 없습니다");
-	}
-	await assertValidSubscription(input.subscription);
+	const { deviceId, now, subscription } = input;
+	const stored = await storedSubmissionIds(deps, input.submissionIds);
+	await assertValidSubscription(subscription);
 	const keys = await deps.dataKeys();
-	const id = randomId();
 	const [endpointHash, encryptedSubscription] = await Promise.all([
-		hmacHex(keys.identity, `push:${input.subscription.endpoint}`),
-		encryptJson(keys.encryption, input.subscription),
+		hmacHex(keys.identity, `push:${subscription.endpoint}`),
+		encryptJson(keys.encryption, subscription),
 	]);
-	await deps.pushRepo.upsertSubscription({
-		id,
-		submissionId: input.submissionId,
-		deviceId: input.deviceId,
-		endpointHash,
-		encryptedSubscription,
-		createdAt: input.now,
-		updatedAt: input.now,
-	});
-	log.info("push.subscribed", { subscriptionId: id });
-	return { id };
+	await Promise.all(
+		stored.map((submissionId) =>
+			deps.pushRepo.upsertSubscription({
+				id: randomId(),
+				submissionId,
+				deviceId,
+				endpointHash,
+				encryptedSubscription,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		),
+	);
+	log.info("push.subscribed", { count: stored.length });
+	return { registered: stored.length };
 }
 
 async function deliverQueuedPush(
@@ -149,15 +168,15 @@ async function deliverQueuedPush(
 	return "sent";
 }
 
-async function unregisterDeviceSubscription(
+async function unregisterDevice(
 	deps: PushServiceDeps,
-	submissionId: string,
 	deviceId: string,
-): Promise<{ remainingForDevice: number; removed: boolean }> {
-	const removed = await deps.pushRepo.deleteByDevice(submissionId, deviceId);
+	submissionIds: readonly string[],
+): Promise<{ remainingForDevice: number }> {
+	const count = await deps.pushRepo.deleteForDevice(deviceId, submissionIds);
 	const remainingForDevice = await deps.pushRepo.countByDeviceId(deviceId);
-	log.info("push.unsubscribed", { removed });
-	return { remainingForDevice, removed };
+	log.info("push.unsubscribed", { count });
+	return { remainingForDevice };
 }
 
 async function getDeviceStatus(
@@ -178,10 +197,10 @@ async function getDeviceStatus(
 
 export function createPushService(deps: PushServiceDeps) {
 	return {
-		registerDeviceSubscription: (input: RegisterDevicePushInput) =>
-			registerDeviceSubscription(deps, input),
-		unregisterDeviceSubscription: (submissionId: string, deviceId: string) =>
-			unregisterDeviceSubscription(deps, submissionId, deviceId),
+		registerDevice: (input: RegisterDevicePushInput) =>
+			registerDevice(deps, input),
+		unregisterDevice: (deviceId: string, submissionIds: readonly string[]) =>
+			unregisterDevice(deps, deviceId, submissionIds),
 		getDeviceStatus: (submissionId: string, deviceId: string) =>
 			getDeviceStatus(deps, submissionId, deviceId),
 		enqueuePaymentConfirmed: async (
