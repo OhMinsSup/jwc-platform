@@ -140,7 +140,7 @@ function sampleLiveSnapshot(): LiveFormSnapshot {
 		sheetName: "수련회신청",
 		spreadsheetId: "prod-spreadsheet-id-secret",
 		status: "open",
-		draftDefinition: legacy,
+		draftDefinition: { ...retreat2026Definition, payment: legacy.payment },
 		publishedDefinition: legacy,
 		sheet: {
 			headers: [
@@ -226,13 +226,13 @@ describe(anonymizeSnapshot, () => {
 });
 
 describe(verifyMigrationSnapshot, () => {
-	it("운영 스냅샷을 메모리에서 업그레이드·마이그레이션 검증하고 개인정보 없는 리포트를 만든다", async () => {
+	it("운영 스냅샷을 메모리에서 마이그레이션 검증하고 개인정보 없는 리포트를 만든다", async () => {
 		const report = await verifyMigrationSnapshot(sampleLiveSnapshot(), NOW);
 		const text = formatVerificationReport(report);
 
-		expect(report.draftUpgrade).toMatchObject({
-			applicable: true,
-			issues: [],
+		expect(report.draft).toMatchObject({
+			danglingTemplateKeys: [],
+			matchesPublished: false,
 			unmatchedHints: [],
 		});
 		expect(report.sheetMigration).toMatchObject({

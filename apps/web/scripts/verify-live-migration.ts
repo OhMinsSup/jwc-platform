@@ -18,7 +18,7 @@ import {
 
 /**
  * 운영/로컬 D1 + Google Sheets를 "읽기 전용"으로 읽어 메모리(FakeSheets)에서만
- * 초안 업그레이드와 시트 마이그레이션을 시뮬레이션하는 로컬 검증 CLI.
+ * 시트 마이그레이션을 시뮬레이션하는 로컬 검증 CLI.
  *
  * 사용 예 (apps/web 기준):
  *   pnpm with-env tsx scripts/verify-live-migration.ts -- --slug retreat-2026

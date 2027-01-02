@@ -44,10 +44,6 @@ export const SERVER_EVENTS = {
 		fields: ["formId", "migratedRows", "convertedCells", "validationIssues"],
 		analytics: true,
 	},
-	"form.draft_upgraded": {
-		fields: ["formId", "changes"],
-		analytics: true,
-	},
 	"form.deleted": {
 		fields: ["formId", "status", "published"],
 		analytics: true,

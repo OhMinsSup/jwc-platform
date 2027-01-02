@@ -3,7 +3,6 @@ import { isDeepStrictEqual } from "node:util";
 import { parseStoredFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { RETREAT_MIGRATION_PRESET } from "@jwc/form-core/samples/retreat-ride";
-import { planRetreatDraftUpgrade } from "@jwc/form-core/samples/retreat-upgrade";
 import { systemColumnIndex } from "@jwc/form-core/sheet/columns";
 import { columnLetter } from "@jwc/google/sheets-client";
 import { FakeSheets } from "@jwc/google/testing";
@@ -23,18 +22,15 @@ import type {
 } from "./migration-verifier-checks";
 
 /**
- * 운영 스냅샷을 메모리(FakeSheets)에만 복제해 초안 업그레이드 + 시트 마이그레이션을 시뮬레이션한다.
+ * 운영 스냅샷을 메모리(FakeSheets)에만 복제해 시트 마이그레이션을 시뮬레이션한다.
  * 개인정보(이름·연락처·자유입력 원문·계좌번호)는 리포트에 절대 포함하지 않는다.
  */
 
 export interface MigrationVerificationReport {
-	draftUpgrade: {
-		applicable: boolean;
+	draft: {
 		danglingTemplateKeys: string[];
-		draftMatchesPublished: boolean;
-		issues: { message: string; path: string }[];
-		summary: string[];
-		tfTeamOptionsAfter: string[];
+		matchesPublished: boolean;
+		tfTeamOptions: string[];
 		unmatchedHints: string[];
 	};
 	form: {
@@ -206,13 +202,9 @@ export async function verifyMigrationSnapshot(
 			: parseStoredFormDefinition(snapshot.publishedDefinition);
 	const previousDefinition =
 		parsedPub?.ok === true ? parsedPub.definition : parsedDraft.definition;
-	const upgrade = planRetreatDraftUpgrade(parsedDraft.definition);
-	const targetDefinition = upgrade.applicable
-		? upgrade.definition
-		: parsedDraft.definition;
 	const sheetMigration = await simulateSheetMigration(
 		snapshot,
-		targetDefinition,
+		parsedDraft.definition,
 		previousDefinition,
 		now,
 	);
@@ -223,15 +215,12 @@ export async function verifyMigrationSnapshot(
 			status: snapshot.status,
 			fields: summarizeFields(parsedDraft.definition),
 		},
-		draftUpgrade: {
-			applicable: upgrade.applicable,
-			draftMatchesPublished:
+		draft: {
+			matchesPublished:
 				parsedPub?.ok === true &&
 				isDeepStrictEqual(parsedDraft.definition, parsedPub.definition),
-			summary: upgrade.summary,
-			issues: upgrade.issues,
-			danglingTemplateKeys: findDanglingTemplateKeys(targetDefinition),
-			tfTeamOptionsAfter: extractTfTeamLabels(targetDefinition),
+			danglingTemplateKeys: findDanglingTemplateKeys(parsedDraft.definition),
+			tfTeamOptions: extractTfTeamLabels(parsedDraft.definition),
 			unmatchedHints: detectUnmatchedHints(parsedDraft.definition),
 		},
 		sheetMigration,
@@ -268,18 +257,16 @@ function formatSheetSection(
 export function formatVerificationReport(
 	report: MigrationVerificationReport,
 ): string {
-	const { draftUpgrade: draft } = report;
+	const { draft } = report;
 	const lines: string[] = [
 		`=== 마이그레이션 시뮬레이션 리포트 (메모리 검증 · 운영 쓰기 0건) ===`,
 		`폼: ${report.form.slug} (상태: ${report.form.status}, 시트 탭: ${report.form.sheetName})`,
 		`현재 질문 수: ${report.form.fields.length}개`,
 		"",
-		"[1] 초안(draftDefinition) 업그레이드 점검",
-		`  적용 대상: ${draft.applicable ? "예" : "아니오 (이미 최신 구조)"} · 초안=게시본: ${draft.draftMatchesPublished ? "일치" : "다름/미게시"}`,
-		`  섬김 영역 선택지(업그레이드 후): ${listText(draft.tfTeamOptionsAfter)}`,
+		"[1] 초안(draftDefinition) 점검",
+		`  초안=게시본: ${draft.matchesPublished ? "일치" : "다름/미게시"}`,
+		`  섬김 영역 선택지: ${listText(draft.tfTeamOptions)}`,
 		`  알림 템플릿 누락 변수: ${listText(draft.danglingTemplateKeys)}`,
-		...draft.summary.map((item) => `  - ${item}`),
-		...draft.issues.map((issue) => `  [오류] ${issue.path}: ${issue.message}`),
 		...draft.unmatchedHints.map((hint) => `  [확인 필요] ${hint}`),
 		"",
 		...formatSheetSection(report.sheetMigration),

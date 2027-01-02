@@ -8,7 +8,6 @@ import {
 	listFormsFn,
 } from "./functions/admin";
 import { getPublicFormFn, listOpenFormsFn } from "./functions/public";
-import { getDraftUpgradeStatusFn } from "./functions/sheet-migration";
 
 export const formQueryKeys = {
 	all: ["forms"] as const,
@@ -25,8 +24,6 @@ export const formQueryKeys = {
 		[...formQueryKeys.detail(formId), "preview"] as const,
 	sheetSettings: (formId: string) =>
 		[...formQueryKeys.detail(formId), "sheet-settings"] as const,
-	draftUpgrade: (formId: string) =>
-		[...formQueryKeys.detail(formId), "draft-upgrade"] as const,
 };
 
 const PUBLIC_QUERY_STALE_MS = 15_000;
@@ -79,12 +76,5 @@ export function sheetSettingsQueryOptions(formId: string) {
 	return queryOptions({
 		queryKey: formQueryKeys.sheetSettings(formId),
 		queryFn: () => getSheetSettingsFn({ data: { formId } }),
-	});
-}
-
-export function draftUpgradeQueryOptions(formId: string) {
-	return queryOptions({
-		queryKey: formQueryKeys.draftUpgrade(formId),
-		queryFn: () => getDraftUpgradeStatusFn({ data: { formId } }),
 	});
 }
