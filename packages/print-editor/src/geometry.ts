@@ -1,5 +1,5 @@
 import { LIMITS } from "./document";
-import type { Placement } from "./document";
+import type { Fit, Placement } from "./document";
 import type { Size } from "./paper";
 
 /** 배치가 놓이는 조건: 이미지의 픽셀 크기와 칸의 크기(mm) */
@@ -33,11 +33,11 @@ function boundsOf({ height, width }: Size, rotation: number): Size {
 function scaleOf(placement: Placement, { frame, image }: Spot): number {
 	const needed = boundsOf(frame, placement.rotation);
 	const bounds = boundsOf(image, placement.rotation);
-	const fitted =
+	const unzoomed =
 		placement.fit === "cover"
 			? Math.max(needed.width / image.width, needed.height / image.height)
 			: Math.min(frame.width / bounds.width, frame.height / bounds.height);
-	return fitted * placement.zoom;
+	return unzoomed * placement.zoom;
 }
 
 /** 종이에 찍히는 이미지 크기(mm). 돌리기 전 기준 */
@@ -47,6 +47,11 @@ export function printedSize(placement: Placement, spot: Spot): Size {
 		height: spot.image.height * scale,
 		width: spot.image.width * scale,
 	};
+}
+
+/** 종이에 찍히는 이미지를 감싸는 똑바른 상자의 크기(mm) */
+export function printedBounds(placement: Placement, spot: Spot): Size {
+	return boundsOf(printedSize(placement, spot), placement.rotation);
 }
 
 export interface PlacedBox extends Size {
@@ -137,7 +142,7 @@ export function aligned(
 	side: { x?: Side; y?: Side },
 	spot: Spot,
 ): Placement {
-	const bounds = boundsOf(printedSize(placement, spot), placement.rotation);
+	const bounds = printedBounds(placement, spot);
 	const offset = (to: Side, size: number, space: number) =>
 		to === 0 ? 0 : (to * (space - size)) / 2;
 	const moved = {
@@ -223,7 +228,7 @@ export function cropOf(
 	placement: Placement,
 	spot: Spot,
 ): { horizontal: number; vertical: number } {
-	const bounds = boundsOf(printedSize(placement, spot), placement.rotation);
+	const bounds = printedBounds(placement, spot);
 	return {
 		horizontal: cropped(bounds.width, spot.frame.width, placement.offsetX),
 		vertical: cropped(bounds.height, spot.frame.height, placement.offsetY),
@@ -234,6 +239,15 @@ function cropped(size: number, space: number, offset: number): number {
 	const before = Math.max(0, size / 2 - offset - space / 2);
 	const after = Math.max(0, size / 2 + offset - space / 2);
 	return Math.min(1, (before + after) / size);
+}
+
+/** 맞춤을 고른다. 칸 밖으로 옮겨 둔 이미지도 전체 보이기를 고르면 가운데로 돌아와 잘리지 않는다 */
+export function fitted(placement: Placement, fit: Fit, spot: Spot): Placement {
+	const next = adjusted(placement, { fit, zoom: 1 }, spot);
+	const { horizontal, vertical } = cropOf(next, spot);
+	return fit === "contain" && Math.max(horizontal, vertical) > TOLERANCE
+		? { ...next, offsetX: 0, offsetY: 0 }
+		: next;
 }
 
 /** 종이에 찍힐 때의 해상도 */

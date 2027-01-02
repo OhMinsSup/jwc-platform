@@ -18,7 +18,7 @@ import { refitted } from "./geometry";
 import type { Spot } from "./geometry";
 import { placementsByImage } from "./image-order";
 import { paperFor, turnedPaper } from "./orientation";
-import { isPrintable, slotCount, slotSize } from "./paper";
+import { isPrintable, samePaper, slotCount, slotSize } from "./paper";
 import { printedSheets } from "./printing";
 
 /**
@@ -233,7 +233,8 @@ export function changePaper(
 	const booklet = document.arrange === "booklet";
 	const merged = { ...document.paper, ...patch };
 	const paper = booklet ? foldedInHalf(merged) : merged;
-	if (!isPrintable(paper) || (booklet && !fitsBooklet(paper))) {
+	const usable = isPrintable(paper) && (!booklet || fitsBooklet(paper));
+	if (!usable || samePaper(paper, document.paper)) {
 		return document;
 	}
 	const next = refitAll({ ...document, paper }, document.paper);

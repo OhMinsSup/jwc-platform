@@ -31,6 +31,9 @@ function images(...ids: string[]) {
 }
 
 const two = addImages(EMPTY_DOCUMENT, images("a", "b"));
+const edgeToEdge = changePaper(two, {
+	margin: { bottom: 0, left: 0, right: 0, top: 0 },
+});
 
 function firstSlot(document: PrintDocument) {
 	return { sheetId: document.sheets[0]?.id ?? -1, slot: 0 };
@@ -57,11 +60,13 @@ describe("용지 크기와 나눔", () => {
 	it("크기 값이 없는 저장본은 A4로 읽는다", () => {
 		const { size: _size, ...oldPaper } = paper;
 		const {
-			fit: _fit,
 			guides: _guides,
+			quality: _quality,
 			...oldDocument
 		} = { ...EMPTY_DOCUMENT, paper: oldPaper };
 		expect(documentSchema.parse(oldDocument)).toStrictEqual(EMPTY_DOCUMENT);
+		const { fit: _fit, ...unfitted } = EMPTY_DOCUMENT;
+		expect(documentSchema.parse(unfitted).fit).toBe("cover");
 	});
 
 	it("세로 용지는 가로·세로 칸 수를 맞바꾸고, 용지를 돌려도 같은 표에 있다", () => {
@@ -77,7 +82,7 @@ describe("용지 크기와 나눔", () => {
 
 describe("자르는 선과 접는 선", () => {
 	it("붙은 칸은 한 줄, 벌어진 칸은 칸마다 선을 긋고 용지 가장자리는 뺀다", () => {
-		expect(guideLines(two)).toStrictEqual({ x: [148.5], y: [] });
+		expect(guideLines(edgeToEdge)).toStrictEqual({ x: [148.5], y: [] });
 		const spaced = changePaper(two, {
 			gapX: 7,
 			margin: { bottom: 0, left: 10, right: 0, top: 5 },
@@ -145,10 +150,10 @@ describe("모든 이미지에 쓰기", () => {
 	it("한 칸만 다르면 섞인 것으로 본다", () => {
 		const mixed = changePlacement(two, firstSlot(two), (placement) => ({
 			...placement,
-			fit: "contain",
+			fit: "cover",
 		}));
 		expect(commonFit(mixed)).toBeNull();
-		expect(commonFit(EMPTY_DOCUMENT)).toBe("cover");
+		expect(commonFit(EMPTY_DOCUMENT)).toBe("contain");
 	});
 
 	it("한 칸의 편집을 옮겨도 이미지는 바뀌지 않는다", () => {

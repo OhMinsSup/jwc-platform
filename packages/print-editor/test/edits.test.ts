@@ -150,7 +150,7 @@ describe("칸과 장 편집", () => {
 		expect(copied(repeated)).toBe(repeated);
 		expect(fillSheet(repeated, at)).toBe(repeated);
 		expect(copyEditToAll(repeated, at)).toBe(repeated);
-		expect(fitAll(repeated, "cover")).toBe(repeated);
+		expect(fitAll(repeated, "contain")).toBe(repeated);
 		expect(zoomed.sheets[1]).toBe(repeated.sheets[1]);
 	});
 

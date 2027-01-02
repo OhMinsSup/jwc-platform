@@ -10,11 +10,16 @@ export const LIMITS = {
 	zoom: { max: 10, min: 0.1 },
 } as const;
 
+/** 가정·사무실 프린터가 대개 찍지 못하는 종이 가장자리 (mm) */
+export const SAFE_MARGIN = 5;
+
 function within({ max, min }: { max: number; min: number }) {
 	return z.number().min(min).max(max);
 }
 
 const fitSchema = z.enum(["cover", "contain"]);
+
+const qualitySchema = z.enum(["original", "high", "medium", "low"]);
 
 const paperSchema = z.object({
 	columns: within(LIMITS.columns).int(),
@@ -79,6 +84,8 @@ export const documentSchema = z.object({
 	images: z.array(imageSchema),
 	nextSheetId: z.number().int(),
 	paper: paperSchema,
+	/** 화면과 인쇄물에 쓰는 이미지의 화질. 올린 파일은 그대로 두므로 언제든 되돌릴 수 있다 */
+	quality: qualitySchema.default("high"),
 	sheets: z.array(sheetSchema),
 });
 
@@ -88,6 +95,7 @@ export type Fit = z.infer<typeof fitSchema>;
 export type ImageInfo = z.infer<typeof imageSchema>;
 export type Paper = z.infer<typeof paperSchema>;
 export type Placement = z.infer<typeof placementSchema>;
+export type Quality = z.infer<typeof qualitySchema>;
 export type Sheet = z.infer<typeof sheetSchema>;
 
 export interface SlotRef {
@@ -95,10 +103,11 @@ export interface SlotRef {
 	slot: number;
 }
 
+/** 새 작업의 처음 값. 고치지 않고 인쇄해도 이미지가 잘리지 않는다 */
 export const EMPTY_DOCUMENT: PrintDocument = {
 	arrange: "repeat",
 	duplex: false,
-	fit: "cover",
+	fit: "contain",
 	guides: false,
 	images: [],
 	nextSheetId: 1,
@@ -106,11 +115,17 @@ export const EMPTY_DOCUMENT: PrintDocument = {
 		columns: 2,
 		gapX: 0,
 		gapY: 0,
-		margin: { bottom: 0, left: 0, right: 0, top: 0 },
+		margin: {
+			bottom: SAFE_MARGIN,
+			left: SAFE_MARGIN,
+			right: SAFE_MARGIN,
+			top: SAFE_MARGIN,
+		},
 		orientation: "landscape",
 		rows: 1,
 		size: "A4",
 	},
+	quality: "high",
 	sheets: [],
 };
 
