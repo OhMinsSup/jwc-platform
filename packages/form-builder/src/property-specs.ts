@@ -3,7 +3,7 @@ import type { FieldType } from "@jwc/form-core/definition/fields";
 /**
  * 질문 유형별 "세부 설정" 입력을 데이터로 기술한다.
  * 화면은 이 표를 그대로 그리는 하나의 렌더러(PropertyGrid)뿐이다.
- * 새 유형/속성 추가 = 이 표에 행 추가. 값의 유효성은 여전히 form-core 스키마가 판정한다.
+ * 새 유형/속성 추가 = 이 표에 행 추가. 값의 유효성은 form-core 스키마가 판정한다.
  */
 export type PropertySpec =
 	| {

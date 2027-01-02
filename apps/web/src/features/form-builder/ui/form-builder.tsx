@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { LiveRegion } from "@jwc/ui-patterns/components/live-region";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { Tabs, TabsList, TabsTrigger } from "@jwc/ui/components/tabs";
-import { Activity, useCallback, useRef, useState } from "react";
+import { Activity, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -34,7 +34,8 @@ type Tab = "questions" | "settings";
 
 export interface FormBuilderProps {
 	initial: FormDefinition;
-	lockedFieldIds: readonly string[];
+	/** 발행된 정의의 질문 id. 편집기가 이 id들의 변경을 막는다 */
+	publishedFieldIds: readonly string[];
 	/** 저장된 초안을 발행 (호출 전에 편집기가 검증과 저장을 마친다) */
 	onPublish: () => Promise<CommandOutcome>;
 	onSave: (definition: FormDefinition) => Promise<CommandOutcome>;
@@ -132,25 +133,21 @@ function EditorViews({
 }
 
 /** "첫 오류로 이동": 탭 전환 → 카드 펼치기 → 스크롤 */
-function useShowIssues(
-	getDefinition: () => FormDefinition,
+function showFirstIssue(
+	definition: FormDefinition,
+	issues: IssueIndex,
 	cards: OpenCards,
 	setTab: (tab: Tab) => void,
 ) {
-	return useCallback(
-		(target: IssueIndex) => {
-			const where = firstIssueTarget(getDefinition(), target);
-			if (!where) {
-				return;
-			}
-			setTab(where.tab);
-			if ("fieldId" in where && where.fieldId) {
-				cards.reveal(where.fieldId, false);
-			}
-			scrollToId(where.domId);
-		},
-		[cards, getDefinition, setTab],
-	);
+	const where = firstIssueTarget(definition, issues);
+	if (!where) {
+		return;
+	}
+	setTab(where.tab);
+	if ("fieldId" in where && where.fieldId) {
+		cards.reveal(where.fieldId, false);
+	}
+	scrollToId(where.domId);
 }
 
 /** 변경 빈도별로 나눈 세 컨텍스트를 한 번에 제공 */
@@ -207,15 +204,16 @@ function LeaveConfirm({
 /** 편집기 루트: 상태/명령 훅을 묶고 레이아웃을 그린다 */
 export function FormBuilder({
 	initial,
-	lockedFieldIds,
+	publishedFieldIds,
 	onSave,
 	onPublish,
 }: FormBuilderProps) {
 	const announcer = useRef<LiveRegionHandle>(null);
-	const session = useEditorState(initial, lockedFieldIds, announcer);
+	const session = useEditorState(initial, publishedFieldIds, announcer);
 	const [tab, setTab] = useState<Tab>("questions");
 	const cards = useOpenCards();
-	const showIssues = useShowIssues(session.getDefinition, cards, setTab);
+	const showIssues = (target: IssueIndex) =>
+		showFirstIssue(session.getDefinition(), target, cards, setTab);
 	const commands = useEditorCommands({
 		...session,
 		markSaved: session.setSaved,
@@ -223,10 +221,10 @@ export function FormBuilder({
 		onPublish,
 		onInvalid: showIssues,
 	});
-	useSaveShortcut(commands.save, session.isDirty);
+	const { publish: handlePublish, save: handleSave } = commands;
+	useSaveShortcut(handleSave, session.isDirty);
 	const blocker = useLeaveGuard(session.isDirty);
 	const { issues } = session;
-	const { publish: handlePublish, save: handleSave } = commands;
 	return (
 		<EditorProviders session={session}>
 			<LiveRegion ref={announcer} />
@@ -250,7 +248,7 @@ export function FormBuilder({
 				/>
 				<EditorViews cards={cards} definition={session.definition} tab={tab} />
 			</Tabs>
-			<LeaveConfirm blocker={blocker} save={commands.save} />
+			<LeaveConfirm blocker={blocker} save={handleSave} />
 		</EditorProviders>
 	);
 }

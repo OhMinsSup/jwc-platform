@@ -6,7 +6,6 @@ import { Callout } from "@jwc/ui-patterns/components/callout";
 import { ChoiceSelect } from "@jwc/ui-patterns/components/pickers";
 import { Button } from "@jwc/ui/components/button";
 import { Plus } from "lucide-react";
-import { useCallback } from "react";
 
 import {
 	useEditorActions,
@@ -167,16 +166,12 @@ export function QuestionsTab({
 }) {
 	const { dispatch, getDefinition, announce } = useEditorActions();
 	const { openIds, focusId, toggle, reveal } = cards;
-	/** 안정된 콜백 → memo된 FieldCard가 열림/닫힘 외의 이유로 리렌더되지 않는다 */
-	const addField = useCallback(
-		(pageId: string, fieldType: FieldType) => {
-			const fieldId = nextFieldId(getDefinition());
-			dispatch({ type: "field/add", pageId, fieldId, fieldType });
-			reveal(fieldId, true);
-			announce("질문을 추가했습니다. 제목을 입력하세요");
-		},
-		[dispatch, getDefinition, announce, reveal],
-	);
+	const addField = (pageId: string, fieldType: FieldType) => {
+		const fieldId = nextFieldId(getDefinition());
+		dispatch({ type: "field/add", pageId, fieldId, fieldType });
+		reveal(fieldId, true);
+		announce("질문을 추가했습니다. 제목을 입력하세요");
+	};
 	// 열 최소 폭을 0으로 둔다: 기본(auto)이면 작은 화면에서 가로 목차(shrink-0 항목들)의 폭이
 	// 열 폭이 되어 페이지 전체가 가로로 넘친다. 목차는 자기 영역 안에서만 가로 스크롤된다
 	return (

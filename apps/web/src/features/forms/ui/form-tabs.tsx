@@ -16,6 +16,8 @@ const FORM_TABS: readonly {
 	icon: LucideIcon;
 	/** 발행 버전이 있어야 열리는 화면 */
 	requiresPublished?: boolean;
+	/** false면 마우스를 올려도 미리 읽지 않는다 (응답 저장소를 부르는 화면) */
+	preload?: false;
 }[] = [
 	{ to: "/admin/forms/$formId", label: "편집", icon: PenLine },
 	{ to: "/admin/forms/$formId/preview", label: "미리보기", icon: Eye },
@@ -24,6 +26,7 @@ const FORM_TABS: readonly {
 		label: "응답",
 		icon: Inbox,
 		requiresPublished: true,
+		preload: false,
 	},
 	{ to: "/admin/forms/$formId/settings", label: "설정", icon: Settings },
 ];
@@ -42,34 +45,37 @@ export function FormTabs({
 	return (
 		<nav aria-label="폼 화면" className="overflow-x-auto border-b">
 			<ul className="flex gap-6">
-				{FORM_TABS.map(({ to, label, icon: Icon, requiresPublished }) => (
-					<li key={to}>
-						{requiresPublished && !published ? (
-							<span
-								aria-disabled
-								className={cn(TAB_CLASS, "cursor-not-allowed opacity-50")}
-								title="발행한 뒤에 볼 수 있습니다"
-							>
-								<Icon aria-hidden className="h-4 w-4" />
-								{label}
-								<span className="sr-only">(발행 후 사용 가능)</span>
-							</span>
-						) : (
-							<Link
-								activeOptions={{ exact: true }}
-								className={cn(
-									TAB_CLASS,
-									"hover:text-foreground data-[status=active]:border-foreground data-[status=active]:text-foreground",
-								)}
-								params={{ formId }}
-								to={to}
-							>
-								<Icon aria-hidden className="h-4 w-4" />
-								{label}
-							</Link>
-						)}
-					</li>
-				))}
+				{FORM_TABS.map(
+					({ to, label, icon: Icon, preload, requiresPublished }) => (
+						<li key={to}>
+							{requiresPublished && !published ? (
+								<span
+									aria-disabled
+									className={cn(TAB_CLASS, "cursor-not-allowed opacity-50")}
+									title="발행한 뒤에 볼 수 있습니다"
+								>
+									<Icon aria-hidden className="h-4 w-4" />
+									{label}
+									<span className="sr-only">(발행 후 사용 가능)</span>
+								</span>
+							) : (
+								<Link
+									activeOptions={{ exact: true }}
+									className={cn(
+										TAB_CLASS,
+										"hover:text-foreground data-[status=active]:border-foreground data-[status=active]:text-foreground",
+									)}
+									params={{ formId }}
+									preload={preload}
+									to={to}
+								>
+									<Icon aria-hidden className="h-4 w-4" />
+									{label}
+								</Link>
+							)}
+						</li>
+					),
+				)}
 			</ul>
 		</nav>
 	);

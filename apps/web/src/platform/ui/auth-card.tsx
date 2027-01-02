@@ -1,6 +1,7 @@
 import {
 	formatPhoneInput,
 	isValidPhone,
+	PHONE_ERROR,
 	validatePhoneDraft,
 } from "@jwc/form-core/field-types/text";
 import { Callout } from "@jwc/ui-patterns/components/callout";
@@ -42,8 +43,6 @@ interface AuthCardProps {
 
 const NETWORK_FAILURE_MESSAGE =
 	"요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요";
-const INVALID_PHONE_MESSAGE =
-	"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
 
 async function submitAuth(
 	onSubmit: AuthCardProps["onSubmit"],
@@ -80,7 +79,7 @@ function useAuthForm(
 					!isValidPhone(value[field.name] ?? ""),
 			);
 			if (invalidTel) {
-				setError(INVALID_PHONE_MESSAGE);
+				setError(PHONE_ERROR);
 				return;
 			}
 			setError(await submitAuth(onSubmit, value));
@@ -159,7 +158,7 @@ function AuthFieldControl({
 	const handleBlur = () => {
 		onBlur();
 		if (isTel && value !== "" && !isValidPhone(value)) {
-			setTelError(INVALID_PHONE_MESSAGE);
+			setTelError(PHONE_ERROR);
 		}
 	};
 	const handleChange = (raw: string) => {

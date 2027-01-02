@@ -135,7 +135,7 @@ export async function openFormSummaries(
 				description: definition.description ?? "",
 			});
 		} catch {
-			// parsePublished가 이미 로그를 남김
+			// parsePublishedRow가 이미 로그를 남김
 		}
 	}
 	return summaries;

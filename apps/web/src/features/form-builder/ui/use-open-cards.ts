@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
-/** 펼친 질문 카드 집합 + "방금 추가해서 포커스할 카드". 콜백은 모두 안정적이다. */
+/** 펼친 질문 카드 집합 + "방금 추가해서 포커스할 카드". memo된 FieldCard가 받는 toggle·reveal은 바뀌지 않는다 */
 export interface OpenCards {
 	focusId: string | null;
 	openIds: ReadonlySet<string>;
@@ -32,13 +32,10 @@ export function useOpenCards(): OpenCards {
 		setFocusId(focus ? fieldId : null);
 	}, []);
 
-	const setAll = useCallback((fieldIds: readonly string[]) => {
+	const setAll = (fieldIds: readonly string[]) => {
 		setFocusId(null);
 		setOpenIds(new Set(fieldIds));
-	}, []);
+	};
 
-	return useMemo(
-		() => ({ openIds, focusId, toggle, reveal, setAll }),
-		[openIds, focusId, toggle, reveal, setAll],
-	);
+	return { focusId, openIds, reveal, setAll, toggle };
 }

@@ -3,9 +3,9 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { FormBuilder } from "../../../../../features/form-builder/ui/form-builder";
 import type { CommandOutcome } from "../../../../../features/form-builder/ui/use-editor-session";
@@ -69,35 +69,27 @@ function invalidatePublishedForm(
 
 function useFormCommands(form: LoaderData) {
 	const queryClient = useQueryClient();
-	const saveMutation = useMutation({
-		mutationFn: (definition: FormDefinition) =>
-			saveDraftFn({
-				data: { formId: form.id, draftJson: JSON.stringify(definition) },
-			}),
-	});
-	const publishMutation = useMutation({
-		mutationFn: () => publishFormFn({ data: { formId: form.id } }),
-	});
-	const onSave = useCallback(
-		async (definition: FormDefinition): Promise<CommandOutcome> => {
-			const result = await saveMutation.mutateAsync(definition);
-			if (!result.ok) {
-				return { ok: false, message: result.message };
-			}
-			await queryClient.invalidateQueries({
-				queryKey: formQueryKeys.summary(form.id),
-			});
-			return {
-				ok: true,
-				message: result.data.valid
-					? "초안을 저장했습니다."
-					: "초안을 저장했습니다. 오류를 고쳐야 발행할 수 있습니다.",
-			};
-		},
-		[form.id, queryClient, saveMutation],
-	);
-	const onPublish = useCallback(async (): Promise<CommandOutcome> => {
-		const result = await publishMutation.mutateAsync();
+	const onSave = async (
+		definition: FormDefinition,
+	): Promise<CommandOutcome> => {
+		const result = await saveDraftFn({
+			data: { formId: form.id, draftJson: JSON.stringify(definition) },
+		});
+		if (!result.ok) {
+			return { ok: false, message: result.message };
+		}
+		await queryClient.invalidateQueries({
+			queryKey: formQueryKeys.summary(form.id),
+		});
+		return {
+			ok: true,
+			message: result.data.valid
+				? "초안을 저장했습니다."
+				: "초안을 저장했습니다. 오류를 고쳐야 발행할 수 있습니다.",
+		};
+	};
+	const onPublish = async (): Promise<CommandOutcome> => {
+		const result = await publishFormFn({ data: { formId: form.id } });
 		await invalidatePublishedForm(queryClient, form.id, form.slug);
 		return result.ok
 			? {
@@ -105,13 +97,13 @@ function useFormCommands(form: LoaderData) {
 					message: `버전 ${result.data}을(를) 발행했습니다. 시트 탭 "${form.sheetName}"이 준비되었습니다.`,
 				}
 			: { ok: false, message: result.message };
-	}, [form.id, form.sheetName, form.slug, publishMutation, queryClient]);
+	};
 	return { onSave, onPublish };
 }
 
 /**
  * 폼 정의 편집기. 정의는 컴포넌트로 편집하고, 서버와는 직렬화된 정의만 주고받는다.
- * 서버(parseFormDefinition)는 여전히 최종 판정자이며 클라이언트 검증은 즉시 피드백용이다.
+ * 서버(parseFormDefinition)가 최종 판정자이며 클라이언트 검증은 즉시 피드백용이다.
  */
 function FormEditorPage() {
 	const form = Route.useLoaderData();
@@ -126,7 +118,7 @@ function FormEditorPage() {
 			{start ? (
 				<FormBuilder
 					initial={start}
-					lockedFieldIds={form.publishedFieldIds}
+					publishedFieldIds={form.publishedFieldIds}
 					onPublish={onPublish}
 					onSave={onSave}
 				/>

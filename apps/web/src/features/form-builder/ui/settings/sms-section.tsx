@@ -7,7 +7,7 @@ import type {
 import { ConfirmDialog } from "@jwc/ui-patterns/components/confirm-dialog";
 import { Section } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import {
 	useEditorActions,
@@ -92,10 +92,7 @@ export function SmsSection({ definition }: { definition: FormDefinition }) {
 	const index = useEditorIndex();
 	const issues = useEditorIssues();
 	const [confirmOff, setConfirmOff] = useState(false);
-	const choices = useMemo(
-		() => anchorChoices(definition, index, "contact"),
-		[definition, index],
-	);
+	const choices = anchorChoices(definition, index, "contact");
 	const enabled = definition.contact !== undefined;
 	const toggle = (on: boolean) => {
 		if (!on) {

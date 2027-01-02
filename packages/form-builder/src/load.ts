@@ -3,18 +3,14 @@ import {
 	parseFormDefinition,
 } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
-import type { FieldDef, FieldType } from "@jwc/form-core/definition/fields";
+import type { FieldDef } from "@jwc/form-core/definition/fields";
 
-import { createField, FIELD_CATALOG } from "./field-catalog";
+import { createField, isFieldType } from "./field-catalog";
 
 type Loose = Record<string, unknown>;
 
 function isObject(value: unknown): value is Loose {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isFieldType(value: unknown): value is FieldType {
-	return typeof value === "string" && Object.hasOwn(FIELD_CATALOG, value);
 }
 
 /** 타입 기본값 위에 저장된 값을 덮는다 → 누락된 기본 속성만 채워진다 */

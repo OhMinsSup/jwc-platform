@@ -29,7 +29,6 @@ let keys: Promise<DataKeys> | null = null;
 const memoryStores = new Map<string, SubmissionStore>();
 /** 서비스 계정 토큰은 스프레드시트와 무관하므로 저장소들이 함께 쓴다 */
 let googleToken: TokenProvider | null = null;
-let pushClient: PushSender | null = null;
 
 export function authRuntimeConfig() {
 	return {
@@ -183,12 +182,8 @@ export function webPushConfig(): VapidConfig | null {
 }
 
 export function webPushSender(): PushSender {
-	if (pushClient) {
-		return pushClient;
-	}
 	if (pushMode() !== "live") {
-		pushClient = loggingPushSender;
-		return pushClient;
+		return loggingPushSender;
 	}
 	const vapid = webPushConfig();
 	if (!vapid) {
@@ -196,6 +191,5 @@ export function webPushSender(): PushSender {
 			"PUSH_MODE=live 에는 VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY 가 필요합니다",
 		);
 	}
-	pushClient = createWebPushSender(vapid);
-	return pushClient;
+	return createWebPushSender(vapid);
 }

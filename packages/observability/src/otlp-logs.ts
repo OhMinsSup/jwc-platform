@@ -86,7 +86,6 @@ export function bindScopeLogs(
 		emit({
 			level,
 			body,
-			timestamp: new Date().toISOString(),
 			attributes: { "request.id": scope.requestId, ...attributes },
 		});
 }

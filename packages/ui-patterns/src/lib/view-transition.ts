@@ -1,5 +1,7 @@
 import { flushSync } from "react-dom";
 
+import { prefersReducedMotion } from "./reduced-motion";
+
 interface ScopedTransition {
 	ready: Promise<void>;
 }
@@ -15,16 +17,6 @@ function hasScopedViewTransition(
 		"startViewTransition" in element &&
 		typeof element.startViewTransition === "function"
 	);
-}
-
-function prefersReducedMotion(): boolean {
-	if (
-		typeof window === "undefined" ||
-		typeof window.matchMedia !== "function"
-	) {
-		return false;
-	}
-	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function ignoreTransitionAbort() {

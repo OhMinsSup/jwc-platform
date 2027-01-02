@@ -15,7 +15,6 @@ export interface ScopeLogRecord {
 	attributes: Record<string, string | number | boolean>;
 	body: string;
 	level: ScopeLogLevel;
-	timestamp: string;
 }
 
 export interface CapturedEvent {
@@ -32,6 +31,9 @@ export interface TelemetryScope {
 	waitUntil?: (promise: Promise<unknown>) => void;
 }
 
+/** 한 범위가 메모리에 보관할 최대 이벤트 수 (폭주 시 메모리 부족 방지) */
+const MAX_CAPTURED_EVENTS = 100;
+
 const storage = new AsyncLocalStorage<TelemetryScope>();
 
 export function createScope(
@@ -43,6 +45,50 @@ export function createScope(
 
 export function runInScope<T>(scope: TelemetryScope, run: () => T): T {
 	return storage.run(scope, run);
+}
+
+/** 응답 뒤에 보낼 이벤트를 담는다. 버퍼가 가득 차서 버렸으면 false */
+export function bufferEvent(
+	scope: TelemetryScope,
+	event: string,
+	properties: Record<string, unknown>,
+): boolean {
+	if (scope.captured.length >= MAX_CAPTURED_EVENTS) {
+		return false;
+	}
+	scope.captured.push({
+		event,
+		properties,
+		timestamp: new Date().toISOString(),
+	});
+	return true;
+}
+
+interface ExceptionEvent {
+	code: string;
+	/** 앱이 잡아서 처리한 오류인지 */
+	handled: boolean;
+	level: ScopeLogLevel;
+	/** 민감한 값을 지운 문장 */
+	message: string;
+	operation: string;
+	/** 오류 추적에서 묶는 이름 */
+	type: string;
+}
+
+/** PostHog 오류 추적 이벤트를 담는다. 버퍼가 가득 차서 버렸으면 false */
+export function bufferException(
+	scope: TelemetryScope,
+	{ code, handled, level, message, operation, type }: ExceptionEvent,
+): boolean {
+	return bufferEvent(scope, "$exception", {
+		$exception_list: [
+			{ type, value: message, mechanism: { handled, synthetic: false } },
+		],
+		$exception_level: level,
+		code,
+		operation,
+	});
 }
 
 /** 범위 밖(테스트, 모듈 초기화)이면 undefined */

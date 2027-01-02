@@ -148,7 +148,7 @@ describe("시트 저장소 (Sheets as DB)", () => {
 		expect(all[1]?.answers.memo).toBe("잘 부탁드려요");
 	});
 
-	it("회귀: 운영자가 탭을 삭제해도 다음 쓰기에서 탭과 헤더를 다시 만든다", async () => {
+	it("운영자가 탭을 삭제해도 다음 쓰기에서 탭과 헤더를 다시 만든다", async () => {
 		await writeRecord(sheets, TAB, definition(), record("s1"));
 		sheets.tabs.delete(TAB);
 		await writeRecord(sheets, TAB, definition(), record("s1"));

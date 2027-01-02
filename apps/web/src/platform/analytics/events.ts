@@ -81,29 +81,10 @@ export function replayAllowedOn(pathname: string): boolean {
 const SUBMISSION_PATH = /\/r\/[^/?#]+/gu;
 const AUTH_QUERY = /(?<path>(?:\/admin|\/api\/auth)(?:\/[^?#]*)?)[?#].*$/u;
 const COMPLETION_QUERY = /(?<path>\/f\/[^/?#]+\/done\/?)[?#].*$/u;
-const ADMIN_FORM_PATH = /^\/admin\/forms\/[^/]+(?<rest>\/.*)?$/u;
 
 export function sanitizeUrl(url: string): string {
 	return url
 		.replaceAll(SUBMISSION_PATH, "/r/:id")
 		.replace(COMPLETION_QUERY, "$<path>")
 		.replace(AUTH_QUERY, "$<path>");
-}
-
-/** 성능 지표용 라우트 정규화 (열람 토큰·폼 ID·쿼리 제거) */
-export function sanitizeRoute(pathname: string): string {
-	const cleaned = pathname.split(/[?#]/u)[0] ?? "/";
-	if (/^\/r\/[^/]+(?:\/.*)?$/u.test(cleaned)) {
-		return "/r/:id";
-	}
-	if (/^\/f\/[^/]+\/done\/?$/u.test(cleaned)) {
-		return "/f/:slug/done";
-	}
-	if (/^\/f\/[^/]+\/?$/u.test(cleaned)) {
-		return "/f/:slug";
-	}
-	if (ADMIN_FORM_PATH.test(cleaned)) {
-		return cleaned.replace(ADMIN_FORM_PATH, "/admin/forms/:id$<rest>");
-	}
-	return cleaned;
 }

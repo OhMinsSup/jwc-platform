@@ -260,7 +260,7 @@ describe(submittedAtText, () => {
 	});
 });
 
-describe("나중에 예약한 운영 헤더와 겹치는 옛 정의 (회귀)", () => {
+describe("나중에 예약한 운영 헤더와 겹치는 옛 정의", () => {
 	const legacy = {
 		...retreat(),
 		fields: retreat().fields.map((field) =>

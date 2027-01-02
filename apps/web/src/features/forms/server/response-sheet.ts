@@ -21,7 +21,7 @@ import {
 	sheetNameCandidates,
 } from "../domain/sheet-location";
 import type { ResponseSheet, SheetLocation } from "../domain/sheet-location";
-import { loadPublishedDefinition, requireForm } from "./definitions";
+import { loadPublishedDefinition, requireFormSummary } from "./definitions";
 
 /**
  * 폼의 응답 시트 경계(위치 해석·저장소 바인딩·중복 검사·위치 변경).
@@ -118,7 +118,7 @@ export async function changeSheetLocation(
 	}
 	const location = normalizeLocation(parsed.location, defaultSpreadsheetId());
 	const sheet = responseSheetOf(location);
-	const form = await requireForm(formId);
+	const form = await requireFormSummary(formId);
 	if (await isSheetTaken(sheet, form.id)) {
 		throw domainError("conflict", SHEET_TAKEN_MESSAGE);
 	}

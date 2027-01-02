@@ -5,7 +5,7 @@ import type { FormDefinition } from "@jwc/form-core/definition/definition";
  * 응답 저장소 포트. 응답 본문(답변)과 납입 여부의 원본은 이 저장소다.
  *
  * 서비스는 이 인터페이스에만 의존한다. 저장소를 바꿀 때(예: Postgres)는 어댑터 하나를 추가하고
- * test/store-contract.ts의 계약 테스트를 통과시키면 된다.
+ * src/contract.ts의 계약 테스트를 통과시키면 된다.
  *
  * 저장소가 보장하지 않는 것(원자적 유니크 판정, 같은 응답의 동시 쓰기 직렬화)은 D1 submission_keys가 맡는다.
  */

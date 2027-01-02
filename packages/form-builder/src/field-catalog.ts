@@ -148,6 +148,10 @@ export const FIELD_CATALOG: FieldCatalog = {
 	},
 };
 
+export function isFieldType(value: unknown): value is FieldType {
+	return typeof value === "string" && Object.hasOwn(FIELD_CATALOG, value);
+}
+
 export const FIELD_GROUPS: readonly { group: FieldGroup; label: string }[] = [
 	{ group: "text", label: "입력" },
 	{ group: "choice", label: "선택" },

@@ -2,7 +2,6 @@ import { anchorChoices } from "@jwc/form-builder/derive";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
 import { Section } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
-import { useMemo } from "react";
 
 import {
 	useEditorActions,
@@ -19,10 +18,7 @@ export function EntrySection({ definition }: { definition: FormDefinition }) {
 	const { dispatch } = useEditorActions();
 	const index = useEditorIndex();
 	const issues = useEditorIssues();
-	const choices = useMemo(
-		() => anchorChoices(definition, index, "entry"),
-		[definition, index],
-	);
+	const choices = anchorChoices(definition, index, "entry");
 	const enabled = definition.entry !== undefined;
 	const toggle = (on: boolean) => {
 		const first = choices.find((choice) => !choice.disabledReason);

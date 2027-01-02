@@ -5,6 +5,7 @@ import { Toggle, ToggleGroup } from "@jwc/ui/components/toggle-group";
 import { Check } from "lucide-react";
 
 import { SingleChoiceField } from "../form/fields/choice-fields";
+import { booleanKey } from "../lib/boolean-key";
 
 const LETTER_A = 65;
 
@@ -54,16 +55,6 @@ function OptionRowContent({
 			)}
 		</>
 	);
-}
-
-function booleanKey(value: AnswerValue | undefined): "true" | "false" | null {
-	if (value === true) {
-		return "true";
-	}
-	if (value === false) {
-		return "false";
-	}
-	return null;
 }
 
 export function BooleanReply({

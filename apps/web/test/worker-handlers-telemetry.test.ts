@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
+import { PushSendError } from "@jwc/web-push/sender";
 import {
 	afterAll,
 	beforeAll,
@@ -194,6 +195,27 @@ describe("void가 직접 부르는 큐·크론 핸들러의 관측", () => {
 			"secret-detail",
 		);
 	});
+
+	it.each([
+		["다시 시도할 수 있는 실패", true, 1, 0],
+		["다시 시도해도 같은 실패", false, 0, 1],
+	])(
+		"%s: 큐에 돌려줄지 끝낼지 정한다",
+		async (_name, retryable, retries, acks) => {
+			mocks.deliverPush.mockRejectedValue(
+				new PushSendError(
+					retryable ? 503 : 400,
+					retryable,
+					"웹푸시 서버 응답 오류",
+				),
+			);
+			const { batch, message } = batchOf("jwc-form-push");
+			await invoke(pushConsumer, batch, {});
+			expect(message.retry).toHaveBeenCalledTimes(retries);
+			expect(message.ack).toHaveBeenCalledTimes(acks);
+			expect(bodyOf("/batch/")).toContain("queue.push");
+		},
+	);
 
 	it("크론이 실패하면 ok:false를 보내고 오류를 void로 다시 던진다", async () => {
 		mocks.syncPayments.mockRejectedValue(new Error("sheet down"));

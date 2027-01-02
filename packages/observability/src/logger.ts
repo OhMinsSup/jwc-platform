@@ -2,7 +2,7 @@ import { scrubText } from "@jwc/common/allow-list";
 
 import { allowedFields } from "./catalog";
 import type { EventCatalog, EventFields, FieldValue } from "./catalog";
-import { currentScope } from "./scope";
+import { bufferEvent, bufferException, currentScope } from "./scope";
 import type { ScopeLogLevel } from "./scope";
 
 /**
@@ -46,9 +46,6 @@ const CONSOLE: Record<LogLevel, (line: string) => void> = {
 	},
 };
 
-/** 한 요청/작업 범위가 메모리에 보관할 최대 PostHog 이벤트 수 (폭주 시 OOM 방지) */
-const MAX_CAPTURED_EVENTS = 100;
-
 function toLogAttributes(
 	requestId: string,
 	fields: Record<string, FieldValue>,
@@ -67,34 +64,24 @@ function toLogAttributes(
 /** 보고 대상 실패를 현재 범위의 PostHog 버퍼($exception)와 OTLP 로그로 보낸다 (범위 밖이면 무시) */
 function captureException(failure: ReportableFailure, operation: string): void {
 	const scope = currentScope();
-	if (
-		!(scope && failure.report) ||
-		scope.captured.length >= MAX_CAPTURED_EVENTS
-	) {
+	if (!(scope && failure.report)) {
 		return;
 	}
-	const timestamp = new Date().toISOString();
 	const message = scrubText(failure.internalMessage);
-	scope.captured.push({
-		event: "$exception",
-		timestamp,
-		properties: {
-			$exception_list: [
-				{
-					type: failure.code,
-					value: message,
-					mechanism: { handled: true, synthetic: false },
-				},
-			],
-			$exception_level: failure.level,
-			code: failure.code,
-			operation,
-		},
+	const buffered = bufferException(scope, {
+		type: failure.code,
+		code: failure.code,
+		handled: true,
+		level: failure.level,
+		message,
+		operation,
 	});
+	if (!buffered) {
+		return;
+	}
 	scope.emitLog?.({
 		level: failure.level,
 		body: "exception.captured",
-		timestamp,
 		attributes: {
 			"request.id": scope.requestId,
 			code: failure.code,
@@ -112,12 +99,11 @@ export function createLogger<C extends EventCatalog>(catalog: C): Logger<C> {
 	): void {
 		const scope = currentScope();
 		const safe = allowedFields(catalog, event, fields);
-		const timestamp = new Date().toISOString();
 		CONSOLE[level](
 			JSON.stringify({
 				level,
 				event,
-				at: timestamp,
+				at: new Date().toISOString(),
 				requestId: scope?.requestId,
 				...safe,
 			}),
@@ -126,18 +112,10 @@ export function createLogger<C extends EventCatalog>(catalog: C): Logger<C> {
 			scope.emitLog?.({
 				level,
 				body: event,
-				timestamp,
 				attributes: toLogAttributes(scope.requestId, safe),
 			});
-			if (
-				catalog[event]?.analytics === true &&
-				scope.captured.length < MAX_CAPTURED_EVENTS
-			) {
-				scope.captured.push({
-					event: event.replaceAll(".", "_"),
-					properties: safe,
-					timestamp,
-				});
+			if (catalog[event]?.analytics === true) {
+				bufferEvent(scope, event.replaceAll(".", "_"), safe);
 			}
 		}
 	}

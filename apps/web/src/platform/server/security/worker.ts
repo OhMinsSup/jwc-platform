@@ -115,11 +115,7 @@ function isCacheablePublicHtml(
 	if (!contentType.includes("text/html")) {
 		return false;
 	}
-	return (
-		pathname === "/" ||
-		(/^\/f\/[^/]+\/?$/u.test(pathname) &&
-			!PRIVATE_PATHS.some((pattern) => pattern.test(pathname)))
-	);
+	return pathname === "/" || /^\/f\/[^/]+\/?$/u.test(pathname);
 }
 
 export function secureFetch(inner: WorkerFetch): WorkerFetch {

@@ -42,11 +42,10 @@ export interface WebPushRequest {
 export interface WebPushRequestOptions {
 	nowMs?: number;
 	ttlSeconds?: number;
-	vapidKey?: CryptoKey;
 }
 
 /** VAPID P-256 개인 키를 서명용 CryptoKey로 가져온다 */
-export function importVapidKey(vapid: VapidConfig): Promise<CryptoKey> {
+function importVapidKey(vapid: VapidConfig): Promise<CryptoKey> {
 	const pub = decodeP256PublicKey(vapid.publicKey);
 	const x = bytesToBase64Url(pub.subarray(1, 1 + P256_COORDINATE_BYTES));
 	const y = bytesToBase64Url(pub.subarray(1 + P256_COORDINATE_BYTES));
@@ -63,7 +62,6 @@ async function buildVapidHeader(
 	endpoint: string,
 	vapid: VapidConfig,
 	nowMs: number,
-	preloadedKey?: CryptoKey,
 ): Promise<string> {
 	const aud = new URL(endpoint).origin;
 	const exp = Math.floor(nowMs / 1000) + VAPID_EXPIRY_SECONDS;
@@ -71,7 +69,7 @@ async function buildVapidHeader(
 		utf8(JSON.stringify({ aud, exp, sub: vapid.subject })),
 	);
 	const signingInput = `${JWT_HEADER_B64}.${claimsB64}`;
-	const key = preloadedKey ?? (await importVapidKey(vapid));
+	const key = await importVapidKey(vapid);
 	const signature = new Uint8Array(
 		await crypto.subtle.sign(
 			{ hash: "SHA-256", name: "ECDSA" },
@@ -204,7 +202,7 @@ export async function buildWebPushRequest(
 	const nowMs = options.nowMs ?? Date.now();
 	const ttl = options.ttlSeconds ?? DEFAULT_TTL_SECONDS;
 	const [authorization, body] = await Promise.all([
-		buildVapidHeader(subscription.endpoint, vapid, nowMs, options.vapidKey),
+		buildVapidHeader(subscription.endpoint, vapid, nowMs),
 		encryptWebPushPayload(utf8(JSON.stringify(payload)), subscription.keys),
 	]);
 	return {

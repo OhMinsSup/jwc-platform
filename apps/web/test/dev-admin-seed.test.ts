@@ -10,7 +10,7 @@ import {
 } from "../scripts/dev-admin";
 
 describe("명령줄 인자", () => {
-	it("pnpm이 넘기는 앞의 `--`를 무시하고 옵션을 읽는다 (회귀)", () => {
+	it("pnpm이 넘기는 앞의 `--`를 무시하고 옵션을 읽는다", () => {
 		expect(
 			parseSeedArgs([
 				"--",

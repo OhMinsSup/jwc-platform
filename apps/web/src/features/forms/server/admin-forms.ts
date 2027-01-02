@@ -58,7 +58,7 @@ export async function createForm(
 
 /** 초안은 검증 실패해도 저장한다 (편집 도중 상태 보존). 검증 결과는 함께 반환한다. */
 export async function saveDraft(formId: string, draft: unknown, now: number) {
-	await requireForm(formId);
+	await requireFormSummary(formId);
 	await formsRepo.updateDraft(formId, draft, now);
 	const parsed = parseFormDefinition(draft);
 	return parsed.ok

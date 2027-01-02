@@ -11,7 +11,8 @@ const KR_VALID_PREFIX = /^(?:0|01|01[016789](?:[1-9]\d{0,7})?)$/u;
 const KR_LEGACY_PREFIX = /^01[16789]/u;
 const MAX_KR_MOBILE_DIGITS = 11;
 const NON_DIGIT = /\D/gu;
-const PHONE_ERROR = "올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
+export const PHONE_ERROR =
+	"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
 
 /** "+82 10-1234-5678", "+82 010-1234-5678", "010.1234.5678" → "01012345678" */
 export function normalizePhone(raw: string): string {
@@ -49,11 +50,6 @@ export function formatPhoneInput(raw: string): string {
 		return `${digits.slice(0, 3)}-${digits.slice(3, mid)}-${digits.slice(mid)}`;
 	}
 	return digits;
-}
-
-/** 저장된 번호 또는 입력 문자열을 한국 표준 하이픈 형식("010-0000-0000")으로 표시한다 */
-export function formatPhone(raw: string): string {
-	return formatPhoneInput(raw);
 }
 
 /**
@@ -128,7 +124,7 @@ export const phoneSpec: FieldTypeSpec<FieldOf<"phone">> = {
 			.string("전화번호를 입력해주세요")
 			.transform(normalizePhone)
 			.refine(isValidPhone, PHONE_ERROR),
-	format: (_field, value) => formatPhone(String(value)),
+	format: (_field, value) => formatPhoneInput(String(value)),
 	fromText: trimmed,
 	sheet: { value: "text" },
 };

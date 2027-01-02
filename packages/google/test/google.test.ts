@@ -207,7 +207,7 @@ describe("Sheets REST 클라이언트", () => {
 		expect(fake.calls).toHaveLength(3);
 	});
 
-	it("회귀: 행 추가는 5xx에 다시 보내지 않는다 (이미 반영됐으면 중복 행)", async () => {
+	it("행 추가는 5xx에 다시 보내지 않는다 (이미 반영됐으면 중복 행)", async () => {
 		const fake = recordingFetch([new Response("x", { status: 500 })]);
 		const client = createSheetsClient(
 			"id",

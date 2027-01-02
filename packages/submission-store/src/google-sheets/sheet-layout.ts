@@ -11,7 +11,8 @@ import { layoutRequests } from "./layout-requests";
  * 발행할 때마다 다시 실행해도 안전하다 (계획이 운영자 수정을 덮지 않는다).
  */
 
-const ALL_COLUMNS = "A:ZZ";
+/** 응답 탭에서 쓰는 모든 열 */
+export const ALL_COLUMNS = "A:ZZ";
 
 export function a1(sheetName: string, ref: string): string {
 	return `${quoteSheetName(sheetName)}!${ref}`;
