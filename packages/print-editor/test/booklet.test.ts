@@ -43,6 +43,11 @@ function zoomed(document: PrintDocument, sheet: number, slot: number) {
 	return changePlacement(document, at, (current) => ({ ...current, zoom: 2 }));
 }
 
+function clearPage(document: PrintDocument, sheet: number, slot: number) {
+	const sheetId = document.sheets[sheet]?.id ?? -1;
+	return clearSlot(document, { sheetId, slot });
+}
+
 const booklet = arrangeAll(
 	addImages(EMPTY_DOCUMENT, images("1", "2", "3", "4")),
 	"booklet",
@@ -113,6 +118,47 @@ describe("소책자", () => {
 		expect(zoomsOf(more)[0]).toStrictEqual([undefined, 2]);
 		expect(placeImage(booklet, 0, null)).toBe(booklet);
 	});
+
+	it("비운 쪽은 이미지를 더하거나 빼도 빈 채로 남는다", () => {
+		const gap = clearPage(booklet, 1, 0);
+		expect(layoutOf(gap)).toStrictEqual(["41", "-3"]);
+		const more = addImages(gap, images("5"));
+		expect(layoutOf(more)).toStrictEqual(["-1", "--", "-3", "45"]);
+		expect(layoutOf(removeImage(more, 4))).toStrictEqual(["41", "-3"]);
+		expect(layoutOf(removeImage(gap, 1))).toStrictEqual(["41", "-3"]);
+		expect(layoutOf(removeImage(gap, 0))).toStrictEqual(["--", "34"]);
+	});
+
+	it("마지막 쪽을 비워도 더한 이미지는 그다음 쪽에 놓인다", () => {
+		const open = clearPage(booklet, 0, 0);
+		expect(layoutOf(addImages(open, images("5")))).toStrictEqual([
+			"-1",
+			"2-",
+			"-3",
+			"-5",
+		]);
+	});
+
+	it("한 쪽에 다른 이미지를 놓은 것도 이미지를 더한 뒤에 남는다", () => {
+		const at = { sheetId: booklet.sheets[1]?.id ?? -1, slot: 0 };
+		const twice = placeImage(booklet, 0, at);
+		expect(layoutOf(addImages(twice, images("5")))).toStrictEqual([
+			"-1",
+			"1-",
+			"-3",
+			"45",
+		]);
+	});
+
+	it("칸을 정하지 않으면 쪽 차례로 첫 빈 쪽에 놓는다", () => {
+		const five = addImages(booklet, images("5"));
+		expect(layoutOf(placeImage(five, 0, null))).toStrictEqual([
+			"-1",
+			"2-",
+			"13",
+			"45",
+		]);
+	});
 });
 
 describe("이미지 차례", () => {
@@ -135,6 +181,14 @@ describe("이미지 차례", () => {
 			[1, 2],
 		]);
 		expect(moveImage(moved, 1, 0).sheets).toStrictEqual(edited.sheets);
+	});
+
+	it("용지에서 비운 이미지를 옮겨도 놓인 이미지가 사라지거나 비운 것이 돌아오지 않는다", () => {
+		const gap = clearPage(booklet, 1, 0);
+		const moved = moveImage(gap, 1, 3);
+		expect(moved.images.map(({ id }) => id).join("")).toBe("1342");
+		expect(layoutOf(moved)).toStrictEqual(["41", "-3"]);
+		expect(layoutOf(moveImage(gap, 0, 2))).toStrictEqual(["43", "-1"]);
 	});
 
 	it("끝을 넘거나 제자리면 문서를 그대로 돌려준다", () => {

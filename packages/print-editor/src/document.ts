@@ -72,7 +72,7 @@ const sheetSchema = z.object({
 export const documentSchema = z.object({
 	/**
 	 * 이미지를 올릴 때 놓는 법. repeat: 한 면을 같은 이미지로 채움, sequence: 빈 칸에 차례대로,
-	 * booklet: 반으로 접으면 이미지 차례가 쪽 차례가 되게
+	 * booklet: 반으로 접으면 이미지 차례가 쪽 차례가 되게. 비운 쪽은 빈 채로 둔다
 	 */
 	arrange: z.enum(["repeat", "sequence", "booklet"]),
 	/** 이어지는 두 면을 종이 한 장의 앞뒤로 본다 */

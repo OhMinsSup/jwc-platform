@@ -1,4 +1,3 @@
-import { newPlacement } from "./document";
 import type { Placement, PrintDocument } from "./document";
 
 const BY_NAME = new Intl.Collator("ko", { numeric: true });
@@ -28,7 +27,7 @@ export function placementsByImage({
 
 /**
  * 이미지를 order의 차례로 다시 늘어놓는다. 용지의 자리는 그대로 두고 새 차례의 이미지가 들어간다.
- * 칸마다 한 편집은 이미지를 따라간다.
+ * 칸마다 한 편집은 이미지를 따라가고, 용지에 없던 이미지는 차례가 바뀌어도 용지에 나오지 않는다.
  */
 function reorderImages(
 	document: PrintDocument,
@@ -39,17 +38,23 @@ function reorderImages(
 		return document;
 	}
 	const edits = placementsByImage(document);
+	const isPlaced = (image: number) => (edits[image]?.length ?? 0) > 0;
+	const arrivals = [...order.keys()].filter((to) => isPlaced(order[to] ?? -1));
+	/** 지금 놓인 이미지의 자리마다 새로 들어올 이미지의 자리 */
+	const arrivalOf = images.map(() => -1);
+	for (const [rank, image] of [...images.keys()].filter(isPlaced).entries()) {
+		arrivalOf[image] = arrivals[rank] ?? -1;
+	}
 	const seen = images.map(() => 0);
 	const arriving = (slot: Placement | null) => {
 		if (slot === null) {
 			return null;
 		}
-		const list = edits[order[slot.image] ?? -1] ?? [];
-		const turn = seen[slot.image] ?? 0;
-		seen[slot.image] = turn + 1;
-		const edited =
-			list[turn] ?? list[0] ?? newPlacement(slot.image, document.fit);
-		return { ...edited, image: slot.image };
+		const image = arrivalOf[slot.image] ?? -1;
+		const list = edits[order[image] ?? -1] ?? [];
+		const turn = seen[image] ?? 0;
+		seen[image] = turn + 1;
+		return { ...(list[turn] ?? list[0] ?? slot), image };
 	};
 	return {
 		...document,
