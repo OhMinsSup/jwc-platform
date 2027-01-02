@@ -1,3 +1,4 @@
+import { BOOKLET_GRID, bookletSides, fitsBooklet } from "./booklet";
 import { filledSheets, LIMITS, newPlacement, placementAt } from "./document";
 import type {
 	Arrange,
@@ -10,6 +11,7 @@ import type {
 } from "./document";
 import { refitted } from "./geometry";
 import type { Spot } from "./geometry";
+import { placementsByImage } from "./image-order";
 import { isPrintable, slotCount, slotSize } from "./paper";
 
 /**
@@ -61,7 +63,18 @@ function firstEmptySlot({ sheets }: PrintDocument): SlotRef | null {
 	return null;
 }
 
-/** 칸에 이미지를 놓는다. 칸을 정하지 않으면 첫 빈 칸, 빈 칸도 없으면 새 장에 놓는다 */
+/** 이미지 차례대로 소책자의 면을 다시 짠다. 이미지마다 한 편집은 지킨다 */
+function bind(document: PrintDocument): PrintDocument {
+	const pages = placementsByImage(document).map(
+		([edited], image) => edited ?? newPlacement(image),
+	);
+	return appendSheets({ ...document, sheets: [] }, bookletSides(pages));
+}
+
+/**
+ * 칸에 이미지를 놓는다. 칸을 정하지 않으면 첫 빈 칸, 빈 칸도 없으면 새 장에 놓는다.
+ * 소책자는 쪽 차례가 어긋나지 않게 새 장을 만들지 않는다.
+ */
 export function placeImage(
 	document: PrintDocument,
 	image: number,
@@ -69,6 +82,9 @@ export function placeImage(
 ): PrintDocument {
 	const target = at ?? firstEmptySlot(document);
 	const placement = newPlacement(image);
+	if (target === null && document.arrange === "booklet") {
+		return document;
+	}
 	if (target === null) {
 		const rest = filledSlots(slotCount(document.paper) - 1, null);
 		return appendSheets(document, [[placement, ...rest]]);
@@ -87,6 +103,9 @@ export function addImages(
 	}
 	const first = document.images.length;
 	const added = { ...document, images: [...document.images, ...images] };
+	if (document.arrange === "booklet") {
+		return bind(added);
+	}
 	if (document.arrange === "sequence") {
 		let next = added;
 		for (const index of images.keys()) {
@@ -107,10 +126,14 @@ export function arrangeAll(
 	document: PrintDocument,
 	arrange: Arrange,
 ): PrintDocument {
-	return addImages(
-		{ ...document, arrange, images: [], sheets: [] },
-		document.images,
-	);
+	const empty = { ...document, arrange, images: [], sheets: [] };
+	const paper =
+		arrange === "booklet"
+			? { ...document.paper, ...BOOKLET_GRID }
+			: document.paper;
+	return isPrintable(paper)
+		? addImages({ ...empty, paper }, document.images)
+		: document;
 }
 
 /** 보관함과 모든 칸에서 이미지를 뺀다. 그래서 빈 장이 되면 장도 없앤다 */
@@ -124,7 +147,7 @@ export function removeImage(
 		}
 		return slot.image > image ? { ...slot, image: slot.image - 1 } : slot;
 	};
-	return {
+	const next = {
 		...document,
 		images: document.images.toSpliced(image, 1),
 		sheets: document.sheets.flatMap((sheet) => {
@@ -135,6 +158,7 @@ export function removeImage(
 			return emptied ? [] : [{ ...sheet, slots }];
 		}),
 	};
+	return document.arrange === "booklet" ? bind(next) : next;
 }
 
 function isUniform({ slots }: Sheet): boolean {
@@ -200,13 +224,14 @@ function refitAll(document: PrintDocument, previous: Paper): PrintDocument {
 	};
 }
 
-/** 칸이 너무 작아지는 값은 받지 않고 문서를 그대로 돌려준다 */
+/** 칸이 너무 작아지는 값과 소책자에 맞지 않는 나눔은 받지 않고 문서를 그대로 돌려준다 */
 export function changePaper(
 	document: PrintDocument,
 	patch: Partial<Paper>,
 ): PrintDocument {
 	const paper = { ...document.paper, ...patch };
-	if (!isPrintable(paper)) {
+	const binds = document.arrange !== "booklet" || fitsBooklet(paper);
+	if (!(binds && isPrintable(paper))) {
 		return document;
 	}
 	const next = refitAll({ ...document, paper }, document.paper);

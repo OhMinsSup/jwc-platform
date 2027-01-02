@@ -8,7 +8,7 @@ import { Button } from "@jwc/ui/components/button";
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { usePrintSession } from "./print-context";
+import { usePrintDocument, usePrintSession } from "./print-context";
 
 interface SheetAction {
 	edit: (document: PrintDocument, sheetId: number) => PrintDocument;
@@ -35,37 +35,38 @@ const ACTIONS: readonly SheetAction[] = [
 	{ edit: removeSheet, icon: Trash2, label: "삭제" },
 ];
 
-/** 장 머리: 차례와 장 단위 편집 */
+/** 장 머리: 이름과 장 단위 편집. 소책자의 장은 쪽 차례로 정해져 편집하지 않는다 */
 export function SheetActions({
 	index,
+	name,
 	sheetId,
 	total,
 }: {
 	index: number;
+	name: string;
 	sheetId: number;
 	total: number;
 }) {
 	const session = usePrintSession();
-	const name = `${index + 1}장`;
+	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
 	return (
 		<div className="mb-2 flex items-center justify-between">
-			<h2 className="type-label1 font-semibold tabular-nums">
-				{name}
-				<span className="text-muted-foreground font-normal"> / {total}</span>
-			</h2>
+			<h2 className="type-label1 font-semibold tabular-nums">{name}</h2>
 			<div className="flex gap-0.5">
-				{ACTIONS.map(({ edit, icon: Icon, label, unavailable }) => (
-					<Button
-						aria-label={`${name} ${label}`}
-						disabled={unavailable?.(index, total)}
-						key={label}
-						onClick={() => session.edit((doc) => edit(doc, sheetId))}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<Icon aria-hidden />
-					</Button>
-				))}
+				{(booklet ? [] : ACTIONS).map(
+					({ edit, icon: Icon, label, unavailable }) => (
+						<Button
+							aria-label={`${name} ${label}`}
+							disabled={unavailable?.(index, total)}
+							key={label}
+							onClick={() => session.edit((doc) => edit(doc, sheetId))}
+							size="icon-sm"
+							variant="ghost"
+						>
+							<Icon aria-hidden />
+						</Button>
+					),
+				)}
 			</div>
 		</div>
 	);

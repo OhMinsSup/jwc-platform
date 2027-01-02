@@ -1,6 +1,7 @@
 import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
 import { addSheet } from "@jwc/print-editor/edits";
 import { paperSize, slotFrames } from "@jwc/print-editor/paper";
+import { isDuplex, sheetName } from "@jwc/print-editor/printing";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { Button } from "@jwc/ui/components/button";
 import { Images, Plus } from "lucide-react";
@@ -14,22 +15,26 @@ import {
 import { SheetActions } from "./sheet-actions";
 import { SlotButton } from "./slot-button";
 
-/** 끄는 동안 바뀌지 않은 장은 다시 그리지 않는다 */
-const SheetCard = memo(function SheetCard({
-	images,
-	index,
-	paper,
-	selectedSlot,
-	sheet,
-	total,
-}: {
+interface SheetCardProps {
 	images: readonly ImageInfo[];
 	index: number;
+	name: string;
 	paper: Paper;
 	selectedSlot: number | null;
 	sheet: Sheet;
 	total: number;
-}) {
+}
+
+/** 끄는 동안 바뀌지 않은 장은 다시 그리지 않는다 */
+const SheetCard = memo(function SheetCard({
+	images,
+	index,
+	name,
+	paper,
+	selectedSlot,
+	sheet,
+	total,
+}: SheetCardProps) {
 	const { height, width } = paperSize(paper);
 	return (
 		<li
@@ -37,7 +42,12 @@ const SheetCard = memo(function SheetCard({
 				paper.orientation === "portrait" ? "mx-auto max-w-lg" : undefined
 			}
 		>
-			<SheetActions index={index} sheetId={sheet.id} total={total} />
+			<SheetActions
+				index={index}
+				name={name}
+				sheetId={sheet.id}
+				total={total}
+			/>
 			<div
 				className="shadow-elev-sm relative bg-white"
 				style={{ aspectRatio: `${width} / ${height}` }}
@@ -50,7 +60,7 @@ const SheetCard = memo(function SheetCard({
 							frame={frame}
 							image={images[placement?.image ?? -1] ?? null}
 							key={`${frame.left}:${frame.top}`}
-							label={`${index + 1}장 ${slot + 1}번 칸`}
+							label={`${name} ${slot + 1}번 칸`}
 							paper={paper}
 							placement={placement}
 							selected={selectedSlot === slot}
@@ -67,6 +77,8 @@ export function Canvas() {
 	const images = usePrintDocument((doc) => doc.images);
 	const paper = usePrintDocument((doc) => doc.paper);
 	const sheets = usePrintDocument((doc) => doc.sheets);
+	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
+	const duplex = usePrintDocument(isDuplex);
 	const selection = usePrintState((state) => state.selection);
 	return (
 		<section
@@ -86,6 +98,7 @@ export function Canvas() {
 							images={images}
 							index={index}
 							key={sheet.id}
+							name={sheetName(index, duplex)}
 							paper={paper}
 							selectedSlot={
 								selection?.sheetId === sheet.id ? selection.slot : null
@@ -96,7 +109,7 @@ export function Canvas() {
 					))}
 				</ol>
 			)}
-			{images.length > 0 && (
+			{images.length > 0 && !booklet && (
 				<div className="text-center">
 					<Button onClick={() => session.edit(addSheet)} variant="outline">
 						<Plus aria-hidden />빈 장 추가

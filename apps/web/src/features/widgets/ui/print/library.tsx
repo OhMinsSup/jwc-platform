@@ -1,9 +1,10 @@
 import type { ImageInfo } from "@jwc/print-editor/document";
 import { placeImage, removeImage } from "@jwc/print-editor/edits";
+import { moveImage } from "@jwc/print-editor/image-order";
 import { Button } from "@jwc/ui/components/button";
-import { ImagePlus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ImagePlus, X } from "lucide-react";
 
-import { IMAGE_DRAG_TYPE } from "./image-drag";
+import { allowImageDrop, droppedImage, IMAGE_DRAG_TYPE } from "./image-drag";
 import {
 	usePrintDocument,
 	usePrintSession,
@@ -28,6 +29,7 @@ export function Library() {
 					</ul>
 					<p className="text-muted-foreground type-caption1">
 						이미지를 누르면 고른 칸에 들어갑니다. 칸으로 끌어다 놓아도 됩니다.
+						번호는 인쇄 차례이며, 화살표나 끌어다 놓기로 바꿉니다.
 					</p>
 				</>
 			)}
@@ -75,6 +77,13 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 				event.dataTransfer.setData(IMAGE_DRAG_TYPE, String(index));
 				event.dataTransfer.effectAllowed = "copy";
 			}}
+			onDragOver={allowImageDrop}
+			onDrop={(event) => {
+				const from = droppedImage(event);
+				if (from !== null) {
+					session.edit((doc) => moveImage(doc, from, index));
+				}
+			}}
 		>
 			<button
 				aria-label={`${image.name} 칸에 놓기`}
@@ -86,6 +95,9 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 				}
 				type="button"
 			>
+				<span className="text-muted-foreground type-label2 w-4 shrink-0 text-center tabular-nums">
+					{index + 1}
+				</span>
 				<img
 					alt=""
 					className="size-10 shrink-0 rounded-md object-cover"
@@ -96,14 +108,45 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 					{image.name}
 				</span>
 			</button>
+			<LibraryItemActions index={index} name={image.name} />
+		</li>
+	);
+}
+
+const STEPS = [
+	{ by: -1, icon: ChevronUp, label: "앞으로" },
+	{ by: 1, icon: ChevronDown, label: "뒤로" },
+] as const;
+
+function LibraryItemActions({ index, name }: { index: number; name: string }) {
+	const session = usePrintSession();
+	const total = usePrintDocument((doc) => doc.images.length);
+	return (
+		<>
+			<div className="flex lg:flex-col">
+				{STEPS.map(({ by, icon: Icon, label }) => (
+					<Button
+						aria-label={`${name} ${label}`}
+						disabled={index + by < 0 || index + by >= total}
+						key={label}
+						onClick={() =>
+							session.edit((doc) => moveImage(doc, index, index + by))
+						}
+						size="icon-xs"
+						variant="ghost"
+					>
+						<Icon aria-hidden />
+					</Button>
+				))}
+			</div>
 			<Button
-				aria-label={`${image.name} 빼기`}
+				aria-label={`${name} 빼기`}
 				onClick={() => session.edit((doc) => removeImage(doc, index))}
 				size="icon-xs"
 				variant="ghost"
 			>
 				<X aria-hidden />
 			</Button>
-		</li>
+		</>
 	);
 }
