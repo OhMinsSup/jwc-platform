@@ -4,6 +4,7 @@ import {
 	desc,
 	eq,
 	getTableColumns,
+	inArray,
 	isNotNull,
 	isNull,
 	notInArray,
@@ -59,21 +60,21 @@ async function upsertSubscription(
 	]);
 }
 
-async function deleteByDevice(
+async function deleteForDevice(
 	db: Database,
-	submissionId: string,
 	deviceId: string,
-): Promise<boolean> {
+	submissionIds: readonly string[],
+): Promise<number> {
 	const removed = await db
 		.delete(pushSubscriptions)
 		.where(
 			and(
-				eq(pushSubscriptions.submissionId, submissionId),
 				eq(pushSubscriptions.deviceId, deviceId),
+				inArray(pushSubscriptions.submissionId, [...submissionIds]),
 			),
 		)
 		.returning({ id: pushSubscriptions.id });
-	return removed.length > 0;
+	return removed.length;
 }
 
 async function existsForDevice(
@@ -168,8 +169,8 @@ export function createPushSubscriptionsRepository(db: Database) {
 	return {
 		upsertSubscription: (row: PushSubscriptionInsert) =>
 			upsertSubscription(db, row),
-		deleteByDevice: (submissionId: string, deviceId: string) =>
-			deleteByDevice(db, submissionId, deviceId),
+		deleteForDevice: (deviceId: string, submissionIds: readonly string[]) =>
+			deleteForDevice(db, deviceId, submissionIds),
 		deleteById: async (id: string): Promise<void> => {
 			await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
 		},

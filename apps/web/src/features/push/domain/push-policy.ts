@@ -5,6 +5,9 @@ import type { PaymentState } from "@jwc/form-core/payment";
  * 폼·응답 도메인 웹푸시 발송 대상과 알림 문구 구성 (순수 함수).
  */
 
+/** 기기 알림을 한 번 켜거나 끌 때 함께 바꾸는 신청 수 */
+export const MAX_PUSH_TARGETS = 6;
+
 export type PushAudience = "all" | "unpaid" | "paid";
 
 export const PUSH_AUDIENCES: Record<

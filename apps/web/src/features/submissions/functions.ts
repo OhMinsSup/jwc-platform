@@ -9,6 +9,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { turnstileConfig } from "../../platform/server/runtime";
+import { limitClient } from "../../platform/server/security/client-limit";
 import { enforceRateLimit } from "../../platform/server/security/rate-limit";
 import { assertHuman } from "../../platform/server/security/turnstile";
 import { toResult } from "../../platform/server/server-fn";
@@ -77,11 +78,7 @@ export const getSubmissionViewFn = createServerFn({ method: "GET" })
 	.validator(z.object({ id: ID }))
 	.handler(({ data }) =>
 		toResult("public.submissionView", async () => {
-			await enforceRateLimit(
-				"submission_view",
-				clientIpOf(getRequestHeaders()),
-				Date.now(),
-			);
+			await limitClient("submission_view");
 			return await loadSubmissionView(data.id);
 		}),
 	);
@@ -91,11 +88,7 @@ export const getSubmissionEditDraftFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: ID }))
 	.handler(({ data }) =>
 		toResult("public.submissionEditDraft", async () => {
-			await enforceRateLimit(
-				"submission_view",
-				clientIpOf(getRequestHeaders()),
-				Date.now(),
-			);
+			await limitClient("submission_view");
 			return await loadSubmissionEditDraft(data.id);
 		}),
 	);
@@ -154,9 +147,7 @@ export const verifySubmissionLookupCodeFn = createServerFn({ method: "POST" })
 	)
 	.handler(({ data }) =>
 		toResult("public.submissionLookupVerify", async () => {
-			const now = Date.now();
-			const ip = clientIpOf(getRequestHeaders());
-			await enforceRateLimit("submission_lookup_verify", ip, now);
+			await limitClient("submission_lookup_verify");
 			return await verifySubmissionLookupCode(
 				{
 					challengeId: data.challengeId,
@@ -164,7 +155,7 @@ export const verifySubmissionLookupCodeFn = createServerFn({ method: "POST" })
 					name: data.name,
 					phone: data.phone,
 				},
-				now,
+				Date.now(),
 			);
 		}),
 	);

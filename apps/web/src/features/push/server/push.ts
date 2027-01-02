@@ -27,14 +27,14 @@ const defaultPushService = createPushService({
 });
 
 export function registerDevicePush(input: RegisterDevicePushInput) {
-	return defaultPushService.registerDeviceSubscription(input);
+	return defaultPushService.registerDevice(input);
 }
 
-export function unregisterDevicePush(submissionId: string, deviceId: string) {
-	return defaultPushService.unregisterDeviceSubscription(
-		submissionId,
-		deviceId,
-	);
+export function unregisterDevicePush(
+	deviceId: string,
+	submissionIds: readonly string[],
+) {
+	return defaultPushService.unregisterDevice(deviceId, submissionIds);
 }
 
 export function getDevicePushStatus(submissionId: string, deviceId: string) {

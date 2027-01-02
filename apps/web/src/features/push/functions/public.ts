@@ -1,12 +1,11 @@
-import { clientIpOf } from "@jwc/security/rate-limit";
 import { WebPushSubscriptionSchema } from "@jwc/web-push/subscription";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { enforceRateLimit } from "../../../platform/server/security/rate-limit";
+import { limitClient } from "../../../platform/server/security/client-limit";
 import { toResult } from "../../../platform/server/server-fn";
 import { ID } from "../../../platform/server/validation";
+import { MAX_PUSH_TARGETS } from "../domain/push-policy";
 import {
 	getDevicePushStatus,
 	registerDevicePush,
@@ -25,15 +24,14 @@ const DEVICE_ID = z
 	.max(64)
 	.regex(/^[A-Za-z0-9_-]+$/u);
 
+/** 지금 보는 신청이 첫째, 나머지는 이 기기의 최근 신청들 */
+const SUBMISSION_IDS = z.array(ID).min(1).max(MAX_PUSH_TARGETS);
+
 export const getDevicePushStatusFn = createServerFn({ method: "GET" })
 	.validator(z.object({ deviceId: DEVICE_ID, submissionId: ID }))
 	.handler(({ data }) =>
 		toResult("public.pushStatus", async () => {
-			await enforceRateLimit(
-				"submission_view",
-				clientIpOf(getRequestHeaders()),
-				Date.now(),
-			);
+			await limitClient("submission_view");
 			return await getDevicePushStatus(data.submissionId, data.deviceId);
 		}),
 	);
@@ -42,36 +40,27 @@ export const subscribeDevicePushFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			deviceId: DEVICE_ID,
-			submissionId: ID,
+			submissionIds: SUBMISSION_IDS,
 			subscription: WebPushSubscriptionSchema,
 		}),
 	)
 	.handler(({ data }) =>
 		toResult("public.pushSubscribe", async () => {
-			const now = Date.now();
-			await enforceRateLimit(
-				"push_subscribe",
-				clientIpOf(getRequestHeaders()),
-				now,
-			);
+			await limitClient("push_subscribe");
 			return await registerDevicePush({
 				deviceId: data.deviceId,
-				now,
-				submissionId: data.submissionId,
+				now: Date.now(),
+				submissionIds: data.submissionIds,
 				subscription: data.subscription,
 			});
 		}),
 	);
 
 export const unsubscribeDevicePushFn = createServerFn({ method: "POST" })
-	.validator(z.object({ deviceId: DEVICE_ID, submissionId: ID }))
+	.validator(z.object({ deviceId: DEVICE_ID, submissionIds: SUBMISSION_IDS }))
 	.handler(({ data }) =>
 		toResult("public.pushUnsubscribe", async () => {
-			await enforceRateLimit(
-				"push_subscribe",
-				clientIpOf(getRequestHeaders()),
-				Date.now(),
-			);
-			return await unregisterDevicePush(data.submissionId, data.deviceId);
+			await limitClient("push_subscribe");
+			return await unregisterDevicePush(data.deviceId, data.submissionIds);
 		}),
 	);

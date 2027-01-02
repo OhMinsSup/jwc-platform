@@ -44,7 +44,7 @@ export async function autoBindDevicePush(
 		await subscribeDevicePushFn({
 			data: {
 				deviceId: getOrCreateDeviceId(),
-				submissionId,
+				submissionIds: [submissionId],
 				subscription: browser.subscription,
 			},
 		});

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { track } from "../../../platform/analytics/client";
+import { MAX_PUSH_TARGETS } from "../domain/push-policy";
 import {
 	subscribeDevicePushFn,
 	unsubscribeDevicePushFn,
@@ -20,17 +21,6 @@ import {
 } from "./device-push-preference";
 
 export type PushVisualState = "active" | "standby" | "idle";
-
-function hasRemainingSubscriptions(
-	results: readonly { data?: { remainingForDevice: number }; ok: boolean }[],
-): boolean {
-	for (const item of results) {
-		if (item.ok && item.data?.remainingForDevice === 0) {
-			return false;
-		}
-	}
-	return true;
-}
 
 interface SubscribeTargetsArgs {
 	deviceId: string;
@@ -76,25 +66,20 @@ async function runSubscribeTargets(
 		});
 		return;
 	}
-	const results = await Promise.all(
-		args.targetSubmissionIds.map((submissionId) =>
-			subscribeDevicePushFn({
-				data: {
-					deviceId: args.deviceId,
-					submissionId,
-					subscription: browser.subscription,
-				},
-			}),
-		),
-	);
-	const [primary] = results;
+	const result = await subscribeDevicePushFn({
+		data: {
+			deviceId: args.deviceId,
+			submissionIds: args.targetSubmissionIds.slice(0, MAX_PUSH_TARGETS),
+			subscription: browser.subscription,
+		},
+	});
 	track("push_subscription_changed", {
 		action: "subscribe",
 		capability: "ready",
-		ok: !primary || primary.ok,
+		ok: result.ok,
 	});
-	if (primary && !primary.ok) {
-		args.onError(primary.message);
+	if (!result.ok) {
+		args.onError(result.message);
 	}
 	await invalidate();
 }
@@ -128,29 +113,22 @@ function useUnsubscribeTargets(args: {
 				});
 				return;
 			}
-			const results = await Promise.all(
-				args.targetSubmissionIds.map((submissionId) =>
-					unsubscribeDevicePushFn({
-						data: { deviceId: args.deviceId, submissionId },
-					}),
-				),
-			);
-			const [primary] = results;
-			if (primary && !primary.ok) {
-				track("push_subscription_changed", {
-					action: "unsubscribe",
-					capability: "ready",
-					ok: false,
-				});
-				args.onError(primary.message);
-				return;
-			}
+			const result = await unsubscribeDevicePushFn({
+				data: {
+					deviceId: args.deviceId,
+					submissionIds: args.targetSubmissionIds.slice(0, MAX_PUSH_TARGETS),
+				},
+			});
 			track("push_subscription_changed", {
 				action: "unsubscribe",
 				capability: "ready",
-				ok: true,
+				ok: result.ok,
 			});
-			if (!hasRemainingSubscriptions(results)) {
+			if (!result.ok) {
+				args.onError(result.message);
+				return;
+			}
+			if (result.data.remainingForDevice === 0) {
 				await unsubscribeBrowserPush();
 			}
 			await queryClient.invalidateQueries({ queryKey: pushQueryKeys.all });

@@ -10,6 +10,3 @@ export const ID = z.string().regex(ID_PATTERN);
 
 /** 폼 공개 주소 */
 export const SLUG = z.string().regex(SLUG_PATTERN, "소문자/숫자/하이픈 2~61자");
-
-/** RFC 5321 주소 길이 상한 */
-export const MAX_EMAIL_LENGTH = 254;

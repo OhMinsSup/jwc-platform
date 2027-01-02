@@ -1,9 +1,8 @@
-import { clientIpOf } from "@jwc/security/rate-limit";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { enforceRateLimit } from "../../platform/server/security/rate-limit";
+import { limitClient } from "../../platform/server/security/client-limit";
 import { toResult } from "../../platform/server/server-fn";
 import { ADMIN_AUTH_POLICY } from "./domain/admin-auth-policy";
 import {
@@ -33,21 +32,11 @@ function adminPhoneOperations() {
 	);
 }
 
-async function limitSms(verify: boolean) {
-	const headers = getRequestHeaders();
-	await enforceRateLimit(
-		verify ? "admin_sms_verify" : "admin_sms",
-		clientIpOf(headers),
-		Date.now(),
-	);
-	return headers;
-}
-
 export const requestAdminSmsFn = createServerFn({ method: "POST" })
 	.validator(AdminSmsIdentitySchema)
 	.handler(({ data }) =>
 		toResult("admin.requestSms", async () => {
-			await limitSms(false);
+			await limitClient("admin_sms");
 			await adminPhoneOperations().requestCode(data);
 		}),
 	);
@@ -56,8 +45,8 @@ export const verifyAdminPhoneFn = createServerFn({ method: "POST" })
 	.validator(VerifySchema)
 	.handler(({ data }) =>
 		toResult("admin.verifyPhone", async () => {
-			const headers = await limitSms(true);
-			await adminPhoneOperations().verifySession(data, headers);
+			await limitClient("admin_sms_verify");
+			await adminPhoneOperations().verifySession(data, getRequestHeaders());
 		}),
 	);
 
@@ -65,7 +54,7 @@ export const requestAdminPasswordResetFn = createServerFn({ method: "POST" })
 	.validator(AdminSmsIdentitySchema)
 	.handler(({ data }) =>
 		toResult("admin.requestPasswordReset", async () => {
-			await limitSms(false);
+			await limitClient("admin_sms");
 			await adminPhoneOperations().requestReset(data);
 		}),
 	);
@@ -74,7 +63,7 @@ export const resetAdminPasswordFn = createServerFn({ method: "POST" })
 	.validator(ResetSchema)
 	.handler(({ data }) =>
 		toResult("admin.resetPassword", async () => {
-			await limitSms(true);
+			await limitClient("admin_sms_verify");
 			await adminPhoneOperations().resetPassword(data);
 		}),
 	);
