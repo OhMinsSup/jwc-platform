@@ -1,14 +1,14 @@
-import { LIMITS, placementAt, slotKey } from "@jwc/print-editor/document";
+import { placementAt, slotKey } from "@jwc/print-editor/document";
 import type { Placement, SlotRef } from "@jwc/print-editor/document";
 import { changePlacement, clearSlot } from "@jwc/print-editor/edits";
-import { adjusted, movedBy, pinched } from "@jwc/print-editor/geometry";
+import { movedBy, pinched, zoomed } from "@jwc/print-editor/geometry";
 import type { Size } from "@jwc/print-editor/paper";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { usePrintSession } from "./print-context";
 import type { PrintSession } from "./print-session";
-import { pinchOf } from "./slot-pointers";
+import { hasMoved, pinchOf } from "./slot-pointers";
 import type { Contact, SlotBox } from "./slot-pointers";
 import { stepScale } from "./step-scale";
 
@@ -23,11 +23,15 @@ interface Grip {
 	box: SlotBox;
 	contacts: readonly Contact[];
 	mergeKey: string;
+	/** 흔들림보다 멀리 움직여 옮기기로 본다 */
+	moving: boolean;
 	placement: Placement;
 }
 
 const MAX_CONTACTS = 2;
 const WHEEL_ZOOM = 0.01;
+/** 톱니가 있는 마우스 휠은 한 칸에 100px 넘게 보낸다. 한 번에 바꾸는 배율을 여기서 끊는다 */
+const MAX_WHEEL_STEP = 0.1;
 
 const ARROWS: Partial<Record<string, { x: number; y: number }>> = {
 	ArrowDown: { x: 0, y: 1 },
@@ -50,13 +54,11 @@ export function zoomKey(at: SlotRef): string {
 }
 
 function zoomBy(session: PrintSession, at: SlotRef, amount: number): void {
-	const { max, min } = LIMITS.zoom;
 	session.edit(
 		(doc) =>
-			changePlacement(doc, at, (current, spot) => {
-				const zoom = Math.min(max, Math.max(min, current.zoom + amount));
-				return adjusted(current, { zoom }, spot);
-			}),
+			changePlacement(doc, at, (current, spot) =>
+				zoomed(current, current.zoom + amount, spot),
+			),
 		zoomKey(at),
 	);
 }
@@ -78,7 +80,11 @@ function useWheelZoom({ at, selected }: SlotTarget) {
 	const onWheel = useEffectEvent((event: WheelEvent) => {
 		if (selected && (event.ctrlKey || event.metaKey)) {
 			event.preventDefault();
-			zoomBy(session, at, -event.deltaY * WHEEL_ZOOM);
+			const step = Math.min(
+				MAX_WHEEL_STEP,
+				Math.abs(event.deltaY) * WHEEL_ZOOM,
+			);
+			zoomBy(session, at, -Math.sign(event.deltaY) * step);
 		}
 	});
 	useEffect(() => {
@@ -120,11 +126,12 @@ function useGrip({ at, frame }: SlotTarget) {
 						box: { center, mmPerPx: frame.width / width },
 						contacts: next,
 						mergeKey,
+						moving: grip.current?.moving ?? false,
 						placement,
 					}
 				: null;
 	};
-	/** 쥔 손가락의 새 자리를 적고 지금까지의 움직임을 잰다. 쥐지 않은 것이면 null */
+	/** 쥔 손가락의 새 자리를 적고 지금까지의 움직임을 잰다. 쥐지 않았거나 흔들린 것뿐이면 null */
 	const track = (moved: Contact) => {
 		const start = grip.current;
 		if (!start?.contacts.some(({ id }) => id === moved.id)) {
@@ -133,6 +140,10 @@ function useGrip({ at, frame }: SlotTarget) {
 		contacts.current = contacts.current.map((contact) =>
 			contact.id === moved.id ? moved : contact,
 		);
+		start.moving ||= hasMoved(start.contacts, contacts.current);
+		if (!start.moving) {
+			return null;
+		}
 		return {
 			...start,
 			pinch: pinchOf(start.contacts, contacts.current, start.box),
