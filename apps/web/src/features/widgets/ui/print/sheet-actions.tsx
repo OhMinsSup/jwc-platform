@@ -3,7 +3,7 @@ import {
 	duplicateSheet,
 	moveSheet,
 	removeSheet,
-} from "@jwc/print-editor/edits";
+} from "@jwc/print-editor/sheet-edits";
 import { Button } from "@jwc/ui/components/button";
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
