@@ -1,20 +1,22 @@
 # @jwc/db
 
-D1(SQLite) Drizzle 테이블 스키마(`src/schema/*`), 도메인별 쿼리 모듈(`forms`, `submissions`, `admin-invites`, `audit`, `rate-limit`), SQLite 오류 분류(`errors`), `node:sqlite` 테스트 어댑터(`testing`)의 단일 원본. 설계와 규칙은 [데이터베이스](../../docs/rules/database.md), [ADR-0034](../../docs/adr/0034-db-schema-package.md), [ADR-0036](../../docs/adr/0036-db-query-modules-in-package.md)에 있습니다.
+D1(SQLite) Drizzle 테이블 스키마(`src/schema/*`), 도메인별 쿼리 모듈(`forms`, `submissions`, `lookup-verifications`, `push-subscriptions`, `admin-invites`, `audit`, `rate-limit`), SQLite 오류 분류(`errors`), `node:sqlite` 테스트 어댑터(`testing`)의 단일 원본. 설계와 규칙은 [데이터베이스](../../docs/rules/database.md), [ADR-0034](../../docs/adr/0034-db-schema-package.md), [ADR-0036](../../docs/adr/0036-db-query-modules-in-package.md)에 있습니다.
 
 ## 공개 경로
 
-| import                    | 역할                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `@jwc/db/client`          | `Database` seam 타입과 `createDb`                                                        |
-| `@jwc/db/schema/<도메인>` | Drizzle 테이블 스키마 (`auth`, `forms`, `submissions`, `invites`, `audit`, `rate-limit`) |
-| `@jwc/db/forms`           | 폼·버전·상태·응답 시트 설정 쿼리 팩토리                                                  |
-| `@jwc/db/submissions`     | 응답 키·선점·발송·알림 기록 쿼리 팩토리                                                  |
-| `@jwc/db/admin-invites`   | 관리자 초대·수락·허용 목록 쿼리 팩토리                                                   |
-| `@jwc/db/audit`           | 감사 기록 쿼리 팩토리                                                                    |
-| `@jwc/db/rate-limit`      | D1 속도 제한 버킷 저장소                                                                 |
-| `@jwc/db/errors`          | SQLite 오류 코드 분류 (`isUniqueConstraintError` 등)                                     |
-| `@jwc/db/testing`         | `node:sqlite` 기반 테스트 DB 어댑터 (`createSqliteTestDb`)                               |
+| import                         | 역할                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `@jwc/db/client`               | `Database` seam 타입과 `createDb`                                  |
+| `@jwc/db/schema/<도메인>`      | Drizzle 테이블 스키마 (`auth`, `forms`, `security`, `submissions`) |
+| `@jwc/db/forms`                | 폼·버전·상태·응답 시트 설정 쿼리 팩토리                            |
+| `@jwc/db/submissions`          | 응답 키·선점·발송·알림 기록 쿼리 팩토리                            |
+| `@jwc/db/lookup-verifications` | 신청 내역 확인 인증번호 쿼리 팩토리                                |
+| `@jwc/db/push-subscriptions`   | 기기 웹푸시 구독 쿼리 팩토리                                       |
+| `@jwc/db/admin-invites`        | 관리자 초대·수락·허용 목록 쿼리 팩토리                             |
+| `@jwc/db/audit`                | 감사 기록 쿼리 팩토리                                              |
+| `@jwc/db/rate-limit`           | D1 속도 제한 버킷 저장소                                           |
+| `@jwc/db/errors`               | SQLite 오류 코드 분류 (`isUniqueViolation` 등)                     |
+| `@jwc/db/testing`              | `node:sqlite` 기반 테스트 DB 어댑터 (`createSqliteTestDb`)         |
 
 ## 규칙
 

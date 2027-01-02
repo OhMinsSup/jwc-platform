@@ -49,7 +49,6 @@ export function sameSheetTitle(a: string, b: string): boolean {
 	return sheetTitleKey(a) === sheetTitleKey(b);
 }
 
-/** 탭 이름 비교 키 (대소문자 무시). DB 유니크 인덱스도 같은 기준(lower)을 쓴다 */
-export function sheetTitleKey(title: string): string {
+function sheetTitleKey(title: string): string {
 	return title.trim().toLowerCase();
 }

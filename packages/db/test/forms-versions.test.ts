@@ -120,3 +120,25 @@ describe("forms: 이전 발행 버전 조회", () => {
 		});
 	});
 });
+
+describe("forms: 응답 시트 위치", () => {
+	it("악센트가 있는 대문자 탭 이름도 저장된 이름 그대로 찾는다", async () => {
+		const { close, db } = createSqliteTestDb([TEST_DDL]);
+		try {
+			const repo = createFormsRepository(db);
+			await repo.insertForm({
+				id: "f1",
+				slug: "summer",
+				draftDefinition: { title: "여름" },
+				sheetName: "ÉTÉ 2027",
+				createdAt: 100,
+				updatedAt: 100,
+			});
+			await expect(
+				repo.listFormsBySheetName("ÉTÉ 2027"),
+			).resolves.toMatchObject([{ id: "f1" }]);
+		} finally {
+			close();
+		}
+	});
+});
