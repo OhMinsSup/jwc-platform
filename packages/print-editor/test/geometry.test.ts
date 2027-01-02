@@ -6,6 +6,7 @@ import {
 	cropOf,
 	dpiOf,
 	dragged,
+	fitted,
 	movedBy,
 	normalizedAngle,
 	placedBox,
@@ -18,7 +19,10 @@ const poster = { frame: A5, image: { height: 2000, width: 1412 } };
 const square = { frame: A5, image: { height: 1000, width: 1000 } };
 const cover = newPlacement(0, "cover");
 const contain = { ...cover, fit: "contain" } as const;
-const { paper } = EMPTY_DOCUMENT;
+const paper = {
+	...EMPTY_DOCUMENT.paper,
+	margin: { bottom: 0, left: 0, right: 0, top: 0 },
+};
 
 describe("용지 나누기", () => {
 	it("A4 가로 2칸은 여백 없이 용지를 반으로 나눈다", () => {
@@ -107,6 +111,16 @@ describe("움직이기", () => {
 		const moved = movedBy(cover, { x: 0, y: 2.5 });
 		expect(moved.offsetY).toBe(2.5);
 		expect(dragged(moved, { x: 5, y: 1 }, square).offsetY).toBeCloseTo(2.5);
+	});
+
+	it("칸 밖으로 옮긴 이미지도 전체 보이기를 고르면 잘리지 않는다", () => {
+		const outside = movedBy(cover, { x: 20, y: -30 });
+		expect(cropOf(fitted(outside, "contain", square), square)).toStrictEqual({
+			horizontal: 0,
+			vertical: 0,
+		});
+		const resting = { ...contain, offsetY: -20 };
+		expect(fitted(resting, "contain", square)).toStrictEqual(resting);
 	});
 
 	it("축소하면 빈틈이 없던 배치만 칸 안으로 당긴다", () => {

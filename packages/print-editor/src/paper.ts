@@ -62,3 +62,17 @@ export function slotFrames(paper: Paper): Frame[] {
 		top: margin.top + Math.floor(index / columns) * (size.height + gapY),
 	}));
 }
+
+const SIDES = ["bottom", "left", "right", "top"] as const;
+
+export function samePaper(a: Paper, b: Paper): boolean {
+	return (
+		a.columns === b.columns &&
+		a.rows === b.rows &&
+		a.gapX === b.gapX &&
+		a.gapY === b.gapY &&
+		a.orientation === b.orientation &&
+		a.size === b.size &&
+		SIDES.every((side) => a.margin[side] === b.margin[side])
+	);
+}
