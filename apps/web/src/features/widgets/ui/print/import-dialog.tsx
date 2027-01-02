@@ -1,6 +1,8 @@
+import { LIMITS } from "@jwc/print-editor/document";
 import type {
 	Arrange,
 	ImageInfo,
+	Paper,
 	PrintDocument,
 } from "@jwc/print-editor/document";
 import { sortedByName } from "@jwc/print-editor/image-order";
@@ -10,6 +12,7 @@ import {
 	suggestedArrange,
 } from "@jwc/print-editor/import";
 import type { ImportSetup } from "@jwc/print-editor/import";
+import { slotCount } from "@jwc/print-editor/paper";
 import { Button } from "@jwc/ui/components/button";
 import {
 	Dialog,
@@ -29,6 +32,7 @@ import {
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
+import { ValueField } from "./value-field";
 
 /** 올린 이미지의 순서와 놓는 법을 묻는다 */
 export function ImportDialog() {
@@ -74,20 +78,14 @@ function ImportForm({
 	const [ordered, setOrdered] = useState(() => sortedByName(images));
 	const [setup, setSetup] = useState<ImportSetup>({
 		arrange: suggestedArrange(images.length),
+		gap: null,
 		orientation: "auto",
 	});
 	const fresh = current.images.length === 0;
 	const placed = importImages(current, ordered, setup);
 	return (
 		<>
-			<div className="shrink-0 space-y-1 py-4 pr-14 pl-6">
-				<DialogTitle>이미지 {images.length}장 놓기</DialogTitle>
-				<DialogDescription>
-					{fresh
-						? "순서와 놓는 방법을 고르세요. 나중에 언제든 바꿀 수 있습니다."
-						: "순서를 확인하세요. 지금 배치에 이어서 놓습니다."}
-				</DialogDescription>
-			</div>
+			<Header count={images.length} fresh={fresh} />
 			<div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 pt-1 pb-5">
 				<ImportPreview
 					document={placed}
@@ -100,7 +98,13 @@ function ImportForm({
 						picked={images}
 					/>
 				)}
-				{fresh && <SetupChoices onChange={setSetup} setup={setup} />}
+				{fresh && (
+					<SetupChoices
+						onChange={setSetup}
+						paper={placed.paper}
+						setup={setup}
+					/>
+				)}
 			</div>
 			<Footer
 				onCancel={() => session.dropIncoming()}
@@ -112,11 +116,26 @@ function ImportForm({
 	);
 }
 
+function Header({ count, fresh }: { count: number; fresh: boolean }) {
+	return (
+		<div className="shrink-0 space-y-1 py-4 pr-14 pl-6">
+			<DialogTitle>이미지 {count}장 놓기</DialogTitle>
+			<DialogDescription>
+				{fresh
+					? "순서와 놓는 방법을 고르세요. 나중에 언제든 바꿀 수 있습니다."
+					: "순서를 확인하세요. 지금 배치에 이어서 놓습니다."}
+			</DialogDescription>
+		</div>
+	);
+}
+
 function SetupChoices({
 	onChange,
+	paper,
 	setup,
 }: {
 	onChange: (setup: ImportSetup) => void;
+	paper: Paper;
 	setup: ImportSetup;
 }) {
 	return (
@@ -136,6 +155,16 @@ function SetupChoices({
 				onChange={(orientation) => onChange({ ...setup, orientation })}
 				value={setup.orientation}
 			/>
+			{slotCount(paper) > 1 && (
+				<ValueField
+					{...LIMITS.gap}
+					label={slotCount(paper) === 2 ? "가운데 여백" : "이미지 사이 간격"}
+					onChange={(gap) => onChange({ ...setup, gap })}
+					step={1}
+					unit="mm"
+					value={paper.columns > 1 ? paper.gapX : paper.gapY}
+				/>
+			)}
 		</>
 	);
 }

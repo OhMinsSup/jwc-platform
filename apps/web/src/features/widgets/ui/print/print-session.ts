@@ -16,7 +16,7 @@ import { createImageAssets } from "./image-assets";
 import type { ImageAssets } from "./image-assets";
 import type { PrintStorage } from "./print-storage";
 
-export type PanelName = "edit" | "images" | "layout" | "paper";
+export type PanelName = "edit" | "images" | "layout" | "margin" | "paper";
 
 export interface PrintState {
 	history: History<PrintDocument>;
@@ -24,7 +24,7 @@ export interface PrintState {
 	incoming: readonly ImageInfo[];
 	/** 아직 여는 중인 파일 수 */
 	opening: number;
-	/** 작은 화면에서 아래에 펼친 패널. 넓은 화면은 모두 함께 보인다 */
+	/** 펼친 설정. 작은 화면에서는 null이면 시트를 닫고, 넓은 화면에서는 배치를 보인다 */
 	panel: PanelName | null;
 	/** 브라우저가 그리지 못한 파일 이름 */
 	rejected: readonly string[];
@@ -112,19 +112,21 @@ function createImport(
 	/** 그릴 수 있는 이미지만 돌려주고 나머지는 이름을 알린다 */
 	return async (files: readonly File[]) => {
 		const images: ImageInfo[] = [];
-		const rejected: string[] = [];
-		patch({ opening: store.get().opening + files.length });
+		const { opening, rejected } = store.get();
+		patch({
+			opening: opening + files.length,
+			rejected: opening > 0 ? rejected : [],
+		});
 		for (const file of files) {
 			// oxlint-disable-next-line no-await-in-loop -- 큰 사진을 한꺼번에 풀면 휴대폰의 메모리가 모자라 한 장씩 연다
 			const image = await loadFile(file);
 			if (image) {
 				images.push(image);
 			} else {
-				rejected.push(file.name);
+				patch({ rejected: [...store.get().rejected, file.name] });
 			}
 			patch({ opening: store.get().opening - 1 });
 		}
-		patch({ rejected });
 		return images;
 	};
 }

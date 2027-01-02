@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 import {
+	PNG_BASE64,
+	chooseFiles,
 	imageLeft,
 	openEditor,
+	openPanel,
+	placeFiles,
 	printButton,
 	setValue,
 	slot,
@@ -27,7 +31,7 @@ test("위치·각도·확대를 숫자로 넣고, 잘못된 값은 되돌린다"
 	await setValue(page, "좌우 위치", "3.5");
 	await offset.press("ArrowUp");
 	await offset.press("Alt+ArrowUp");
-	await expect(offset).toHaveValue("4.6");
+	await expect(offset).toHaveValue("4.1");
 	await page.keyboard.press("ControlOrMeta+z");
 	await expect(offset).toHaveValue("3.5");
 });
@@ -112,6 +116,7 @@ test("보관함 안에서 끌어 차례를 바꾸고, 양면이면 종이 수를
 		.dragTo(page.getByRole("button", { name: "a.png 칸에 놓기" }));
 	await expect(slot(page, "1장 1번 칸")).toHaveAccessibleName(/b\.png$/u);
 	await expect(printButton(page, 2)).toBeVisible();
+	await openPanel(page, "용지");
 	await page.getByRole("radio", { name: "양면" }).click();
 	await expect(printButton(page, 1)).toBeVisible();
 	await expect(slot(page, "1장 뒷면 1번 칸")).toHaveAccessibleName(/a\.png$/u);
@@ -128,11 +133,12 @@ test("한 이미지의 편집을 모두에게 쓰고, 맞춤은 한 번에 바�
 		"style",
 		/scaleX\(-1\)/u,
 	);
-	const all = page.getByRole("radiogroup", { name: "모든 이미지 맞춤" });
 	await page
 		.getByRole("radiogroup", { name: "맞춤", exact: true })
 		.getByRole("radio", { name: "전체 보이기" })
 		.click();
+	await openPanel(page, "배치");
+	const all = page.getByRole("radiogroup", { name: "모든 이미지 맞춤" });
 	await expect(all.getByRole("radio", { checked: true })).toHaveCount(0);
 	await all.getByRole("radio", { name: "전체 보이기" }).click();
 	await expect(all.getByRole("radio", { checked: true })).toHaveCount(1);
@@ -170,7 +176,7 @@ test("새로고침해도 이미지와 편집이 그대로 남는다", async ({ p
 });
 
 test("그릴 수 없는 파일은 이름과 함께 알린다", async ({ page }) => {
-	await page.getByLabel("이미지 올리기", { exact: true }).setInputFiles({
+	await chooseFiles(page, {
 		buffer: Buffer.from("not an image"),
 		mimeType: "image/png",
 		name: "broken.png",
@@ -179,4 +185,56 @@ test("그릴 수 없는 파일은 이름과 함께 알린다", async ({ page }) 
 	await expect(
 		page.getByRole("button", { name: "인쇄하기", exact: true }),
 	).toBeDisabled();
+});
+
+test("설정은 어느 탭이든 화면 안에 카드 전체가 보인다", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await upload(page, "square.png");
+	await slot(page, "1장 1번 칸").click();
+	const card = page.locator("[data-slot=tabs]");
+	for (const name of ["편집", "배치", "여백", "용지"]) {
+		// oxlint-disable-next-line no-await-in-loop -- 탭은 차례로 눌러야 한다
+		await openPanel(page, name);
+		// oxlint-disable-next-line no-await-in-loop -- 누른 뒤의 자리를 잰다
+		await expect(card).toBeInViewport({ ratio: 1 });
+	}
+});
+
+test("창에 끌어다 놓거나 붙여넣은 이미지를 받고, 이미지가 아니면 알린다", async ({
+	page,
+}) => {
+	const send = async (
+		type: "drop" | "paste",
+		name: string,
+		mime: string,
+		data = PNG_BASE64,
+	) =>
+		await page.evaluate(
+			([kind, fileName, fileType, content]) => {
+				const bytes = Uint8Array.from(
+					atob(content),
+					(char) => char.codePointAt(0) ?? 0,
+				);
+				const transfer = new DataTransfer();
+				transfer.items.add(new File([bytes], fileName, { type: fileType }));
+				const options = { bubbles: true, cancelable: true };
+				document.body.dispatchEvent(
+					kind === "drop"
+						? new DragEvent("drop", { ...options, dataTransfer: transfer })
+						: new ClipboardEvent("paste", {
+								...options,
+								clipboardData: transfer,
+							}),
+				);
+			},
+			[type, name, mime, data] as const,
+		);
+	await send("drop", "dropped.png", "image/png");
+	await placeFiles(page.getByRole("dialog", { name: "이미지 1장 놓기" }));
+	await expect(slot(page, "1장 1번 칸")).toHaveAccessibleName(/dropped\.png$/u);
+	await send("paste", "pasted.png", "image/png");
+	await expect(slot(page, "2장 1번 칸")).toHaveAccessibleName(/pasted\.png$/u);
+	await send("drop", "memo.txt", "text/plain", btoa("memo"));
+	await expect(page.getByRole("alert")).toContainText("memo.txt");
+	await expect(printButton(page, 2)).toBeVisible();
 });

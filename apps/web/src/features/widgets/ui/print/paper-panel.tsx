@@ -1,8 +1,6 @@
-import { LIMITS } from "@jwc/print-editor/document";
 import type { Paper } from "@jwc/print-editor/document";
 import { turnPaper } from "@jwc/print-editor/edits";
 import { paperSize } from "@jwc/print-editor/paper";
-import { Disclosure } from "@jwc/ui-patterns/components/form-controls";
 import { LabeledSwitch } from "@jwc/ui-patterns/components/pickers";
 
 import { Choice } from "./choice";
@@ -10,7 +8,6 @@ import { ORIENTATIONS } from "./choices";
 import { EditorPanel } from "./editor-panel";
 import { usePrintDocument, usePrintSession } from "./print-context";
 import { useChangePaper } from "./use-change-paper";
-import { ValueField, ValueGrid } from "./value-field";
 
 const SIZES = [
 	{ label: "A3", value: "A3" },
@@ -26,44 +23,15 @@ const SIDES = [
 	{ label: "단면", value: "single" },
 	{ label: "양면", value: "duplex" },
 ] as const;
-const SIDE_MARGINS = {
-	bottom: { label: "아래 여백", sides: ["bottom"] },
-	left: { label: "왼쪽 여백", sides: ["left"] },
-	right: { label: "오른쪽 여백", sides: ["right"] },
-	top: { label: "위 여백", sides: ["top"] },
-} as const;
-/** 변마다 정하는 여백. 소책자는 접는 선을 마주 보는 두 변이 늘 같다 */
-const MARGIN_FIELDS = {
-	free: [
-		SIDE_MARGINS.top,
-		SIDE_MARGINS.bottom,
-		SIDE_MARGINS.left,
-		SIDE_MARGINS.right,
-	],
-	landscape: [
-		SIDE_MARGINS.top,
-		SIDE_MARGINS.bottom,
-		{ label: "왼쪽·오른쪽 여백", sides: ["left", "right"] },
-	],
-	portrait: [
-		{ label: "위·아래 여백", sides: ["top", "bottom"] },
-		SIDE_MARGINS.left,
-		SIDE_MARGINS.right,
-	],
-} as const;
 
-/** 인쇄할 종이와 그 가장자리 */
+/** 인쇄할 종이 */
 export function PaperPanel() {
 	const change = useChangePaper();
 	const paper = usePrintDocument((doc) => doc.paper);
 	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
 	const { height, width } = paperSize(paper);
 	return (
-		<EditorPanel
-			description={`${width} × ${height}mm`}
-			name="paper"
-			title="용지"
-		>
+		<EditorPanel description={`${width} × ${height}mm`} title="용지">
 			<Choice
 				choices={SIZES}
 				hint="프린터에 넣은 종이와 같은 크기를 고릅니다."
@@ -73,7 +41,6 @@ export function PaperPanel() {
 			/>
 			<OrientationChoice booklet={booklet} orientation={paper.orientation} />
 			{booklet ? null : <SidesChoice />}
-			<MarginValues booklet={booklet} paper={paper} />
 			<GuideSwitch booklet={booklet} />
 		</EditorPanel>
 	);
@@ -116,53 +83,6 @@ function SidesChoice() {
 			}
 			value={sides}
 		/>
-	);
-}
-
-function MarginValues({ booklet, paper }: { booklet: boolean; paper: Paper }) {
-	const change = useChangePaper();
-	const { margin } = paper;
-	const even = Object.values(margin).every((value) => value === margin.top);
-	return (
-		<div className="space-y-2">
-			<ValueField
-				{...LIMITS.margin}
-				label="네 변 여백"
-				onChange={(value, stepping) => {
-					const all = { bottom: value, left: value, right: value, top: value };
-					change({ margin: all }, stepping ? "margin" : null);
-				}}
-				step={1}
-				unit="mm"
-				value={even ? margin.top : null}
-			/>
-			<p className="text-muted-foreground type-caption1 text-pretty">
-				프린터가 가장자리를 못 찍으면 3~5mm로 늘립니다.
-			</p>
-			<Disclosure contentClassName="pt-2" label="변마다 다르게">
-				<ValueGrid>
-					{MARGIN_FIELDS[booklet ? paper.orientation : "free"].map(
-						({ label, sides }) => (
-							<ValueField
-								{...LIMITS.margin}
-								key={label}
-								label={label}
-								onChange={(value, stepping) => {
-									const next = { ...margin };
-									for (const side of sides) {
-										next[side] = value;
-									}
-									change({ margin: next }, stepping ? label : null);
-								}}
-								step={1}
-								unit="mm"
-								value={margin[sides[0]]}
-							/>
-						),
-					)}
-				</ValueGrid>
-			</Disclosure>
-		</div>
 	);
 }
 

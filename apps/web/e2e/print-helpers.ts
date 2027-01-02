@@ -2,10 +2,9 @@ import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 /** 1x1 PNG. 배치 계산은 단위 시험이 보고, 여기서는 편집기 조작과 저장·인쇄 연결을 본다 */
-const PNG = Buffer.from(
-	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-	"base64",
-);
+export const PNG_BASE64 =
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const PNG = Buffer.from(PNG_BASE64, "base64");
 
 function png(name: string) {
 	return { buffer: PNG, mimeType: "image/png", name };
@@ -21,11 +20,21 @@ export async function pdfPages(page: Page) {
 	};
 }
 
+type Files = Parameters<Locator["setInputFiles"]>[0];
+
+/** 올리기 버튼으로 파일을 고른다 */
+export async function chooseFiles(page: Page, files: Files) {
+	await openPanel(page, "이미지");
+	const [chooser] = await Promise.all([
+		page.waitForEvent("filechooser"),
+		page.getByRole("button", { name: "이미지 올리기" }).click(),
+	]);
+	await chooser.setFiles(files);
+}
+
 /** 파일을 고르고, 놓는 법을 묻는 대화상자가 뜨면 돌려준다 */
 export async function pickFiles(page: Page, ...names: string[]) {
-	await page
-		.getByLabel("이미지 올리기", { exact: true })
-		.setInputFiles(names.map(png));
+	await chooseFiles(page, names.map(png));
 	const dialog = page.getByRole("dialog", {
 		name: `이미지 ${names.length}장 놓기`,
 	});
@@ -44,6 +53,19 @@ export async function upload(page: Page, ...names: string[]) {
 	const dialog = await pickFiles(page, ...names);
 	await dialog.getByRole("radio", { name: "같은 이미지" }).click();
 	await placeFiles(dialog);
+}
+
+/** 설정 탭을 연다. 작은 화면에서 시트가 닫혀 있으면 아래 메뉴로 올린다 */
+export async function openPanel(page: Page, name: string) {
+	const tab = page.getByRole("tab", { exact: true, name });
+	const trigger = page
+		.getByRole("navigation", { name: "편집 메뉴" })
+		.getByRole("button", { name });
+	if (await tab.isVisible()) {
+		await tab.click();
+	} else if (await trigger.isVisible()) {
+		await trigger.click();
+	}
 }
 
 export function printButton(page: Page, sheets: number) {

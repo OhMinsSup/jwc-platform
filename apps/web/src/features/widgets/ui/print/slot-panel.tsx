@@ -11,6 +11,7 @@ import {
 } from "@jwc/print-editor/geometry";
 import type { Spot } from "@jwc/print-editor/geometry";
 import { Button } from "@jwc/ui/components/button";
+import { Slider } from "@jwc/ui/components/slider";
 import { CopyCheck, Images, Trash2 } from "lucide-react";
 
 import { Choice } from "./choice";
@@ -37,7 +38,7 @@ export function SlotPanel() {
 	const slot = useSelectedSlot();
 	if (slot === null) {
 		return (
-			<EditorPanel name="edit" title="고른 이미지">
+			<EditorPanel title="고른 이미지">
 				<p className="text-muted-foreground type-label1 text-pretty">
 					용지에서 이미지를 누르면 크기·위치·각도를 바꿀 수 있습니다.
 				</p>
@@ -45,7 +46,7 @@ export function SlotPanel() {
 		);
 	}
 	return (
-		<EditorPanel description={slot.name} name="edit" title="고른 이미지">
+		<EditorPanel description={slot.name} title="고른 이미지">
 			<FitChoice slot={slot} />
 			<ZoomControls key={slotKey(slot.at)} slot={slot} />
 			<PlacementButtons slot={slot} />
@@ -93,14 +94,12 @@ function ZoomControls({ slot }: { slot: SelectedSlot }) {
 				unit="%"
 				value={percent}
 			/>
-			<input
-				aria-label="크기 막대"
-				className="accent-primary h-9 w-full min-w-0 cursor-pointer pointer-coarse:h-11"
+			<Slider
+				label="크기 막대"
 				max={SLIDER.max}
 				min={SLIDER.min}
-				onChange={(event) => setZoom(event.target.valueAsNumber, true)}
-				type="range"
-				value={percent}
+				onValueChange={(next) => setZoom(next, true)}
+				value={Math.min(SLIDER.max, Math.max(SLIDER.min, percent))}
 			/>
 		</div>
 	);

@@ -3,6 +3,7 @@ import { removeAllImages } from "@jwc/print-editor/edit-all";
 import { placeImage, removeImage } from "@jwc/print-editor/edits";
 import { moveImage, sortImagesByName } from "@jwc/print-editor/image-order";
 import { Button } from "@jwc/ui/components/button";
+import { FileInputTrigger } from "@jwc/ui/components/file-input";
 import { ArrowDown01, ImagePlus, Trash2, X } from "lucide-react";
 
 import { EditorPanel } from "./editor-panel";
@@ -19,8 +20,8 @@ export function Library() {
 	const session = usePrintSession();
 	const images = usePrintDocument((doc) => doc.images);
 	return (
-		<EditorPanel name="images" title="이미지">
-			<ImageDropzone />
+		<EditorPanel title="이미지">
+			<UploadButton />
 			{images.length > 0 && (
 				<>
 					<ul aria-label="올린 이미지" className="space-y-2">
@@ -60,38 +61,33 @@ export function Library() {
 	);
 }
 
-/** 투명한 파일 입력이 상자 전체를 덮는다. 누르기·키보드·끌어다 놓기를 브라우저가 그대로 처리한다 */
-function ImageDropzone() {
-	const session = usePrintSession();
-	const loading = usePrintState((state) => state.status === "loading");
+/** 창 어디에든 파일을 끌고 오면 놓을 수 있음을 테두리로 알린다 */
+function UploadButton() {
 	const opening = usePrintState((state) => state.opening);
 	return (
-		<div className="border-input bg-card hover:bg-muted focus-within:ring-ring relative flex flex-col items-center rounded-2xl border border-dashed px-4 py-5 text-center transition-colors focus-within:ring-2">
-			<ImagePlus aria-hidden className="text-muted-foreground size-5" />
-			<output className="type-label1 mt-2 font-semibold">
-				{opening > 0 ? `이미지 여는 중 · ${opening}장 남음` : "이미지 올리기"}
-			</output>
-			<p className="text-muted-foreground type-caption1 mt-0.5">
-				여러 장을 한꺼번에 고를 수 있습니다.
-				<span className="pointer-coarse:hidden">
-					{" "}
-					끌어다 놓거나 붙여넣어도 됩니다.
-				</span>
-			</p>
-			<input
-				accept="image/*"
+		<div>
+			<FileInputTrigger
 				aria-label="이미지 올리기"
-				className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-				disabled={loading}
-				multiple
-				onChange={async (event) => {
-					const files = [...(event.target.files ?? [])];
-					// 같은 파일을 지웠다가 다시 골라도 change가 일어나게 비운다
-					event.target.value = "";
-					await session.addFiles(files);
-				}}
-				type="file"
-			/>
+				render={
+					<Button
+						className="group-data-dragging/dropzone:border-primary group-data-dragging/dropzone:bg-muted h-auto w-full flex-col gap-0.5 rounded-2xl border-dashed px-4 py-5 whitespace-normal"
+						variant="outline"
+					/>
+				}
+			>
+				<ImagePlus aria-hidden className="text-muted-foreground size-5" />
+				<span className="type-label1 mt-1.5 font-semibold">이미지 올리기</span>
+				<span className="text-muted-foreground type-caption1 font-normal">
+					여러 장을 한꺼번에 고를 수 있습니다.
+					<span className="pointer-coarse:hidden">
+						{" "}
+						끌어다 놓거나 붙여넣어도 됩니다.
+					</span>
+				</span>
+			</FileInputTrigger>
+			<output className="type-label2 text-muted-foreground block text-center not-empty:mt-2">
+				{opening > 0 ? `이미지 여는 중 · ${opening}장 남음` : null}
+			</output>
 		</div>
 	);
 }
@@ -115,15 +111,15 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 				}
 			}}
 		>
-			<button
+			<Button
 				aria-label={`${image.name} 칸에 놓기`}
-				className="focus-visible:ring-ring hover:bg-muted flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl p-1.5 text-left focus-visible:ring-2 focus-visible:outline-none"
+				className="h-auto min-w-0 flex-1 justify-start gap-2 rounded-xl p-1.5 font-normal"
 				onClick={() =>
 					session.edit((doc) =>
 						placeImage(doc, index, session.store.get().selection),
 					)
 				}
-				type="button"
+				variant="ghost"
 			>
 				<span className="text-muted-foreground type-label2 w-4 shrink-0 text-center tabular-nums">
 					{index + 1}
@@ -137,7 +133,7 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 					src={session.urlOf(image.id)}
 				/>
 				<span className="type-label2 min-w-0 truncate">{image.name}</span>
-			</button>
+			</Button>
 			<LibraryItemActions index={index} name={image.name} />
 		</li>
 	);

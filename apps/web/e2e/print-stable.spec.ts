@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { openEditor, pdfPages, pickFiles, slot, upload } from "./print-helpers";
+import {
+	openEditor,
+	openPanel,
+	pdfPages,
+	pickFiles,
+	slot,
+	upload,
+} from "./print-helpers";
 
 /** 작은 화면에서 스크롤하거나 입력해도 도구 줄과 탭이 제자리에 있는지 본다 */
 const SCREEN = { height: 664, width: 390 };
@@ -9,10 +16,10 @@ const KEYBOARD = 280;
 
 test.use({ hasTouch: true, isMobile: true, viewport: SCREEN });
 
-const tools = (page: Page) => page.getByRole("region", { name: "편집 도구" });
+const tools = (page: Page) => page.getByRole("toolbar", { name: "편집 도구" });
 const tabs = (page: Page) =>
 	page.getByRole("navigation", { name: "편집 메뉴" });
-const layoutPanel = (page: Page) => page.getByRole("region", { name: "용지" });
+const sheet = (page: Page) => page.getByRole("dialog", { name: "편집 메뉴" });
 
 async function toolbarTop(page: Page) {
 	const box = await tools(page).boundingBox();
@@ -59,9 +66,9 @@ test("탭을 바꿔도 용지가 밀리지 않는다", async ({ page }) => {
 	await openEditor(page);
 	await upload(page, "a.png");
 	const before = await slot(page, "1장 1번 칸").boundingBox();
-	for (const name of ["배치", "용지", "이미지", "편집"]) {
+	for (const name of ["배치", "여백", "용지", "이미지", "편집"]) {
 		// oxlint-disable-next-line no-await-in-loop -- 탭은 차례로 눌러야 한다
-		await tabs(page).getByRole("button", { name }).tap();
+		await openPanel(page, name);
 		// oxlint-disable-next-line no-await-in-loop -- 누른 뒤의 자리를 잰다
 		expect(await slot(page, "1장 1번 칸").boundingBox()).toStrictEqual(before);
 	}
@@ -72,7 +79,7 @@ test("키보드가 열려도 입력칸이 보이고, 값을 바꾸는 동안 키
 }) => {
 	await openEditor(page);
 	await upload(page, "a.png");
-	await tabs(page).getByRole("button", { name: "용지" }).tap();
+	await openPanel(page, "여백");
 	const field = page.getByLabel("네 변 여백", { exact: true });
 	await field.tap();
 	const visible = SCREEN.height - KEYBOARD;
@@ -110,12 +117,16 @@ test("iOS처럼 보이는 영역만 줄고 밀려도 편집기가 그 안에 맞
 	});
 	await openEditor(page);
 	await upload(page, "a.png");
-	await tabs(page).getByRole("button", { name: "용지" }).tap();
+	await openPanel(page, "여백");
 	await page.getByLabel("네 변 여백", { exact: true }).tap();
 	await page.evaluate(() => dispatchEvent(new Event("test:keyboard")));
 	await expect.poll(() => toolbarTop(page)).toBe(60);
-	const panel = await layoutPanel(page).last().boundingBox();
-	expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeCloseTo(60 + 384, 0);
+	await expect
+		.poll(async () => {
+			const panel = await sheet(page).boundingBox();
+			return Math.round((panel?.y ?? 0) + (panel?.height ?? 0));
+		})
+		.toBe(60 + 384);
 });
 
 test("작은 화면에서 인쇄해도 모든 면이 한 쪽씩 나온다", async ({ page }) => {

@@ -6,11 +6,13 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@jwc/ui/components/dialog";
+import { ToolbarButton } from "@jwc/ui/components/toolbar";
 import { CircleQuestionMark } from "lucide-react";
 
 const STEPS = [
 	"이미지를 올리면 이름순으로 맞춰 둡니다. 순서와 놓는 방식을 확인하고 용지에 놓습니다.",
-	"배치에서 놓는 방식과 한 면의 개수를, 도구 줄의 용지 돌리기로 가로·세로를 바꿉니다.",
+	"배치에서 놓는 방식과 한 면의 개수를, 여백에서 종이 가장자리와 가운데를 비울 길이를 정합니다.",
+	"도구 줄의 용지 돌리기로 가로·세로를 바꿉니다.",
 	"이미지를 누르면 크기·위치·각도를 다듬을 수 있습니다. 두 손가락으로 벌려 키울 수도 있습니다.",
 	"인쇄 창에서 용지 크기를 똑같이 맞추고, 배율 100%·여백 기본값으로 인쇄합니다.",
 ] as const;
@@ -29,7 +31,7 @@ const TERMS = [
 	},
 	{
 		term: "여백과 간격",
-		text: "여백은 종이 가장자리와 이미지 사이, 간격은 이미지와 이미지 사이입니다.",
+		text: "네 변 여백은 종이 가장자리와 이미지 사이, 가운데 여백은 나란히 놓인 두 이미지 사이입니다. 한 면에 셋 이상이면 이미지 사이를 좌우·위아래 간격으로 정합니다.",
 	},
 	{
 		term: "해상도(dpi)",
@@ -42,11 +44,15 @@ export function HelpDialog() {
 		<Dialog>
 			<DialogTrigger
 				render={
-					<Button
+					<ToolbarButton
 						aria-label="도움말"
-						className="pointer-coarse:size-11"
-						size="icon"
-						variant="ghost"
+						render={
+							<Button
+								className="pointer-coarse:size-11"
+								size="icon"
+								variant="ghost"
+							/>
+						}
 					/>
 				}
 			>

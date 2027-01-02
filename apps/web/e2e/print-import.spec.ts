@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
 	openEditor,
+	openPanel,
 	pdfPages,
 	pickFiles,
 	placeFiles,
@@ -48,6 +49,20 @@ test("고른 순서로 되돌리거나 하나씩 옮긴 대로 놓는다", async
 	await page.getByRole("button", { name: "이름순" }).click();
 	await expect(slot(page, "2장 1번 칸")).toHaveAccessibleName(/c\.png$/u);
 	await expect(slot(page, "1장 2번 칸")).toHaveAccessibleName(/b\.png$/u);
+});
+
+test("올리는 창에서 가운데 여백을 정하면 그만큼 벌려 놓는다", async ({
+	page,
+}) => {
+	const dialog = await pickFiles(page, "a.png", "b.png");
+	const gap = dialog.getByLabel("가운데 여백", { exact: true });
+	await gap.fill("8.5");
+	await gap.press("Enter");
+	await placeFiles(dialog);
+	await openPanel(page, "여백");
+	await expect(page.getByLabel("가운데 여백", { exact: true })).toHaveValue(
+		"8.5",
+	);
 });
 
 test("취소하면 아무것도 놓지 않고, 같은 파일을 다시 올릴 수 있다", async ({
@@ -102,6 +117,7 @@ test("소책자도 용지를 돌리면 위로 넘기는 세로 책이 된다", a
 	const dialog = await pickFiles(page, "1.png", "2.png", "3.png", "4.png");
 	await placeFiles(dialog);
 	await page.getByRole("button", { name: "용지 돌리기" }).click();
+	await openPanel(page, "용지");
 	await expect(page.getByRole("radio", { name: "세로" })).toBeChecked();
 	await expect(page.getByRole("note")).toContainText("짧은 쪽으로 넘기기");
 	await expect(slot(page, "1장 앞면 1번 칸")).toHaveAccessibleName(/4\.png$/u);
