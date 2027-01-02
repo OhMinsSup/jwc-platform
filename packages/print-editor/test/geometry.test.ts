@@ -10,6 +10,7 @@ import {
 	movedBy,
 	normalizedAngle,
 	placedBox,
+	printedBounds,
 	printedSize,
 } from "../src/geometry";
 import { isPrintable, slotFrames, slotSize } from "../src/paper";
@@ -121,6 +122,33 @@ describe("움직이기", () => {
 		});
 		const resting = { ...contain, offsetY: -20 };
 		expect(fitted(resting, "contain", square)).toStrictEqual(resting);
+	});
+
+	it("전체 보이기는 기울인 채 끌거나 끝에 붙인 채 기울여도 잘리지 않는다", () => {
+		const wide = { frame: A5, image: { height: 1000, width: 2000 } };
+		for (const spot of [square, wide]) {
+			for (const rotation of [5, 30, 45, 90, 200]) {
+				const tilted = adjusted(contain, { rotation }, spot);
+				const pushed = dragged(tilted, { x: 999, y: -999 }, spot);
+				const end = dragged(contain, { x: 999, y: 999 }, spot);
+				const turned = adjusted(end, { rotation }, spot);
+				for (const { horizontal, vertical } of [
+					cropOf(pushed, spot),
+					cropOf(turned, spot),
+				]) {
+					expect(horizontal).toBeCloseTo(0);
+					expect(vertical).toBeCloseTo(0);
+				}
+			}
+		}
+	});
+
+	it("기울인 전체 보이기도 칸에 남는 자리만큼은 움직인다", () => {
+		const tilted = { ...contain, rotation: 30 };
+		const box = printedBounds(tilted, square);
+		const end = dragged(tilted, { x: 0, y: 999 }, square);
+		expect(end.offsetX).toBeCloseTo(0);
+		expect(end.offsetY).toBeCloseTo((A5.height - box.height) / 2);
 	});
 
 	it("축소하면 빈틈이 없던 배치만 칸 안으로 당긴다", () => {

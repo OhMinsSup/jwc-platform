@@ -1,14 +1,11 @@
 import type { PrintDocument } from "./document";
-import { paperSize, slotSize } from "./paper";
+import { LENGTH_TOLERANCE, paperSize, slotSize } from "./paper";
 
 /** 점선의 자리 (mm). x는 왼쪽에서, y는 위에서 */
 export interface GuideLines {
 	x: number[];
 	y: number[];
 }
-
-/** 계산 오차로 보는 길이 (mm) */
-const TOLERANCE = 0.001;
 
 /** 칸마다 시작과 끝. 이웃한 칸이 붙어 있으면 한 줄, 용지 가장자리는 뺀다 */
 function edges(
@@ -24,8 +21,8 @@ function edges(
 	for (let index = 0; index < count; index += 1) {
 		const from = start + index * (size + gap);
 		for (const edge of [from, from + size]) {
-			const inside = edge > TOLERANCE && edge < paper - TOLERANCE;
-			if (inside && edge - (found.at(-1) ?? 0) > TOLERANCE) {
+			const inside = edge > LENGTH_TOLERANCE && edge < paper - LENGTH_TOLERANCE;
+			if (inside && edge - (found.at(-1) ?? 0) > LENGTH_TOLERANCE) {
 				found.push(edge);
 			}
 		}

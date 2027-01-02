@@ -1,13 +1,10 @@
-import { SAFE_MARGIN } from "./document";
+import { imageOf, SAFE_MARGIN } from "./document";
 import type { PrintDocument } from "./document";
 import { changePaper } from "./edits";
 import { printedBounds } from "./geometry";
-import { paperSize, slotFrames } from "./paper";
+import { LENGTH_TOLERANCE, paperSize, slotFrames } from "./paper";
 import type { Frame } from "./paper";
 import { printedSheets } from "./printing";
-
-/** 계산 오차로 보는 길이 (mm) */
-const TOLERANCE = 0.001;
 
 /** 칸과 이미지가 겹치는 자리가 종이 가장자리에서 떨어진 가장 짧은 거리 (mm) */
 function edgeDistance(
@@ -34,14 +31,15 @@ export function reachesPaperEdge(document: PrintDocument): boolean {
 	return printedSheets(document).some(({ slots }) =>
 		slots.some((placement, index) => {
 			const frame = frames[index];
-			const image = images[placement?.image ?? -1];
+			const image = imageOf(images, placement);
 			if (!(placement && frame && image)) {
 				return false;
 			}
 			const bounds = printedBounds(placement, { frame, image });
 			const offset = { x: placement.offsetX, y: placement.offsetY };
 			return (
-				edgeDistance(frame, offset, bounds, page) < SAFE_MARGIN - TOLERANCE
+				edgeDistance(frame, offset, bounds, page) <
+				SAFE_MARGIN - LENGTH_TOLERANCE
 			);
 		}),
 	);
