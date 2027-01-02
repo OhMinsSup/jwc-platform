@@ -1,3 +1,4 @@
+import { imageOf } from "@jwc/print-editor/document";
 import type {
 	ImageInfo,
 	Paper,
@@ -10,6 +11,7 @@ import type { Frame } from "@jwc/print-editor/paper";
 import type { CSSProperties } from "react";
 
 import { useImageUrl } from "./print-context";
+import type { ImageUse } from "./print-context";
 
 function percent(value: number): string {
 	return `${value * 100}%`;
@@ -31,13 +33,15 @@ export function PlacedImage({
 	frame,
 	image,
 	placement,
+	purpose,
 }: {
 	alt: string;
 	frame: Frame;
 	image: ImageInfo;
 	placement: Placement;
+	purpose: ImageUse;
 }) {
-	const url = useImageUrl(image.id);
+	const url = useImageUrl(image.id, purpose);
 	const box = placedBox(placement, { frame, image });
 	return (
 		<img
@@ -68,7 +72,7 @@ export function SheetImages({
 }) {
 	return slotFrames(paper).map((frame, slot) => {
 		const placement = sheet.slots[slot];
-		const image = images[placement?.image ?? -1];
+		const image = imageOf(images, placement);
 		return placement && image ? (
 			<div
 				className="absolute overflow-hidden"
@@ -80,6 +84,7 @@ export function SheetImages({
 					frame={frame}
 					image={image}
 					placement={placement}
+					purpose="print"
 				/>
 			</div>
 		) : null;

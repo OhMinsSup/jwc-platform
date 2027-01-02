@@ -52,7 +52,13 @@ export function SlotButton(props: SlotButtonProps) {
 			type="button"
 		>
 			{image && placement ? (
-				<PlacedImage alt="" frame={frame} image={image} placement={placement} />
+				<PlacedImage
+					alt=""
+					frame={frame}
+					image={image}
+					placement={placement}
+					purpose="screen"
+				/>
 			) : (
 				<span className="border-input text-muted-foreground absolute inset-1 flex items-center justify-center rounded-lg border border-dashed">
 					<Plus aria-hidden className="size-5" />

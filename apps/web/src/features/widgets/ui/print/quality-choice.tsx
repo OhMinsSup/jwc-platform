@@ -6,7 +6,8 @@ import {
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
-import type { PrintSession, PrintState } from "./print-session";
+import type { PrintSession } from "./print-session";
+import type { PrintState } from "./print-state";
 
 const QUALITIES = [
 	{ label: "원본", value: "original" },
@@ -37,7 +38,7 @@ function resultText(
 	}
 	if (renditions.size === 0) {
 		return images.length > 0 && quality !== "original"
-			? "줄일 만큼 큰 이미지가 없어 원본을 그대로 씁니다."
+			? "줄일 수 있는 이미지가 없어 원본을 그대로 씁니다."
 			: null;
 	}
 	let before = 0;
