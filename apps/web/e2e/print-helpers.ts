@@ -21,12 +21,16 @@ export async function pdfPages(page: Page) {
 	};
 }
 
-/** 파일을 고르고 놓는 법을 묻는 대화상자를 돌려준다 */
+/** 파일을 고르고, 놓는 법을 묻는 대화상자가 뜨면 돌려준다 */
 export async function pickFiles(page: Page, ...names: string[]) {
 	await page
 		.getByLabel("이미지 올리기", { exact: true })
 		.setInputFiles(names.map(png));
-	return page.getByRole("dialog", { name: `이미지 ${names.length}장 놓기` });
+	const dialog = page.getByRole("dialog", {
+		name: `이미지 ${names.length}장 놓기`,
+	});
+	await expect(dialog).toBeVisible();
+	return dialog;
 }
 
 /** 고른 대로 놓고 대화상자가 닫힐 때까지 기다린다 */
