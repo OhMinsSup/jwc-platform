@@ -29,6 +29,20 @@ function spread(contacts: readonly Contact[]): number {
 		: 0;
 }
 
+/** 누르다가 흔들린 것으로 보는 거리 (px) */
+const SLOP = 3;
+
+/** 손가락이 하나라도 흔들림보다 멀리 갔는지 */
+export function hasMoved(
+	from: readonly Contact[],
+	to: readonly Contact[],
+): boolean {
+	return to.some(({ x, y }, index) => {
+		const start = from[index];
+		return start && Math.hypot(x - start.x, y - start.y) >= SLOP;
+	});
+}
+
 /** 두 시점의 손가락 자리를 옮긴 거리와 벌린 배율로 바꾼다 */
 export function pinchOf(
 	from: readonly Contact[],

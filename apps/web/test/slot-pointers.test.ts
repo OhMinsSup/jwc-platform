@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { pinchOf } from "../src/features/widgets/ui/print/slot-pointers";
+import {
+	hasMoved,
+	pinchOf,
+} from "../src/features/widgets/ui/print/slot-pointers";
 
 const BOX = { center: { x: 100, y: 50 }, mmPerPx: 0.5 };
 
 describe("손가락 움직임", () => {
+	it("누르다가 1~2px 흔들린 것은 옮기기로 보지 않는다", () => {
+		const still = { id: 1, x: 100, y: 50 };
+		const other = { id: 2, x: 130, y: 50 };
+		const from = [still, other];
+		expect(hasMoved(from, [{ ...still, x: 102, y: 51 }, other])).toBe(false);
+		expect(hasMoved(from, [still, { ...other, y: 53 }])).toBe(true);
+	});
+
 	it("한 손가락은 옮기기만 한다", () => {
 		const pinch = pinchOf(
 			[{ id: 1, x: 100, y: 50 }],
