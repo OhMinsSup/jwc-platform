@@ -1,3 +1,5 @@
+import { isRetryableStatus, NO_RESPONSE_STATUS } from "@jwc/common/http";
+
 import { buildWebPushRequest } from "./crypto";
 import type { VapidConfig } from "./crypto";
 import type { WebPushSubscription } from "./subscription";
@@ -32,10 +34,6 @@ const PUSH_TIMEOUT_MS = 10_000;
 
 function isGoneStatus(status: number): boolean {
 	return status === 404 || status === 410;
-}
-
-function isRetryableStatus(status: number): boolean {
-	return status === 429 || status >= 500;
 }
 
 export const loggingPushSender: PushSender = {
@@ -91,7 +89,7 @@ export function createWebPushSender(
 					throw error;
 				}
 				throw new PushSendError(
-					0,
+					NO_RESPONSE_STATUS,
 					true,
 					error instanceof Error ? error.message : "웹푸시 전송 네트워크 오류",
 				);

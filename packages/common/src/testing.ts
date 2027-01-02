@@ -24,6 +24,18 @@ export function recordingFetch(responses: Response[]) {
 	return { impl, calls };
 }
 
+/** 응답하지 않는 서버: 요청의 신호가 멈출 때까지 기다리다 그 이유로 실패한다 */
+export function hangingFetch(onCall?: () => void) {
+	return ((_input: string | URL | Request, init: RequestInit = {}) =>
+		// oxlint-disable-next-line promise/avoid-new -- 끝나지 않는 요청은 기존 Promise에서 얻을 수 없다
+		new Promise<Response>((_resolve, reject) => {
+			init.signal?.addEventListener("abort", () => {
+				reject(new DOMException("aborted", "AbortError"));
+			});
+			onCall?.();
+		})) as typeof fetch;
+}
+
 /** 기록된 호출의 JSON 본문. 본문이 문자열이 아니면 테스트를 실패시킨다 */
 export function jsonBody(call: { init: RequestInit } | undefined): unknown {
 	const body = call?.init.body;

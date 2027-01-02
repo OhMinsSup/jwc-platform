@@ -2,13 +2,13 @@
 	"name": "@jwc/common",
 	"version": "0.1.0",
 	"private": true,
-	"description": "앱/패키지 공용 순수 유틸: 인코딩(base64/hex, 무작위 id), Web Crypto(HKDF 용도별 키, AES-GCM, HMAC), 상수 레코드 키, FormData 텍스트 읽기, 로그·분석 허용 목록과 전화번호 가림. 런타임 의존성 없음.",
+	"description": "앱/패키지 공용 순수 유틸: 인코딩(base64/hex, 무작위 id), Web Crypto(HKDF 용도별 키, AES-GCM, HMAC), 상수 레코드 키, HTTP 재시도 상태, 로그·분석 허용 목록과 전화번호 가림. 런타임 의존성 없음.",
 	"type": "module",
 	"exports": {
 		"./allow-list": "./src/allow-list.ts",
 		"./crypto": "./src/crypto.ts",
 		"./encoding": "./src/encoding.ts",
-		"./form-data": "./src/form-data.ts",
+		"./http": "./src/http.ts",
 		"./object": "./src/object.ts",
 		"./signed-request": "./src/signed-request.ts",
 		"./testing": "./src/testing.ts"

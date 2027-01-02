@@ -4,6 +4,7 @@ import { randomId } from "@jwc/common/encoding";
 import type { Answers } from "@jwc/form-core/answers/value";
 import type { FormStatus } from "@jwc/form-core/definition/acceptance";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { STORE_DEADLINE_MS } from "@jwc/submission-store";
 import type { BoundSubmissionStore } from "@jwc/submission-store/bound";
 
 import { classifyError } from "../../../platform/server/errors/classify";
@@ -62,8 +63,8 @@ export interface SubmitDeps {
 	sleep: (ms: number) => Promise<void>;
 }
 
-/** 같은 응답 동시 쓰기를 막는 임대 락. 저장소 쓰기(재시도 포함)보다 길게 잡는다 */
-const WRITE_LOCK_TTL_MS = 30_000;
+/** 같은 응답 동시 쓰기를 막는 임대 락. 저장소 쓰기가 끝나거나 끊긴 뒤에 풀린다 */
+const WRITE_LOCK_TTL_MS = STORE_DEADLINE_MS + 10_000;
 /** 같은 응답을 다른 요청이 쓰는 중일 때 기다리는 횟수/간격 (더블 클릭, 재전송 대비) */
 const LOCK_ATTEMPTS = 4;
 const LOCK_WAIT_MS = 500;

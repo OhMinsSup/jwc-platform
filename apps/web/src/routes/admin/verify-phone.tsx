@@ -1,4 +1,3 @@
-import { formText } from "@jwc/common/form-data";
 import { Callout } from "@jwc/ui-patterns/components/callout";
 import { Button } from "@jwc/ui/components/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -66,6 +65,11 @@ function VerifyPhonePage() {
 			)}
 		</AuthCard>
 	);
+}
+
+function formText(data: FormData, name: string): string {
+	const value = data.get(name);
+	return typeof value === "string" ? value : "";
 }
 
 async function requestSms(form: HTMLFormElement): Promise<string> {

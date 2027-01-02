@@ -1,4 +1,5 @@
 import { base64ToBytes, bytesToBase64Url, utf8 } from "@jwc/common/encoding";
+import { isRetryableStatus, NO_RESPONSE_STATUS } from "@jwc/common/http";
 import { z } from "zod";
 
 /**
@@ -11,6 +12,8 @@ const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const TOKEN_LIFETIME_SECONDS = 3600;
 /** 만료 전에 미리 갱신할 여유 */
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+/** 토큰 하나를 여러 요청이 함께 기다리므로, 멈춘 연결이 그 요청들을 모두 붙잡지 않게 끊는다 */
+const TOKEN_TIMEOUT_MS = 10_000;
 
 const WHITESPACE = /\s+/gu;
 
@@ -19,12 +22,9 @@ const TokenResponseSchema = z.object({
 	expires_in: z.number(),
 });
 
-const TOO_MANY_REQUESTS = 429;
-const SERVER_ERROR = 500;
-
 export class GoogleAuthError extends Error {
 	override name = "GoogleAuthError";
-	/** 토큰 엔드포인트 HTTP 상태. 키 형식 오류처럼 요청 전에 실패하면 null */
+	/** 토큰 엔드포인트 HTTP 상태. 키 형식 오류처럼 요청 전에 실패하면 null, 응답을 받지 못하면 0 */
 	readonly status: number | null;
 	constructor(
 		message: string,
@@ -36,10 +36,7 @@ export class GoogleAuthError extends Error {
 	}
 	/** 일시 장애(할당량/서버 오류)면 재시도 가치가 있다. 그 외는 자격 증명 설정 문제 */
 	get retryable(): boolean {
-		return (
-			this.status !== null &&
-			(this.status === TOO_MANY_REQUESTS || this.status >= SERVER_ERROR)
-		);
+		return this.status !== null && isRetryableStatus(this.status);
 	}
 }
 
@@ -102,6 +99,28 @@ interface CachedToken {
 
 export type TokenProvider = () => Promise<string>;
 
+async function postAssertion(
+	assertion: string,
+	fetchImpl: typeof fetch,
+): Promise<Response> {
+	try {
+		return await fetchImpl(TOKEN_URL, {
+			method: "POST",
+			headers: { "content-type": "application/x-www-form-urlencoded" },
+			body: new URLSearchParams({
+				grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+				assertion,
+			}),
+			signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+		});
+	} catch (error) {
+		throw new GoogleAuthError("Google 토큰 서버의 응답을 받지 못했습니다", {
+			cause: error,
+			status: NO_RESPONSE_STATUS,
+		});
+	}
+}
+
 async function fetchAccessToken(
 	account: ServiceAccount,
 	fetchImpl: typeof fetch,
@@ -111,14 +130,7 @@ async function fetchAccessToken(
 		account,
 		Math.floor(now() / 1000),
 	);
-	const response = await fetchImpl(TOKEN_URL, {
-		method: "POST",
-		headers: { "content-type": "application/x-www-form-urlencoded" },
-		body: new URLSearchParams({
-			grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-			assertion,
-		}),
-	});
+	const response = await postAssertion(assertion, fetchImpl);
 	if (!response.ok) {
 		throw new GoogleAuthError(
 			`Google 토큰 발급 실패 (HTTP ${response.status})`,
