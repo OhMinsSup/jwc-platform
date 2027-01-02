@@ -1,18 +1,18 @@
 import type { ImageInfo } from "@jwc/print-editor/document";
 import { removeAllImages } from "@jwc/print-editor/edit-all";
 import { placeImage, removeImage } from "@jwc/print-editor/edits";
-import { moveImage } from "@jwc/print-editor/image-order";
+import { moveImage, sortImagesByName } from "@jwc/print-editor/image-order";
 import { Button } from "@jwc/ui/components/button";
-import { ChevronDown, ChevronUp, ImagePlus, Trash2, X } from "lucide-react";
+import { ArrowDown01, ImagePlus, Trash2, X } from "lucide-react";
 
 import { EditorPanel } from "./editor-panel";
 import { allowImageDrop, droppedImage, IMAGE_DRAG_TYPE } from "./image-drag";
+import { OrderButtons } from "./order-buttons";
 import {
 	usePrintDocument,
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
-import { revealCanvas } from "./reveal-canvas";
 
 /** 올린 이미지 보관함. 누르면 고른 칸(없으면 빈 칸)에, 끌면 놓은 칸에 들어간다 */
 export function Library() {
@@ -36,15 +36,24 @@ export function Library() {
 							끌어다 놓아도 됩니다.
 						</span>
 					</p>
-					<Button
-						className="w-full pointer-coarse:h-11"
-						onClick={() => session.edit(removeAllImages)}
-						size="sm"
-						variant="outline"
-					>
-						<Trash2 aria-hidden />
-						모두 빼기
-					</Button>
+					<div className="grid grid-cols-2 gap-2 pointer-coarse:*:h-11">
+						<Button
+							onClick={() => session.edit(sortImagesByName)}
+							size="sm"
+							variant="outline"
+						>
+							<ArrowDown01 aria-hidden />
+							이름순
+						</Button>
+						<Button
+							onClick={() => session.edit(removeAllImages)}
+							size="sm"
+							variant="outline"
+						>
+							<Trash2 aria-hidden />
+							모두 빼기
+						</Button>
+					</div>
 				</>
 			)}
 		</EditorPanel>
@@ -55,10 +64,13 @@ export function Library() {
 function ImageDropzone() {
 	const session = usePrintSession();
 	const loading = usePrintState((state) => state.status === "loading");
+	const opening = usePrintState((state) => state.opening);
 	return (
 		<div className="border-input bg-card hover:bg-muted focus-within:ring-ring relative flex flex-col items-center rounded-2xl border border-dashed px-4 py-5 text-center transition-colors focus-within:ring-2">
 			<ImagePlus aria-hidden className="text-muted-foreground size-5" />
-			<p className="type-label1 mt-2 font-semibold">이미지 올리기</p>
+			<output className="type-label1 mt-2 font-semibold">
+				{opening > 0 ? `이미지 여는 중 · ${opening}장 남음` : "이미지 올리기"}
+			</output>
 			<p className="text-muted-foreground type-caption1 mt-0.5">
 				여러 장을 한꺼번에 고를 수 있습니다.
 				<span className="pointer-coarse:hidden">
@@ -77,7 +89,6 @@ function ImageDropzone() {
 					// 같은 파일을 지웠다가 다시 골라도 change가 일어나게 비운다
 					event.target.value = "";
 					await session.addFiles(files);
-					revealCanvas();
 				}}
 				type="file"
 			/>
@@ -120,7 +131,9 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 				<img
 					alt=""
 					className="size-10 shrink-0 rounded-md object-cover"
+					decoding="async"
 					draggable={false}
+					loading="lazy"
 					src={session.urlOf(image.id)}
 				/>
 				<span className="type-label2 min-w-0 truncate">{image.name}</span>
@@ -130,37 +143,23 @@ function LibraryItem({ image, index }: { image: ImageInfo; index: number }) {
 	);
 }
 
-const STEPS = [
-	{ by: -1, icon: ChevronUp, label: "앞으로" },
-	{ by: 1, icon: ChevronDown, label: "뒤로" },
-] as const;
-
 function LibraryItemActions({ index, name }: { index: number; name: string }) {
 	const session = usePrintSession();
 	const total = usePrintDocument((doc) => doc.images.length);
 	return (
 		<>
 			<div className="flex lg:flex-col">
-				{STEPS.map(({ by, icon: Icon, label }) => (
-					<Button
-						aria-label={`${name} ${label}`}
-						disabled={index + by < 0 || index + by >= total}
-						key={label}
-						onClick={() =>
-							session.edit((doc) => moveImage(doc, index, index + by))
-						}
-						className="pointer-coarse:size-11"
-						size="icon-xs"
-						variant="ghost"
-					>
-						<Icon aria-hidden />
-					</Button>
-				))}
+				<OrderButtons
+					index={index}
+					name={name}
+					onMove={(to) => session.edit((doc) => moveImage(doc, index, to))}
+					total={total}
+				/>
 			</div>
 			<Button
 				aria-label={`${name} 빼기`}
-				onClick={() => session.edit((doc) => removeImage(doc, index))}
 				className="pointer-coarse:size-11"
+				onClick={() => session.edit((doc) => removeImage(doc, index))}
 				size="icon-xs"
 				variant="ghost"
 			>

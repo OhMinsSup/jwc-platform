@@ -26,6 +26,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("아래 탭으로 설정을 하나씩 펼치고 접는다", async ({ page }) => {
+	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "false");
+	await tab(page, "이미지").tap();
 	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "true");
 	await tab(page, "용지").tap();
 	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "false");
@@ -47,7 +49,6 @@ test("아래 탭으로 설정을 하나씩 펼치고 접는다", async ({ page }
 test("칸을 누르면 편집이 열리고 패널이 칸을 가리지 않는다", async ({
 	page,
 }) => {
-	await tab(page, "이미지").tap();
 	await firstSlot(page).tap();
 	const panel = page.getByRole("region", { name: "고른 이미지" });
 	await expect(panel).toBeVisible();
@@ -67,7 +68,6 @@ test("칸을 누르면 편집이 열리고 패널이 칸을 가리지 않는다"
 test("두 손가락을 벌리면 이미지가 커지고 한 번에 되돌린다", async ({
 	page,
 }) => {
-	await tab(page, "이미지").tap();
 	await firstSlot(page).tap();
 	const size = page.getByLabel("크기", { exact: true });
 	await expect(size).toHaveValue("100");

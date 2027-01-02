@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 
 import { usePrintSession, usePrintState } from "./print-context";
 import type { PanelName } from "./print-session";
-import { revealCanvas } from "./reveal-canvas";
 
 const PANELS: readonly {
 	icon: LucideIcon;
@@ -29,9 +28,12 @@ function panelId(name: PanelName): string {
 	return `print-panel-${name}`;
 }
 
-/** 작은 화면에서는 탭 줄 바로 위에 붙고, 화면 키보드가 열리면 키보드 위에 붙는다 */
+/**
+ * 작은 화면에서는 용지와 탭 줄 사이에 놓인다. 어느 패널이든 높이가 같아 탭을 바꿔도 용지가 밀리지 않는다.
+ * 화면 키보드가 열리면 보이는 높이의 대부분을 써서 입력 중인 칸이 가려지지 않게 한다.
+ */
 const SHEET_CLASS =
-	"max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:max-h-[40dvh] max-lg:flex-col max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pr-[env(safe-area-inset-right)] max-lg:pl-[env(safe-area-inset-left)] max-lg:shadow-elev-xl max-lg:in-data-keyboard:bottom-(--keyboard-inset)";
+	"max-lg:order-2 max-lg:h-68 max-lg:max-h-[55%] max-lg:shrink-0 max-lg:flex-col max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pr-[env(safe-area-inset-right)] max-lg:pl-[env(safe-area-inset-left)] max-lg:shadow-elev-xl max-lg:in-data-keyboard:max-h-[75%] max-lg:cramped:max-h-full";
 
 function PanelHeader({
 	description,
@@ -44,7 +46,7 @@ function PanelHeader({
 }) {
 	const session = usePrintSession();
 	return (
-		<div className="flex shrink-0 items-start justify-between gap-2 px-4 pt-3 lg:pt-4">
+		<div className="max-lg:cramped:hidden flex shrink-0 items-start justify-between gap-2 px-4 pt-3 lg:pt-4">
 			<div className="min-w-0 space-y-0.5 max-lg:py-2">
 				<h2 className="type-headline2 font-semibold" id={`${id}-title`}>
 					{title}
@@ -107,7 +109,7 @@ export function PanelTabs() {
 	return (
 		<nav
 			aria-label="편집 메뉴"
-			className="bg-card border-rule fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] in-data-keyboard:hidden lg:hidden"
+			className="bg-card border-rule order-3 grid shrink-0 grid-cols-4 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] in-data-keyboard:hidden lg:hidden"
 		>
 			{PANELS.map(({ icon: Icon, label, name }) => (
 				<button
@@ -115,10 +117,7 @@ export function PanelTabs() {
 					aria-expanded={current === name}
 					className="text-muted-foreground aria-expanded:text-primary focus-visible:ring-ring type-caption1 flex h-14 cursor-pointer flex-col items-center justify-center gap-1 font-medium focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
 					key={name}
-					onClick={() => {
-						session.showPanel(current === name ? null : name);
-						revealCanvas();
-					}}
+					onClick={() => session.showPanel(current === name ? null : name)}
 					type="button"
 				>
 					<Icon aria-hidden className="size-5" />

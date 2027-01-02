@@ -3,7 +3,7 @@ import { Input } from "@jwc/ui/components/input";
 import { Label } from "@jwc/ui/components/label";
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import { stepScale } from "./step-scale";
 
@@ -48,16 +48,26 @@ function useValueDraft(props: ValueFieldProps) {
 			onChange(limited, stepping);
 		}
 	};
+	/** 입력하던 숫자. 숫자가 아니면 지금 값 */
+	const typed = () => {
+		const number = Number(draft);
+		return draft !== null && draft.trim() !== "" && Number.isFinite(number)
+			? number
+			: value;
+	};
 	const commit = () => {
-		const typed = Number(draft);
-		if (draft !== null && draft.trim() !== "" && Number.isFinite(typed)) {
-			apply(typed, false);
+		const next = typed();
+		if (draft !== null && next !== null) {
+			apply(next, false);
 		}
 		setDraft(null);
 	};
 	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		const direction = DIRECTIONS[event.key];
-		if (direction !== undefined) {
+		if (draft !== null && (event.metaKey || event.ctrlKey)) {
+			// 입력하던 글자의 되돌리기는 브라우저가 맡는다. 편집기의 되돌리기로 넘어가지 않게 한다
+			event.stopPropagation();
+		} else if (direction !== undefined) {
 			event.preventDefault();
 			const current = Number(event.currentTarget.value);
 			setDraft(null);
@@ -70,8 +80,10 @@ function useValueDraft(props: ValueFieldProps) {
 			setDraft(null);
 		}
 	};
-	const stepBy = (direction: number) =>
-		apply((value ?? min) + direction * step, true);
+	const stepBy = (direction: number) => {
+		setDraft(null);
+		apply((typed() ?? min) + direction * step, true);
+	};
 	return { commit, handleKeyDown, setDraft, stepBy, text: draft ?? shown };
 }
 
@@ -96,6 +108,8 @@ function Stepper({
 			aria-label={`${label} ${verb}`}
 			className="hidden size-11 shrink-0 pointer-coarse:inline-flex"
 			onClick={() => onStep(direction)}
+			// 입력칸의 포커스를 가져오면 화면 키보드가 닫히며 버튼이 손가락 밑에서 달아난다
+			onMouseDown={(event) => event.preventDefault()}
 			size="icon"
 			variant="ghost"
 		>
@@ -139,6 +153,15 @@ export function ValueField(props: ValueFieldProps) {
 				</div>
 				<Stepper label={label} onStep={stepBy} to="up" />
 			</div>
+		</div>
+	);
+}
+
+/** 숫자 칸을 둘씩 놓는다. 버튼이 붙는 손가락 화면이 좁으면 숫자가 잘리지 않게 한 줄에 하나씩 놓는다 */
+export function ValueGrid({ children }: { children: ReactNode }) {
+	return (
+		<div className="grid grid-cols-2 gap-3 pointer-coarse:max-[23rem]:grid-cols-1">
+			{children}
 		</div>
 	);
 }

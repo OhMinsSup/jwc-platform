@@ -21,6 +21,13 @@ export function paperCount(document: PrintDocument): number {
 	return isDuplex(document) ? Math.ceil(sides / 2) : sides;
 }
 
+/** 양면 인쇄에서 뒷면이 거꾸로 나오지 않게 종이를 넘기는 쪽. 소책자는 접는 선과 나란한 짧은 쪽이다 */
+export function flipEdge({ arrange, paper }: PrintDocument): "long" | "short" {
+	return arrange === "booklet" || paper.orientation === "landscape"
+		? "short"
+		: "long";
+}
+
 /** 면의 이름 (예: "2장", 양면이면 "1장 뒷면") */
 export function sheetName(index: number, duplex: boolean): string {
 	return duplex

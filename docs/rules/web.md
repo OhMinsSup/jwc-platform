@@ -60,7 +60,7 @@ flowchart LR
 
 | 차례 | 할 일                                                                                                                                                                         | 자리                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1    | 위젯 화면을 정적 라우트로 추가(동적 ID 없음, 틀은 `lab/route.tsx`가 제공)                                                                                                     | `apps/web/src/routes/lab/<위젯>.tsx`                    |
+| 1    | 위젯 화면을 정적 라우트로 추가(동적 ID 없음). 틀은 `PublicShell`로 감싸고, 작은 화면을 꽉 채우는 편집기는 `immersive`를 준다                                                  | `apps/web/src/routes/lab/<위젯>.tsx`                    |
 | 2    | 화면은 `ui/`에, 편집 모델처럼 큰 순수 로직은 위젯 이름의 패키지로 추가(예: `@jwc/print-editor`)                                                                               | `apps/web/src/features/widgets/ui/`, `packages/<위젯>/` |
 | 3    | 목록에 이름·설명·경로 한 줄 추가(빠지면 `widgets.test.ts` 실패)                                                                                                               | `apps/web/src/features/widgets/catalog.ts`              |
 | 4    | 저장이 필요하면 작은 값은 `browserStore`, 파일처럼 큰 값은 IndexedDB(`ui/print/print-storage.ts` 참고) 사용. 키는 `jwc-form-widget:<위젯>:v1`, 저장 모양이 바뀌면 버전을 올림 | `apps/web/src/platform/ui/browser-store.ts`             |

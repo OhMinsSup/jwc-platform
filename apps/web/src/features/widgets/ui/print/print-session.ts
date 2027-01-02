@@ -1,5 +1,9 @@
 import { documentSchema, EMPTY_DOCUMENT } from "@jwc/print-editor/document";
-import type { PrintDocument, SlotRef } from "@jwc/print-editor/document";
+import type {
+	ImageInfo,
+	PrintDocument,
+	SlotRef,
+} from "@jwc/print-editor/document";
 import { addImages, removeImage } from "@jwc/print-editor/edits";
 import { commit, createHistory, redo, undo } from "@jwc/print-editor/history";
 import type { History } from "@jwc/print-editor/history";
@@ -16,6 +20,10 @@ export type PanelName = "edit" | "images" | "layout" | "paper";
 
 export interface PrintState {
 	history: History<PrintDocument>;
+	/** 올렸지만 아직 놓는 법을 고르지 않은 이미지 */
+	incoming: readonly ImageInfo[];
+	/** 아직 여는 중인 파일 수 */
+	opening: number;
 	/** 작은 화면에서 아래에 펼친 패널. 넓은 화면은 모두 함께 보인다 */
 	panel: PanelName | null;
 	/** 브라우저가 그리지 못한 파일 이름 */
@@ -34,6 +42,8 @@ interface SessionDeps {
 function createState() {
 	const store = createStore<PrintState>({
 		history: createHistory(EMPTY_DOCUMENT),
+		incoming: [],
+		opening: 0,
 		panel: null,
 		rejected: [],
 		selection: null,
@@ -88,7 +98,7 @@ function createEditing({ patch, store }: State, onChange: () => void) {
 function createImport(
 	assets: ImageAssets,
 	decode: SessionDeps["decode"],
-	{ patch }: State,
+	{ patch, store }: State,
 ) {
 	const loadFile = async (file: File) => {
 		const id = crypto.randomUUID();
@@ -101,13 +111,21 @@ function createImport(
 	};
 	/** 그릴 수 있는 이미지만 돌려주고 나머지는 이름을 알린다 */
 	return async (files: readonly File[]) => {
-		const loaded = await Promise.all(files.map(loadFile));
-		patch({
-			rejected: files
-				.filter((_, index) => loaded[index] === null)
-				.map(({ name }) => name),
-		});
-		return loaded.filter((image) => image !== null);
+		const images: ImageInfo[] = [];
+		const rejected: string[] = [];
+		patch({ opening: store.get().opening + files.length });
+		for (const file of files) {
+			// oxlint-disable-next-line no-await-in-loop -- 큰 사진을 한꺼번에 풀면 휴대폰의 메모리가 모자라 한 장씩 연다
+			const image = await loadFile(file);
+			if (image) {
+				images.push(image);
+			} else {
+				rejected.push(file.name);
+			}
+			patch({ opening: store.get().opening - 1 });
+		}
+		patch({ rejected });
+		return images;
 	};
 }
 
@@ -156,6 +174,32 @@ function createRestore(
 	};
 }
 
+/** 올린 이미지를 놓는 법을 고를 때까지 붙들어 둔다. 이어 붙이는 한 장은 물을 것이 없어 바로 놓는다 */
+function createIncoming(
+	importFiles: ReturnType<typeof createImport>,
+	editing: ReturnType<typeof createEditing>,
+	{ patch, store }: State,
+) {
+	return {
+		addFiles: async (files: readonly File[]) => {
+			const images = await importFiles(files);
+			const { history, incoming } = store.get();
+			const waiting = [...incoming, ...images];
+			if (waiting.length === 1 && history.present.images.length > 0) {
+				editing.edit((document) => addImages(document, waiting));
+			} else {
+				patch({ incoming: waiting });
+			}
+		},
+		dropIncoming: () => patch({ incoming: [] }),
+		/** 기다리던 이미지로 문서를 바꾸고, 작은 화면에서는 결과가 보이게 패널을 접는다 */
+		placeIncoming: (place: (document: PrintDocument) => PrintDocument) => {
+			patch({ incoming: [], panel: null, selection: null });
+			editing.edit(place);
+		},
+	};
+}
+
 /** 인쇄 편집기 하나의 상태·이미지·자동 저장을 잇는다 */
 export function createPrintSession({ decode, storage }: SessionDeps) {
 	const state = createState();
@@ -173,15 +217,16 @@ export function createPrintSession({ decode, storage }: SessionDeps) {
 	const restore = createRestore(assets, storage, state);
 	return {
 		...editing,
-		addFiles: async (files: readonly File[]) => {
-			const images = await importFiles(files);
-			editing.edit((document) => addImages(document, images));
-		},
+		...createIncoming(importFiles, editing, state),
 		flush: autosave.flush,
 		select: (selection: SlotRef | null) => state.patch({ selection }),
-		/** 패널을 접으면 고른 칸도 놓는다. 손가락으로 용지를 다시 넘길 수 있게 된다 */
+		/** 칸을 다루지 않는 패널로 가면 고른 칸을 놓는다. 손가락으로 용지를 다시 넘길 수 있게 된다 */
 		showPanel: (panel: PanelName | null) =>
-			state.patch(panel === null ? { panel, selection: null } : { panel }),
+			state.patch(
+				panel === "edit" || panel === "images"
+					? { panel }
+					: { panel, selection: null },
+			),
 		/** 저장한 작업을 불러온다. 돌려준 함수는 남은 저장을 마치고 이미지를 놓아준다 */
 		start: () => {
 			let active = true;

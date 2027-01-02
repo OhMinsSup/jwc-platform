@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Canvas } from "./canvas";
 import { DuplexGuide } from "./duplex-guide";
 import { PanelTabs } from "./editor-panel";
+import { ImportDialog } from "./import-dialog";
 import { LayoutPanel } from "./layout-panel";
 import { Library } from "./library";
 import { PaperPanel } from "./paper-panel";
@@ -32,8 +33,11 @@ async function decodeImage(url: string): Promise<Size | null> {
 	return height > 0 && width > 0 ? { height, width } : null;
 }
 
-/** 이미지 인쇄 편집기. 넓은 화면은 이미지 · 용지 · 설정 세 줄, 작은 화면은 용지와 아래 탭 */
-export function PrintEditor() {
+/**
+ * 이미지 인쇄 편집기. 넓은 화면은 이미지 · 용지 · 설정 세 줄이다.
+ * 작은 화면은 보이는 높이를 꽉 채우고 용지만 스크롤해, 주소창이나 화면 키보드가 움직여도 도구가 제자리에 있다.
+ */
+export function PrintEditor({ title }: { title: string }) {
 	// oxlint-disable-next-line react/hook-use-state -- 세션은 마운트 동안 교체하지 않는다. useState로 인스턴스 수명을 보장한다.
 	const [session] = useState(() =>
 		createPrintSession({ decode: decodeImage, storage: indexedDbStorage() }),
@@ -43,21 +47,30 @@ export function PrintEditor() {
 	useEditorEvents(session);
 	return (
 		<PrintSessionContext value={session}>
-			<div className="space-y-4">
-				<Toolbar />
-				<RejectedFiles />
-				<DuplexGuide />
-				<div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+			<div className="max-lg:bg-background max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:flex max-lg:h-dvh max-lg:touch-manipulation max-lg:flex-col max-lg:in-data-keyboard:top-(--visual-viewport-top) max-lg:in-data-keyboard:h-(--visual-viewport-height) lg:space-y-4">
+				<Toolbar title={title} />
+				<div className="max-lg:contents lg:grid lg:grid-cols-[15rem_minmax(0,1fr)_18rem] lg:items-start lg:gap-5">
 					<Library />
-					<Canvas />
+					<Workspace />
 					<Settings />
 				</div>
-				<PrintReminder />
-				<PanelSpace />
+				<PanelTabs />
 			</div>
-			<PanelTabs />
+			<ImportDialog />
 			<PrintOutput />
 		</PrintSessionContext>
+	);
+}
+
+/** 용지와 그에 대한 안내. 작은 화면에서는 이 자리만 스크롤된다 */
+function Workspace() {
+	return (
+		<div className="min-w-0 space-y-4 max-lg:order-1 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:p-3">
+			<RejectedFiles />
+			<DuplexGuide />
+			<Canvas />
+			<PrintReminder />
+		</div>
 	);
 }
 
@@ -73,7 +86,7 @@ function Settings() {
 	}, [selection]);
 	return (
 		<div
-			className="min-w-0 lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:space-y-4 lg:overflow-y-auto"
+			className="min-w-0 max-lg:contents lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:space-y-4 lg:overflow-y-auto"
 			ref={ref}
 		>
 			<SlotPanel />
@@ -90,14 +103,6 @@ function PrintReminder() {
 			인쇄 창에서 용지 {size === "Letter" ? "레터" : size}, 여백 기본값, 배율
 			100%인지 확인해주세요.
 		</p>
-	);
-}
-
-/** 작은 화면에서 아래에 붙은 탭과 패널 뒤로 용지가 숨지 않게 비워 두는 자리 */
-function PanelSpace() {
-	const open = usePrintState((state) => state.panel !== null);
-	return (
-		<div aria-hidden className={`lg:hidden ${open ? "h-[40dvh]" : "h-4"}`} />
 	);
 }
 

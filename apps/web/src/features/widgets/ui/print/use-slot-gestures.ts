@@ -229,7 +229,7 @@ export function useSlotGestures(target: SlotTarget) {
 			target.at,
 		);
 		session.showPanel(placement ? "edit" : "images");
-		// 펼친 패널이 고른 칸을 가리지 않게, 패널 자리만큼 늘어난 화면에서 맞춘다
+		// 패널이 열려 용지 자리가 줄어든 다음에, 고른 칸이 가려졌을 때만 넘긴다
 		if (!target.selected) {
 			requestAnimationFrame(() =>
 				ref.current?.scrollIntoView({ block: "nearest" }),

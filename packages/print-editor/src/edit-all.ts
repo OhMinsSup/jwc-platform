@@ -6,7 +6,8 @@ import { slotSize } from "./paper";
 /** 모든 이미지의 맞춤을 바꾼다. 앞으로 놓는 이미지도 이 맞춤을 따른다 */
 export function fitAll(document: PrintDocument, fit: Fit): PrintDocument {
 	const frame = slotSize(document.paper);
-	return mapPlacements({ ...document, fit }, (placement, image) =>
+	const next = fit === document.fit ? document : { ...document, fit };
+	return mapPlacements(next, (placement, image) =>
 		adjusted(placement, { fit, zoom: 1 }, { frame, image }),
 	);
 }

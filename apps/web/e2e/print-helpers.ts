@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** 1x1 PNG. 배치 계산은 단위 시험이 보고, 여기서는 편집기 조작과 저장·인쇄 연결을 본다 */
 const PNG = Buffer.from(
@@ -21,10 +21,25 @@ export async function pdfPages(page: Page) {
 	};
 }
 
-export async function upload(page: Page, ...names: string[]) {
+/** 파일을 고르고 놓는 법을 묻는 대화상자를 돌려준다 */
+export async function pickFiles(page: Page, ...names: string[]) {
 	await page
 		.getByLabel("이미지 올리기", { exact: true })
 		.setInputFiles(names.map(png));
+	return page.getByRole("dialog", { name: `이미지 ${names.length}장 놓기` });
+}
+
+/** 고른 대로 놓고 대화상자가 닫힐 때까지 기다린다 */
+export async function placeFiles(dialog: Locator) {
+	await dialog.getByRole("button", { name: "용지에 놓기" }).click();
+	await expect(dialog).toBeHidden();
+}
+
+/** 이미지마다 한 면을 채우는 배치로 올린다 */
+export async function upload(page: Page, ...names: string[]) {
+	const dialog = await pickFiles(page, ...names);
+	await dialog.getByRole("radio", { name: "같은 이미지" }).click();
+	await placeFiles(dialog);
 }
 
 export function printButton(page: Page, sheets: number) {

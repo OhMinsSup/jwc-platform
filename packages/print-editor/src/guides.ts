@@ -42,7 +42,9 @@ export function guideLines({
 	const page = paperSize(paper);
 	const slot = slotSize(paper);
 	if (arrange === "booklet") {
-		return { x: [page.width / 2], y: [] };
+		return paper.orientation === "landscape"
+			? { x: [page.width / 2], y: [] }
+			: { x: [], y: [page.height / 2] };
 	}
 	return {
 		x: edges(

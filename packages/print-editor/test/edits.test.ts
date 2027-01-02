@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { documentSchema, EMPTY_DOCUMENT, placementAt } from "../src/document";
 import type { PrintDocument } from "../src/document";
+import { copyEditToAll, fitAll } from "../src/edit-all";
 import {
 	addImages,
 	addSheet,
@@ -141,6 +142,45 @@ describe("칸과 장 편집", () => {
 		expect(changePlacement(repeated, { sheetId: 99, slot: 0 }, (p) => p)).toBe(
 			repeated,
 		);
+	});
+
+	it("값이 그대로인 편집은 받은 문서와 장을 그대로 돌려준다", () => {
+		const copied = (document: PrintDocument) =>
+			changePlacement(document, at, (placement) => ({ ...placement }));
+		expect(copied(repeated)).toBe(repeated);
+		expect(fillSheet(repeated, at)).toBe(repeated);
+		expect(copyEditToAll(repeated, at)).toBe(repeated);
+		expect(fitAll(repeated, "cover")).toBe(repeated);
+		expect(zoomed.sheets[1]).toBe(repeated.sheets[1]);
+	});
+
+	it("양면의 비워 둔 면은 이미지를 더하거나 개수를 바꿔도 남는다", () => {
+		const [front, back] = repeated.sheets;
+		const blank = addSheet({ ...repeated, duplex: true });
+		const spaced = {
+			...blank,
+			sheets: [front, blank.sheets[2], back].filter(
+				(sheet) => sheet !== undefined,
+			),
+		};
+		expect(layoutOf(addImages(spaced, images("c")))).toStrictEqual([
+			"aa",
+			"--",
+			"bb",
+			"cc",
+		]);
+		expect(layoutOf(changePaper(spaced, { rows: 2 }))).toStrictEqual([
+			"aaaa",
+			"----",
+			"bbbb",
+		]);
+	});
+
+	it("용지를 돌렸다 되돌려도 칸 나눔이 그대로다", () => {
+		const many = changePaper(sequence, { columns: 1, rows: 8 });
+		const turned = turnPaper(many, "portrait");
+		expect(turned.paper).toMatchObject({ columns: 8, rows: 1 });
+		expect(turnPaper(turned, "landscape").paper).toStrictEqual(many.paper);
 	});
 
 	it("장을 복제·이동·삭제하고 id는 겹치지 않는다", () => {
