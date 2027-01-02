@@ -78,12 +78,21 @@ test("시트를 아래로 끌어 내리면 닫힌다", async ({ page }) => {
 	await expect(sheet(page).getByRole("tablist")).toBeInViewport({ ratio: 1 });
 	const box = await sheet(page).boundingBox();
 	const client = await page.context().newCDPSession(page);
-	await client.send("Input.synthesizeScrollGesture", {
-		gestureSourceType: "touch",
-		speed: 1500,
-		x: 195,
-		y: (box?.y ?? 0) + 20,
-		yDistance: 240,
+	const finger = (moved: number) => [{ x: 195, y: (box?.y ?? 0) + 20 + moved }];
+	await client.send("Input.dispatchTouchEvent", {
+		touchPoints: finger(0),
+		type: "touchStart",
+	});
+	for (const moved of [60, 120, 180, 240]) {
+		// oxlint-disable-next-line no-await-in-loop -- 손가락은 차례로 움직여야 한다
+		await client.send("Input.dispatchTouchEvent", {
+			touchPoints: finger(moved),
+			type: "touchMove",
+		});
+	}
+	await client.send("Input.dispatchTouchEvent", {
+		touchPoints: [],
+		type: "touchEnd",
 	});
 	await expect(sheet(page)).toBeHidden();
 });
