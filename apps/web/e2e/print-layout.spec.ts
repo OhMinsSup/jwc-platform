@@ -5,6 +5,8 @@ import {
 	openEditor,
 	openPanel,
 	pdfPages,
+	placeFiles,
+	pickFiles,
 	printButton,
 	printedSlots,
 	setValue,
@@ -128,6 +130,22 @@ test("4장을 소책자로 놓으면 양면 한 장이 되고, 차례를 바꾸�
 	).toBeDisabled();
 	await page.getByRole("button", { name: "되돌리기" }).click();
 	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/1\.png$/u);
+});
+
+test("소책자에서 비운 쪽은 이미지를 더 올려도 비어 있다", async ({ page }) => {
+	await upload(page, "1.png", "2.png", "3.png", "4.png");
+	await page.getByRole("radio", { name: "소책자" }).click();
+	await slot(page, "1장 뒷면 1번 칸").click();
+	await page.getByRole("button", { name: "칸 비우기" }).click();
+	await placeFiles(await pickFiles(page, "5.png", "6.png"));
+	await expect(
+		page.getByRole("button", { name: "양면 2장 인쇄하기" }),
+	).toBeVisible();
+	await expect(slot(page, "1장 뒷면 1번 칸")).toHaveAccessibleName(
+		/비어 있음$/u,
+	);
+	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/1\.png$/u);
+	await expect(slot(page, "2장 앞면 2번 칸")).toHaveAccessibleName(/3\.png$/u);
 });
 
 test("소책자의 가운데 여백은 앞뒤 면 모두 접는 자리를 사이에 두고 벌어진다", async ({
