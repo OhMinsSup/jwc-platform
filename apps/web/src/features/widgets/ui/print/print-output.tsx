@@ -1,13 +1,13 @@
 import type { ImageInfo, Paper, Sheet } from "@jwc/print-editor/document";
-import { paperSize, slotFrames } from "@jwc/print-editor/paper";
+import { paperSize } from "@jwc/print-editor/paper";
 import { printedSheets } from "@jwc/print-editor/printing";
 import { memo } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { GuideMarks } from "./guide-marks";
+import { useGuideMarks } from "./guide-marks";
 import { usePrintDocument } from "./print-context";
-import { frameStyle, PlacedImage } from "./sheet-page";
+import { SheetImages } from "./sheet-page";
 
 /**
  * 인쇄할 때만 쓰는 규칙. 편집기가 떠 있는 동안만 문서에 있어 다른 화면의 인쇄에는 영향을 주지 않는다.
@@ -40,24 +40,7 @@ const PrintPage = memo(function PrintPage({
 }) {
 	return (
 		<div className="jwc-print-page">
-			{slotFrames(paper).map((frame, slot) => {
-				const placement = sheet.slots[slot];
-				const image = images[placement?.image ?? -1];
-				return placement && image ? (
-					<div
-						className="absolute overflow-hidden"
-						key={`${frame.left}:${frame.top}`}
-						style={frameStyle(frame, paper)}
-					>
-						<PlacedImage
-							alt={image.name}
-							frame={frame}
-							image={image}
-							placement={placement}
-						/>
-					</div>
-				) : null;
-			})}
+			<SheetImages images={images} paper={paper} sheet={sheet} />
 			{guides}
 		</div>
 	);
@@ -66,6 +49,7 @@ const PrintPage = memo(function PrintPage({
 /** 인쇄물. 화면에는 보이지 않고 인쇄할 때만 나온다 */
 export function PrintOutput() {
 	const document = usePrintDocument((doc) => doc);
+	const guides = useGuideMarks();
 	const { images, paper } = document;
 	const printed = printedSheets(document);
 	if (printed.length === 0) {
@@ -76,7 +60,7 @@ export function PrintOutput() {
 			<style>{printCss(paper)}</style>
 			{printed.map((sheet) => (
 				<PrintPage
-					guides={document.guides ? <GuideMarks document={document} /> : null}
+					guides={guides}
 					images={images}
 					key={sheet.id}
 					paper={paper}

@@ -18,14 +18,14 @@ export function PublicShell({
 	children,
 	compact = false,
 	header = true,
-	stickyHeader = true,
+	immersive = false,
 	width = "max-w-2xl",
 }: {
 	children: ReactNode;
 	compact?: boolean;
 	header?: boolean;
-	/** false면 작은 화면에서 머리 줄이 본문과 함께 넘어가 자리를 비운다 */
-	stickyHeader?: boolean;
+	/** 작은 화면에서 머리 줄 없이 본문이 화면을 꽉 채우고 문서는 스크롤하지 않는다. 본문이 제 높이와 스크롤을 맡는다 */
+	immersive?: boolean;
 	width?: string;
 }) {
 	// 대화 메뉴(왼쪽 서랍)가 열리면 머리와 본문이 한 화면으로 함께 오른쪽으로 밀린다
@@ -39,9 +39,12 @@ export function PublicShell({
 					본문으로 건너뛰기
 				</a>
 			)}
-			{header && <PublicHeader sticky={stickyHeader} />}
+			{header && (
+				<PublicHeader className={immersive ? "max-lg:hidden" : undefined} />
+			)}
 			<main
-				className={`mx-auto w-full flex-1 px-4 outline-none sm:px-6 ${compact ? "pt-2 pb-0" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width}`}
+				className={`mx-auto w-full flex-1 px-4 outline-none sm:px-6 ${compact ? "pt-2 pb-0" : "pt-6 pb-16 sm:pt-8 sm:pb-20"} ${width} ${immersive ? "max-lg:p-0" : ""}`}
+				data-immersive={immersive}
 				id="main-content"
 				tabIndex={-1}
 			>
@@ -51,13 +54,13 @@ export function PublicShell({
 	);
 }
 
-function PublicHeader({ sticky }: { sticky: boolean }) {
+function PublicHeader({ className }: { className?: string }) {
 	return (
 		// 화면 키보드가 열린 동안(<html data-keyboard>)은 고정을 풀어 입력 중인 질문이 보일 자리를 남긴다
 		<header
 			className={cn(
 				"bg-background/85 border-rule sticky top-0 z-30 border-b backdrop-blur in-data-keyboard:static",
-				!sticky && "max-lg:static",
+				className,
 			)}
 		>
 			<div

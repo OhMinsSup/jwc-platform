@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** 편집할 수 있는 값의 범위. 길이는 mm, 각도는 도 */
 export const LIMITS = {
-	columns: { max: 6, min: 1 },
+	columns: { max: 8, min: 1 },
 	gap: { max: 50, min: 0 },
 	margin: { max: 50, min: 0 },
 	offset: { max: 300, min: -300 },
@@ -134,6 +134,37 @@ export function placementAt(
 	return sheet?.slots[ref?.slot ?? -1] ?? null;
 }
 
+const PLACEMENT_KEYS = placementSchema.keyof().options;
+
+function sameSlot(a: Placement | null, b: Placement | null): boolean {
+	return (
+		a === b ||
+		(a !== null &&
+			b !== null &&
+			PLACEMENT_KEYS.every((key) => a[key] === b[key]))
+	);
+}
+
+/**
+ * 장마다 칸을 바꾼다. 값이 그대로인 장과 문서는 받은 참조를 돌려주어
+ * 되돌리기 기록에 남거나 다시 그려지지 않게 한다.
+ */
+export function mapSlots(
+	document: PrintDocument,
+	change: (sheet: Sheet) => Sheet["slots"],
+): PrintDocument {
+	const sheets = document.sheets.map((sheet) => {
+		const slots = change(sheet);
+		const same =
+			slots.length === sheet.slots.length &&
+			slots.every((slot, index) => sameSlot(slot, sheet.slots[index] ?? null));
+		return same ? sheet : { ...sheet, slots };
+	});
+	return sheets.every((sheet, index) => sheet === document.sheets[index])
+		? document
+		: { ...document, sheets };
+}
+
 /** 놓인 배치를 모두 바꾼다. 장과 칸의 자리는 그대로 둔다 */
 export function mapPlacements(
 	document: PrintDocument,
@@ -143,13 +174,7 @@ export function mapPlacements(
 		const image = document.images[placement?.image ?? -1];
 		return placement && image ? change(placement, image) : placement;
 	};
-	return {
-		...document,
-		sheets: document.sheets.map((sheet) => ({
-			...sheet,
-			slots: sheet.slots.map(changed),
-		})),
-	};
+	return mapSlots(document, ({ slots }) => slots.map(changed));
 }
 
 /** 이미지가 하나라도 놓인 장 */

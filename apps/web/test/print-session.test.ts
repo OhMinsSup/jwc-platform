@@ -1,5 +1,7 @@
 import type { PrintDocument } from "@jwc/print-editor/document";
 import { changePlacement, removeImage } from "@jwc/print-editor/edits";
+import { importImages } from "@jwc/print-editor/import";
+import type { ImportSetup } from "@jwc/print-editor/import";
 import type { Size } from "@jwc/print-editor/paper";
 // @vitest-environment jsdom
 import {
@@ -32,6 +34,7 @@ function memoryStorage(saved: Saved | null = null) {
 const decode = (): Promise<Size | null> =>
 	Promise.resolve({ height: 2, width: 1 });
 const broken = () => Promise.reject(new Error("막힘"));
+const REPEAT: ImportSetup = { arrange: "repeat", orientation: "landscape" };
 const poster = () => new File(["poster"], "poster.png", { type: "image/png" });
 
 async function startSession(storage: PrintStorage, decoder = decode) {
@@ -39,7 +42,13 @@ async function startSession(storage: PrintStorage, decoder = decode) {
 	const stop = session.start();
 	await vi.advanceTimersByTimeAsync(0);
 	const current = (): PrintDocument => session.store.get().history.present;
-	return { current, session, stop };
+	/** 이미지를 올리고, 이미지마다 한 면을 채우는 배치로 놓는다 */
+	const place = async (count = 1) => {
+		await session.addFiles(Array.from({ length: count }, poster));
+		const { incoming } = session.store.get();
+		session.placeIncoming((doc) => importImages(doc, incoming, REPEAT));
+	};
+	return { current, place, session, stop };
 }
 
 describe("인쇄 편집 세션", () => {
@@ -68,7 +77,7 @@ describe("인쇄 편집 세션", () => {
 		it("편집이 멈추면 저장하고, 다시 열면 이미지와 편집을 되살린다", async () => {
 			const storage = memoryStorage();
 			const first = await startSession(storage);
-			await first.session.addFiles([poster()]);
+			await first.place();
 			const at = { sheetId: first.current().sheets[0]?.id ?? 0, slot: 0 };
 			first.session.edit((doc) =>
 				changePlacement(doc, at, (placement) => ({ ...placement, zoom: 2 })),
@@ -86,8 +95,8 @@ describe("인쇄 편집 세션", () => {
 
 		it("편집기를 떠나면 기다리던 저장을 바로 한다", async () => {
 			const storage = memoryStorage();
-			const { session, stop } = await startSession(storage);
-			await session.addFiles([poster()]);
+			const { place, stop } = await startSession(storage);
+			await place();
 			stop();
 			await vi.advanceTimersByTimeAsync(0);
 			expect(storage.held.saved?.images.size).toBe(1);
@@ -95,8 +104,8 @@ describe("인쇄 편집 세션", () => {
 
 		it("뺀 이미지는 저장소에서도 사라지고 되돌리면 다시 저장한다", async () => {
 			const storage = memoryStorage();
-			const { current, session } = await startSession(storage);
-			await session.addFiles([poster()]);
+			const { current, place, session } = await startSession(storage);
+			await place();
 			const id = current().images[0]?.id ?? "";
 			session.edit((doc) => removeImage(doc, 0));
 			await vi.advanceTimersByTimeAsync(300);
@@ -105,6 +114,36 @@ describe("인쇄 편집 세션", () => {
 			await vi.advanceTimersByTimeAsync(300);
 			expect(storage.held.saved?.images.has(id)).toBe(true);
 			expect(current().sheets).toHaveLength(1);
+		});
+
+		it("처음 올린 이미지는 놓는 법을 고를 때까지 문서에 넣지 않는다", async () => {
+			const { current, session } = await startSession(memoryStorage());
+			await session.addFiles([poster(), poster()]);
+			expect(session.store.get().incoming).toHaveLength(2);
+			expect(current().images).toStrictEqual([]);
+			session.dropIncoming();
+			expect(session.store.get().incoming).toStrictEqual([]);
+			expect(session.store.get().opening).toBe(0);
+		});
+
+		it("기다리던 이미지는 패널을 접으며 한꺼번에 놓고, 한 번에 되돌린다", async () => {
+			const { current, place, session } = await startSession(memoryStorage());
+			await place(2);
+			expect(session.store.get()).toMatchObject({ incoming: [], panel: null });
+			expect(current().images).toHaveLength(2);
+			session.undo();
+			expect(current().images).toStrictEqual([]);
+		});
+
+		it("이어 붙이는 한 장은 바로 놓고, 여러 장이면 순서를 묻는다", async () => {
+			const { current, place, session } = await startSession(memoryStorage());
+			await place();
+			await session.addFiles([poster()]);
+			expect(session.store.get().incoming).toStrictEqual([]);
+			expect(current().images).toHaveLength(2);
+			await session.addFiles([poster(), poster()]);
+			expect(session.store.get().incoming).toHaveLength(2);
+			expect(current().images).toHaveLength(2);
 		});
 
 		it("그릴 수 없는 파일은 이름만 알리고 문서를 바꾸지 않는다", async () => {
@@ -118,8 +157,8 @@ describe("인쇄 편집 세션", () => {
 		});
 
 		it("없어진 칸은 고른 상태에서 풀린다", async () => {
-			const { current, session } = await startSession(memoryStorage());
-			await session.addFiles([poster()]);
+			const { current, place, session } = await startSession(memoryStorage());
+			await place();
 			session.select({ sheetId: current().sheets[0]?.id ?? 0, slot: 0 });
 			session.undo();
 			expect(session.store.get().selection).toBeNull();
@@ -139,8 +178,8 @@ describe("인쇄 편집 세션", () => {
 
 		it("파일이 사라진 이미지는 문서에서 뺀다", async () => {
 			const storage = memoryStorage();
-			const { session } = await startSession(storage);
-			await session.addFiles([poster()]);
+			const { place } = await startSession(storage);
+			await place();
 			await vi.advanceTimersByTimeAsync(300);
 			storage.held.saved = {
 				document: storage.held.saved?.document,
@@ -153,7 +192,7 @@ describe("인쇄 편집 세션", () => {
 		it("파일이 일부만 사라지면 남은 이미지는 제자리를 지킨다", async () => {
 			const storage = memoryStorage();
 			const first = await startSession(storage);
-			await first.session.addFiles([poster(), poster(), poster()]);
+			await first.place(3);
 			await vi.advanceTimersByTimeAsync(300);
 			const [, kept] = first.current().images;
 			storage.held.saved = {
@@ -170,12 +209,12 @@ describe("인쇄 편집 세션", () => {
 		});
 
 		it("저장소를 쓸 수 없어도 편집할 수 있고 실패를 알린다", async () => {
-			const { current, session } = await startSession({
+			const { current, place, session } = await startSession({
 				load: broken,
 				save: broken,
 			});
 			expect(session.store.get().status).toBe("failed");
-			await session.addFiles([poster()]);
+			await place();
 			await vi.advanceTimersByTimeAsync(300);
 			expect(current().sheets).toHaveLength(1);
 			expect(session.store.get().status).toBe("failed");

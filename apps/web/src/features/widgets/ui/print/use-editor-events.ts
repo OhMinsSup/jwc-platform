@@ -24,7 +24,8 @@ function carriesFiles(event: DragEvent): boolean {
 export function useEditorEvents(session: PrintSession): void {
 	const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
 		const command = historyCommand(event);
-		if (command) {
+		// 놓는 법을 묻는 동안 뒤의 문서를 되돌리면, 놓는 순간 되돌린 작업을 잃는다
+		if (command && session.store.get().incoming.length === 0) {
 			event.preventDefault();
 			session[command]();
 		}

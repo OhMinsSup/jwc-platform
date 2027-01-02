@@ -15,6 +15,24 @@ html {
 	scroll-padding-block-start: 7.5rem;
 }
 
+/* 눕힌 휴대폰에서 화면 키보드까지 열려 한두 줄만 보이는 때. 입력칸 말고는 접는다 */
+@custom-variant cramped {
+	@media (height <= 26rem) and (width >= 30rem) {
+		html[data-keyboard] & {
+			@slot;
+		}
+	}
+}
+
+/* 편집기가 화면을 꽉 채우는 동안 뒤의 문서는 움직이지 않는다. 주소창이 접히거나 화면이 튕기면서 밀리지 않게 한다.
+ * 인쇄할 때는 여러 쪽으로 나뉘어야 하므로 화면에만 적용한다 */
+@media screen and (width < 64rem) {
+	html:has([data-immersive="true"]) {
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+}
+
 /* 전체 화면 미리보기: 스크롤 전파를 막고 채팅 모드가 화면 높이를 채워 하단 입력창을 바닥에 붙인다 */
 .jwc-preview-fullscreen {
 	overscroll-behavior: contain;

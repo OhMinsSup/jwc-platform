@@ -1,6 +1,15 @@
 import { newPlacement } from "./document";
 import type { Placement, PrintDocument } from "./document";
 
+const BY_NAME = new Intl.Collator("ko", { numeric: true });
+
+/** 이름에 든 숫자를 값으로 견준다 (2쪽이 10쪽보다 앞). 이름이 같으면 받은 순서를 지킨다 */
+export function sortedByName<T extends { name: string }>(
+	images: readonly T[],
+): T[] {
+	return images.toSorted((a, b) => BY_NAME.compare(a.name, b.name));
+}
+
 /** 이미지마다 놓인 배치를 용지 차례대로 모은다 */
 export function placementsByImage({
 	images,
@@ -18,20 +27,17 @@ export function placementsByImage({
 }
 
 /**
- * 보관함에서 이미지의 차례를 옮긴다. 용지의 자리는 그대로 두고 새 차례의 이미지가 들어간다.
+ * 이미지를 order의 차례로 다시 늘어놓는다. 용지의 자리는 그대로 두고 새 차례의 이미지가 들어간다.
  * 칸마다 한 편집은 이미지를 따라간다.
  */
-export function moveImage(
+function reorderImages(
 	document: PrintDocument,
-	from: number,
-	to: number,
+	order: readonly number[],
 ): PrintDocument {
 	const { images, sheets } = document;
-	const inRange = [from, to].every((index) => index in images);
-	if (from === to || !inRange) {
+	if (order.every((from, to) => from === to)) {
 		return document;
 	}
-	const order = [...images.keys()].toSpliced(from, 1).toSpliced(to, 0, from);
 	const edits = placementsByImage(document);
 	const seen = images.map(() => 0);
 	const arriving = (slot: Placement | null) => {
@@ -53,4 +59,28 @@ export function moveImage(
 			slots: sheet.slots.map(arriving),
 		})),
 	};
+}
+
+/** 보관함에서 이미지 하나의 차례를 옮긴다 */
+export function moveImage(
+	document: PrintDocument,
+	from: number,
+	to: number,
+): PrintDocument {
+	const { images } = document;
+	return from in images && to in images
+		? reorderImages(
+				document,
+				[...images.keys()].toSpliced(from, 1).toSpliced(to, 0, from),
+			)
+		: document;
+}
+
+export function sortImagesByName(document: PrintDocument): PrintDocument {
+	return reorderImages(
+		document,
+		sortedByName(
+			document.images.map(({ name }, index) => ({ index, name })),
+		).map(({ index }) => index),
+	);
 }

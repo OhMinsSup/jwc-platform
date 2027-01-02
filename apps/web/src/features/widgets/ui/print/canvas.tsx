@@ -5,16 +5,15 @@ import { isDuplex, sheetName } from "@jwc/print-editor/printing";
 import { EmptyState } from "@jwc/ui-patterns/components/empty-state";
 import { Button } from "@jwc/ui/components/button";
 import { Images, Plus } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import type { ReactNode } from "react";
 
-import { GuideMarks } from "./guide-marks";
+import { useGuideMarks } from "./guide-marks";
 import {
 	usePrintDocument,
 	usePrintSession,
 	usePrintState,
 } from "./print-context";
-import { CANVAS_ID } from "./reveal-canvas";
 import { SheetActions } from "./sheet-actions";
 import { SlotButton } from "./slot-button";
 
@@ -78,17 +77,6 @@ const SheetCard = memo(function SheetCard({
 	);
 });
 
-/** 장마다 같은 점선을 쓴다. 참조가 같아야 memo한 장이 다시 그려지지 않는다 */
-function useGuideMarks(): ReactNode {
-	const arrange = usePrintDocument((doc) => doc.arrange);
-	const paper = usePrintDocument((doc) => doc.paper);
-	const shown = usePrintDocument((doc) => doc.guides);
-	return useMemo(
-		() => (shown ? <GuideMarks document={{ arrange, paper }} /> : null),
-		[arrange, paper, shown],
-	);
-}
-
 export function Canvas() {
 	const session = usePrintSession();
 	const images = usePrintDocument((doc) => doc.images);
@@ -101,12 +89,11 @@ export function Canvas() {
 	return (
 		<section
 			aria-label="용지"
-			className="bg-muted min-w-0 space-y-6 rounded-2xl p-3 max-lg:-scroll-mt-12 max-lg:scroll-mb-[calc(40dvh+4rem)] sm:p-6"
-			id={CANVAS_ID}
+			className="bg-muted min-w-0 space-y-6 rounded-2xl p-3 sm:p-6"
 		>
 			{sheets.length === 0 ? (
 				<EmptyState
-					description="이미지를 올리면 여기에 바로 놓입니다."
+					description="이미지를 올리면 순서와 놓는 방법을 고를 수 있습니다."
 					icon={Images}
 					title="아직 용지가 없습니다"
 				/>

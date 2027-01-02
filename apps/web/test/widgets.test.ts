@@ -17,8 +17,8 @@ import { WIDGETS } from "../src/features/widgets/catalog";
 import { WidgetList } from "../src/features/widgets/ui/widget-list";
 
 const LAB_ROUTES = path.join(import.meta.dirname, "../src/routes/lab");
-/** 목록 화면과 공통 틀은 위젯이 아니다 */
-const FRAME_FILES = new Set(["index.tsx", "route.tsx"]);
+/** 목록 화면은 위젯이 아니다 */
+const LIST_FILE = "index.tsx";
 
 async function renderList(widgets: readonly Widget[]): Promise<Document> {
 	const router = createRouter({
@@ -35,7 +35,7 @@ async function renderList(widgets: readonly Widget[]): Promise<Document> {
 describe("위젯 표", () => {
 	it("routes/lab의 위젯 화면과 표가 일치한다", () => {
 		const routes = readdirSync(LAB_ROUTES)
-			.filter((file) => file.endsWith(".tsx") && !FRAME_FILES.has(file))
+			.filter((file) => file.endsWith(".tsx") && file !== LIST_FILE)
 			.map((file) => `/lab/${path.basename(file, ".tsx")}`);
 		expect(WIDGETS.map(({ to }) => to).toSorted()).toStrictEqual(
 			routes.toSorted(),

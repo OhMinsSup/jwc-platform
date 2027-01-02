@@ -1,6 +1,11 @@
-import type { ImageInfo, Paper, Placement } from "@jwc/print-editor/document";
+import type {
+	ImageInfo,
+	Paper,
+	Placement,
+	Sheet,
+} from "@jwc/print-editor/document";
 import { placedBox } from "@jwc/print-editor/geometry";
-import { paperSize } from "@jwc/print-editor/paper";
+import { paperSize, slotFrames } from "@jwc/print-editor/paper";
 import type { Frame } from "@jwc/print-editor/paper";
 import type { CSSProperties } from "react";
 
@@ -49,4 +54,34 @@ export function PlacedImage({
 			}}
 		/>
 	);
+}
+
+/** 편집하지 않는 한 면의 이미지. 인쇄물과 미리보기가 함께 쓴다 */
+export function SheetImages({
+	images,
+	paper,
+	sheet,
+}: {
+	images: readonly ImageInfo[];
+	paper: Paper;
+	sheet: Sheet;
+}) {
+	return slotFrames(paper).map((frame, slot) => {
+		const placement = sheet.slots[slot];
+		const image = images[placement?.image ?? -1];
+		return placement && image ? (
+			<div
+				className="absolute overflow-hidden"
+				key={`${frame.left}:${frame.top}`}
+				style={frameStyle(frame, paper)}
+			>
+				<PlacedImage
+					alt={image.name}
+					frame={frame}
+					image={image}
+					placement={placement}
+				/>
+			</div>
+		) : null;
+	});
 }

@@ -1,11 +1,10 @@
-import { BOOKLET_GRID, bookletSides, fitsBooklet } from "./booklet";
 import {
-	filledSheets,
-	LIMITS,
-	mapPlacements,
-	newPlacement,
-	placementAt,
-} from "./document";
+	BOOKLET_GRIDS,
+	bookletSides,
+	fitsBooklet,
+	foldedInHalf,
+} from "./booklet";
+import { mapPlacements, mapSlots, newPlacement, placementAt } from "./document";
 import type {
 	Arrange,
 	ImageInfo,
@@ -18,7 +17,9 @@ import type {
 import { refitted } from "./geometry";
 import type { Spot } from "./geometry";
 import { placementsByImage } from "./image-order";
+import { paperFor, turnedPaper } from "./orientation";
 import { isPrintable, slotCount, slotSize } from "./paper";
+import { printedSheets } from "./printing";
 
 /**
  * 문서 → 문서 편집 함수. 바뀔 것이 없으면 받은 문서를 그대로 돌려준다 (되돌리기 기록에 남지 않는다).
@@ -51,12 +52,9 @@ function replaceSlots(
 	sheetId: number,
 	change: (slots: Slots) => Slots,
 ): PrintDocument {
-	return {
-		...document,
-		sheets: document.sheets.map((sheet) =>
-			sheet.id === sheetId ? { ...sheet, slots: change(sheet.slots) } : sheet,
-		),
-	};
+	return mapSlots(document, ({ id, slots }) =>
+		id === sheetId ? change(slots) : slots,
+	);
 }
 
 function firstEmptySlot({ sheets }: PrintDocument): SlotRef | null {
@@ -120,7 +118,7 @@ export function addImages(
 		return next;
 	}
 	return appendSheets(
-		{ ...added, sheets: filledSheets(added) },
+		{ ...added, sheets: [...printedSheets(added)] },
 		images.map((_, index) =>
 			filledSlots(
 				slotCount(document.paper),
@@ -130,19 +128,22 @@ export function addImages(
 	);
 }
 
+/** 소책자는 나눔이 정해져 있어 이미지가 덜 잘리는 방향까지 골라 준다 */
+function bookletPaper({ images, paper }: PrintDocument): Paper {
+	const wide = turnedPaper(paper, "landscape");
+	return foldedInHalf(
+		paperFor({ ...wide, ...BOOKLET_GRIDS.landscape }, images),
+	);
+}
+
 /** 모든 이미지를 처음부터 다시 놓는다. 칸마다 한 편집은 사라진다 (되돌리기로 복구) */
 export function arrangeAll(
 	document: PrintDocument,
 	arrange: Arrange,
 ): PrintDocument {
 	const empty = { ...document, arrange, images: [], sheets: [] };
-	const paper =
-		arrange === "booklet"
-			? { ...document.paper, ...BOOKLET_GRID }
-			: document.paper;
-	return isPrintable(paper)
-		? addImages({ ...empty, paper }, document.images)
-		: document;
+	const paper = arrange === "booklet" ? bookletPaper(document) : document.paper;
+	return addImages({ ...empty, paper }, document.images);
 }
 
 /** 보관함과 모든 칸에서 이미지를 뺀다. 그래서 빈 장이 되면 장도 없앤다 */
@@ -170,8 +171,9 @@ export function removeImage(
 	return document.arrange === "booklet" ? bind(next) : next;
 }
 
+/** 한 이미지로만 채웠거나 일부러 비워 둔 장 */
 function isUniform({ slots }: Sheet): boolean {
-	return slots.every((slot) => slot && slot.image === slots[0]?.image);
+	return slots.every((slot) => slot?.image === slots[0]?.image);
 }
 
 function chunked(placements: readonly Placement[], count: number): Slots[] {
@@ -183,7 +185,7 @@ function chunked(placements: readonly Placement[], count: number): Slots[] {
 	return lists;
 }
 
-/** 같은 이미지로 채운 장은 장수를 지키며 칸만 늘리거나 줄이고, 나머지는 차례를 지켜 다시 채운다 */
+/** 같은 이미지로 채운 장과 비워 둔 장은 장수를 지키며 칸만 늘리거나 줄이고, 나머지는 차례를 지켜 다시 채운다 */
 function reflow(document: PrintDocument, count: number): PrintDocument {
 	const lists: Slots[] = [];
 	let loose: Placement[] = [];
@@ -228,9 +230,10 @@ export function changePaper(
 	document: PrintDocument,
 	patch: Partial<Paper>,
 ): PrintDocument {
-	const paper = { ...document.paper, ...patch };
-	const binds = document.arrange !== "booklet" || fitsBooklet(paper);
-	if (!(binds && isPrintable(paper))) {
+	const booklet = document.arrange === "booklet";
+	const merged = { ...document.paper, ...patch };
+	const paper = booklet ? foldedInHalf(merged) : merged;
+	if (!isPrintable(paper) || (booklet && !fitsBooklet(paper))) {
 		return document;
 	}
 	const next = refitAll({ ...document, paper }, document.paper);
@@ -238,21 +241,13 @@ export function changePaper(
 	return count === slotCount(document.paper) ? next : reflow(next, count);
 }
 
-/** 용지를 돌리면 칸 나눔도 함께 돌린다 (가로로 2칸 → 세로로 2칸) */
 export function turnPaper(
 	document: PrintDocument,
 	orientation: Paper["orientation"],
 ): PrintDocument {
-	const { columns, gapX, gapY, rows } = document.paper;
 	return orientation === document.paper.orientation
 		? document
-		: changePaper(document, {
-				columns: Math.min(rows, LIMITS.columns.max),
-				gapX: gapY,
-				gapY: gapX,
-				orientation,
-				rows: columns,
-			});
+		: changePaper(document, turnedPaper(document.paper, orientation));
 }
 
 export function changePlacement(

@@ -13,8 +13,10 @@ import {
 	removeImage,
 	turnPaper,
 } from "../src/edits";
+import { guideLines } from "../src/guides";
 import { moveImage } from "../src/image-order";
 import {
+	flipEdge,
 	isDuplex,
 	paperCount,
 	printedSheets,
@@ -64,7 +66,7 @@ describe("소책자", () => {
 		expect(layoutOf(removeImage(booklet, 0))).toStrictEqual(["-2", "34"]);
 	});
 
-	it("세로 용지에서 골라도 가로 2칸이 되고, 나눔은 바꿀 수 없다", () => {
+	it("세로 이미지는 가로 용지에 2칸으로 놓고, 나눔은 바꿀 수 없다", () => {
 		const portrait = turnPaper(
 			addImages(EMPTY_DOCUMENT, images("1")),
 			"portrait",
@@ -76,8 +78,32 @@ describe("소책자", () => {
 			rows: 1,
 		});
 		expect(changePaper(made, { columns: 3 })).toBe(made);
-		expect(turnPaper(made, "portrait")).toBe(made);
 		expect(changePaper(made, { gapX: 4 }).paper.gapX).toBe(4);
+	});
+
+	it("가로 이미지는 세로 용지에 위아래로 놓아 위로 넘기는 책이 된다", () => {
+		const wide = images("1", "2", "3", "4").map((image) => ({
+			...image,
+			height: 1,
+			width: 2,
+		}));
+		const made = arrangeAll(addImages(EMPTY_DOCUMENT, wide), "booklet");
+		expect(made.paper).toMatchObject({
+			columns: 1,
+			orientation: "portrait",
+			rows: 2,
+		});
+		expect(layoutOf(made)).toStrictEqual(["41", "23"]);
+		expect(flipEdge(made)).toBe("short");
+		expect(guideLines(made)).toStrictEqual({ x: [], y: [148.5] });
+	});
+
+	it("용지를 돌려도 쪽 순서와 가운데 간격이 그대로다", () => {
+		const gapped = changePaper(booklet, { gapX: 6 });
+		const turned = turnPaper(gapped, "portrait");
+		expect(layoutOf(turned)).toStrictEqual(layoutOf(booklet));
+		expect(turned.paper).toMatchObject({ columns: 1, gapX: 0, gapY: 6 });
+		expect(turnPaper(turned, "landscape")).toStrictEqual(gapped);
 	});
 
 	it("쪽을 더해도 편집은 이미지에 남고, 빈 칸이 없으면 새 장을 만들지 않는다", () => {

@@ -18,7 +18,7 @@ import {
 import { aligned, cropOf, pinched } from "../src/geometry";
 import { gridChoices } from "../src/grid";
 import { guideLines } from "../src/guides";
-import { paperSize } from "../src/paper";
+import { paperSize, slotFrames } from "../src/paper";
 
 const { paper } = EMPTY_DOCUMENT;
 const frame = { height: 210, width: 148.5 };
@@ -54,7 +54,7 @@ describe("용지 크기와 나눔", () => {
 		});
 	});
 
-	it("크기가 없는 예전 저장본은 A4로 읽는다", () => {
+	it("크기 값이 없는 저장본은 A4로 읽는다", () => {
 		const { size: _size, ...oldPaper } = paper;
 		const {
 			fit: _fit,
@@ -85,12 +85,20 @@ describe("자르는 선과 접는 선", () => {
 		expect(guideLines(spaced)).toStrictEqual({ x: [10, 150, 157], y: [5] });
 	});
 
-	it("소책자는 여백이 달라도 종이 한가운데를 접는다", () => {
+	it("소책자는 접는 선을 마주 보는 여백을 같게 해 한가운데를 접는다", () => {
 		const booklet = changePaper(arrangeAll(two, "booklet"), {
 			gapX: 8,
 			margin: { bottom: 0, left: 20, right: 0, top: 0 },
 		});
 		expect(guideLines(booklet)).toStrictEqual({ x: [148.5], y: [] });
+		const [near, far] = slotFrames(booklet.paper);
+		expect((near?.left ?? 0) + (near?.width ?? 0)).toBe(148.5 - 4);
+		expect(far?.left).toBe(148.5 + 4);
+		const turned = turnPaper(
+			changePaper(booklet, { margin: { ...booklet.paper.margin, top: 9 } }),
+			"portrait",
+		);
+		expect(turned.paper.margin).toMatchObject({ bottom: 9, top: 9 });
 	});
 });
 

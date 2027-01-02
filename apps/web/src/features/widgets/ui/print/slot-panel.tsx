@@ -14,8 +14,8 @@ import { Button } from "@jwc/ui/components/button";
 import { CopyCheck, Images, Trash2 } from "lucide-react";
 
 import { Choice } from "./choice";
+import { FITS } from "./choices";
 import { EditorPanel } from "./editor-panel";
-import { FITS } from "./layout-panel";
 import { PlacementButtons } from "./placement-buttons";
 import {
 	usePrintDocument,
@@ -25,7 +25,7 @@ import {
 import type { SelectedSlot } from "./print-context";
 import { useChangeSlot } from "./use-change-slot";
 import { zoomKey } from "./use-slot-gestures";
-import { ValueField } from "./value-field";
+import { ValueField, ValueGrid } from "./value-field";
 
 /** 이보다 낮으면 종이에서 흐리게 보인다 */
 const CLEAR_DPI = 150;
@@ -83,7 +83,7 @@ function ZoomControls({ slot }: { slot: SelectedSlot }) {
 			merges ? zoomKey(slot.at) : null,
 		);
 	return (
-		<div className="grid grid-cols-2 items-end gap-3">
+		<div className="grid grid-cols-2 items-end gap-3 pointer-coarse:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 			<ValueField
 				label="크기"
 				max={LIMITS.zoom.max * 100}
@@ -144,7 +144,7 @@ const VALUES: readonly ValueSpec[] = [
 function TransformValues({ slot }: { slot: SelectedSlot }) {
 	const change = useChangeSlot(slot);
 	return (
-		<div className="grid grid-cols-2 gap-3">
+		<ValueGrid>
 			{VALUES.map(({ apply, key, ...field }) => (
 				<ValueField
 					{...field}
@@ -159,7 +159,7 @@ function TransformValues({ slot }: { slot: SelectedSlot }) {
 					value={slot.placement[key]}
 				/>
 			))}
-		</div>
+		</ValueGrid>
 	);
 }
 
