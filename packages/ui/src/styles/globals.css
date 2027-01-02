@@ -247,6 +247,27 @@
 	[role="button"]:not(:disabled) {
 		cursor: pointer;
 	}
+	/* 서랍은 스크립트가 붙어야(data-driver) 자리를 잡고 움직인다. 그 전에 한 번 그려져도 화면을 밀거나 비치지 않게 한다 */
+	[data-slot="drawer-content"]:not([data-driver]) {
+		opacity: 0;
+	}
+	[data-slot="drawer-viewport"] {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		pointer-events: none;
+	}
+	[data-slot="drawer-viewport"][data-side="top"] {
+		justify-content: flex-start;
+	}
+	[data-slot="drawer-viewport"]:is([data-side="left"], [data-side="right"]) {
+		flex-direction: row;
+	}
+	[data-slot="drawer-viewport"][data-side="left"] {
+		justify-content: flex-start;
+	}
 }
 
 /* Windows 고대비(forced-colors) 모드에서 커스텀 링 대신 시스템 포커스 외곽선을 유지한다 */

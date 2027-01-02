@@ -59,17 +59,20 @@ function DrawerBackdrop({
 function DrawerContent({
 	className,
 	children,
+	showBackdrop = true,
 	showCloseButton = true,
 	showHandle = false,
 	...props
 }: Omit<ComponentProps<typeof UiDrawerContent>, "children"> & {
 	children?: ReactNode;
+	/** 뒤 화면을 계속 쓰는 서랍(modal={false})은 어둡게 하지 않는다 */
+	showBackdrop?: boolean;
 	showCloseButton?: boolean;
 	showHandle?: boolean;
 }) {
 	return (
 		<>
-			<DrawerBackdrop />
+			{showBackdrop && <DrawerBackdrop />}
 			<UiDrawerContent
 				className={partClass(CONTENT_CLASS, className)}
 				data-slot="drawer-content"
