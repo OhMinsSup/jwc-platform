@@ -44,7 +44,7 @@ export function PlacedImage({
 				height: percent(box.height),
 				left: percent(box.centerX),
 				top: percent(box.centerY),
-				transform: `translate(-50%, -50%) rotate(${placement.rotation}deg)`,
+				transform: `translate(-50%, -50%) rotate(${placement.rotation}deg) scaleX(${placement.mirrored ? -1 : 1})`,
 				width: percent(box.width),
 			}}
 		/>

@@ -14,6 +14,8 @@ function within({ max, min }: { max: number; min: number }) {
 	return z.number().min(min).max(max);
 }
 
+const fitSchema = z.enum(["cover", "contain"]);
+
 const paperSchema = z.object({
 	columns: within(LIMITS.columns).int(),
 	gapX: within(LIMITS.gap),
@@ -26,13 +28,16 @@ const paperSchema = z.object({
 	}),
 	orientation: z.enum(["landscape", "portrait"]),
 	rows: within(LIMITS.rows).int(),
+	size: z.enum(["A3", "A4", "A5", "Letter"]).default("A4"),
 });
 
 const placementSchema = z.object({
 	/** cover: 칸을 꽉 채움, contain: 이미지 전체를 보임 */
-	fit: z.enum(["cover", "contain"]),
+	fit: fitSchema,
 	/** images에서의 자리 */
 	image: z.number().int().nonnegative(),
+	/** 좌우로 뒤집음 */
+	mirrored: z.boolean().default(false),
 	/** 칸 가운데에서 이미지 가운데까지의 거리 (mm). 오른쪽·아래가 + */
 	offsetX: z.number(),
 	offsetY: z.number(),
@@ -67,6 +72,10 @@ export const documentSchema = z.object({
 	arrange: z.enum(["repeat", "sequence", "booklet"]),
 	/** 이어지는 두 면을 종이 한 장의 앞뒤로 본다 */
 	duplex: z.boolean().default(false),
+	/** 새로 놓는 이미지의 맞춤 */
+	fit: fitSchema.default("cover"),
+	/** 자르거나 접을 자리에 점선을 함께 인쇄함 */
+	guides: z.boolean().default(false),
 	images: z.array(imageSchema),
 	nextSheetId: z.number().int(),
 	paper: paperSchema,
@@ -75,6 +84,7 @@ export const documentSchema = z.object({
 
 export type PrintDocument = z.infer<typeof documentSchema>;
 export type Arrange = PrintDocument["arrange"];
+export type Fit = z.infer<typeof fitSchema>;
 export type ImageInfo = z.infer<typeof imageSchema>;
 export type Paper = z.infer<typeof paperSchema>;
 export type Placement = z.infer<typeof placementSchema>;
@@ -88,6 +98,8 @@ export interface SlotRef {
 export const EMPTY_DOCUMENT: PrintDocument = {
 	arrange: "repeat",
 	duplex: false,
+	fit: "cover",
+	guides: false,
 	images: [],
 	nextSheetId: 1,
 	paper: {
@@ -97,14 +109,16 @@ export const EMPTY_DOCUMENT: PrintDocument = {
 		margin: { bottom: 0, left: 0, right: 0, top: 0 },
 		orientation: "landscape",
 		rows: 1,
+		size: "A4",
 	},
 	sheets: [],
 };
 
-export function newPlacement(image: number): Placement {
+export function newPlacement(image: number, fit: Fit): Placement {
 	return {
-		fit: "cover",
+		fit,
 		image,
+		mirrored: false,
 		offsetX: 0,
 		offsetY: 0,
 		rotation: 0,
@@ -118,6 +132,24 @@ export function placementAt(
 ): Placement | null {
 	const sheet = document.sheets.find(({ id }) => id === ref?.sheetId);
 	return sheet?.slots[ref?.slot ?? -1] ?? null;
+}
+
+/** 놓인 배치를 모두 바꾼다. 장과 칸의 자리는 그대로 둔다 */
+export function mapPlacements(
+	document: PrintDocument,
+	change: (placement: Placement, image: ImageInfo) => Placement,
+): PrintDocument {
+	const changed = (placement: Placement | null) => {
+		const image = document.images[placement?.image ?? -1];
+		return placement && image ? change(placement, image) : placement;
+	};
+	return {
+		...document,
+		sheets: document.sheets.map((sheet) => ({
+			...sheet,
+			slots: sheet.slots.map(changed),
+		})),
+	};
 }
 
 /** 이미지가 하나라도 놓인 장 */

@@ -1,13 +1,15 @@
 import { LIMITS, placementAt, slotKey } from "@jwc/print-editor/document";
 import type { Placement, SlotRef } from "@jwc/print-editor/document";
 import { changePlacement, clearSlot } from "@jwc/print-editor/edits";
-import { adjusted, dragged, movedBy } from "@jwc/print-editor/geometry";
+import { adjusted, movedBy, pinched } from "@jwc/print-editor/geometry";
 import type { Size } from "@jwc/print-editor/paper";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { usePrintSession } from "./print-context";
 import type { PrintSession } from "./print-session";
+import { pinchOf } from "./slot-pointers";
+import type { Contact, SlotBox } from "./slot-pointers";
 import { stepScale } from "./step-scale";
 
 interface SlotTarget {
@@ -16,14 +18,15 @@ interface SlotTarget {
 	selected: boolean;
 }
 
-interface Drag {
+/** 손가락을 댄 순간의 모습. 움직임은 늘 여기서부터 잰다 */
+interface Grip {
+	box: SlotBox;
+	contacts: readonly Contact[];
 	mergeKey: string;
-	mmPerPx: number;
 	placement: Placement;
-	x: number;
-	y: number;
 }
 
+const MAX_CONTACTS = 2;
 const WHEEL_ZOOM = 0.01;
 
 const ARROWS: Partial<Record<string, { x: number; y: number }>> = {
@@ -90,53 +93,91 @@ function useWheelZoom({ at, selected }: SlotTarget) {
 	return ref;
 }
 
-function useDragMove({ at, frame, selected }: SlotTarget) {
+function contactOf({
+	clientX,
+	clientY,
+	pointerId,
+}: PointerEvent<HTMLButtonElement>): Contact {
+	return { id: pointerId, x: clientX, y: clientY };
+}
+
+/** 칸에 닿은 손가락을 세고, 움직임을 댄 순간과 견준다 */
+function useGrip({ at, frame }: SlotTarget) {
 	const session = usePrintSession();
-	const drag = useRef<Drag | null>(null);
-	const endDrag = () => {
-		drag.current = null;
+	const contacts = useRef<readonly Contact[]>([]);
+	const grip = useRef<Grip | null>(null);
+
+	/** 손가락 수가 바뀔 때마다 지금 모습을 새 기준으로 삼는다 */
+	const hold = (button: HTMLButtonElement, next: readonly Contact[]) => {
+		const placement = placementAt(session.store.get().history.present, at);
+		const { height, left, top, width } = button.getBoundingClientRect();
+		const mergeKey = grip.current?.mergeKey ?? `drag:${performance.now()}`;
+		const center = { x: left + width / 2, y: top + height / 2 };
+		contacts.current = next;
+		grip.current =
+			placement && next.length > 0
+				? {
+						box: { center, mmPerPx: frame.width / width },
+						contacts: next,
+						mergeKey,
+						placement,
+					}
+				: null;
 	};
+	/** 쥔 손가락의 새 자리를 적고 지금까지의 움직임을 잰다. 쥐지 않은 것이면 null */
+	const track = (moved: Contact) => {
+		const start = grip.current;
+		if (!start?.contacts.some(({ id }) => id === moved.id)) {
+			return null;
+		}
+		contacts.current = contacts.current.map((contact) =>
+			contact.id === moved.id ? moved : contact,
+		);
+		return {
+			...start,
+			pinch: pinchOf(start.contacts, contacts.current, start.box),
+		};
+	};
+	return { contacts, hold, track };
+}
+
+/** 한 손가락·마우스는 옮기고, 두 손가락은 함께 키우거나 줄인다 */
+function useDragMove(target: SlotTarget) {
+	const { at, selected } = target;
+	const session = usePrintSession();
+	const { contacts, hold, track } = useGrip(target);
+	const release = (event: PointerEvent<HTMLButtonElement>) =>
+		hold(
+			event.currentTarget,
+			contacts.current.filter(({ id }) => id !== event.pointerId),
+		);
 	return {
-		onPointerCancel: endDrag,
+		onPointerCancel: release,
 		onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
 			// 손가락은 고르지 않은 칸 위에서 화면을 넘길 수 있어야 한다. 누르기는 onClick이 고른다
 			const scrolls = event.pointerType === "touch" && !selected;
-			if (event.button !== 0 || scrolls) {
+			const full = contacts.current.length >= MAX_CONTACTS;
+			if (event.button !== 0 || scrolls || full) {
 				return;
 			}
 			commitTyping();
 			session.select(at);
-			const placement = placementAt(session.store.get().history.present, at);
-			if (placement) {
-				const { width } = event.currentTarget.getBoundingClientRect();
-				event.currentTarget.setPointerCapture(event.pointerId);
-				drag.current = {
-					mergeKey: `drag:${event.pointerId}:${event.timeStamp}`,
-					mmPerPx: frame.width / width,
-					placement,
-					x: event.clientX,
-					y: event.clientY,
-				};
-			}
+			event.currentTarget.setPointerCapture(event.pointerId);
+			hold(event.currentTarget, [...contacts.current, contactOf(event)]);
 		},
 		onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
-			const start = drag.current;
-			if (!start) {
-				return;
+			const held = track(contactOf(event));
+			if (held) {
+				session.edit(
+					(doc) =>
+						changePlacement(doc, at, (_, spot) =>
+							pinched(held.placement, held.pinch, spot),
+						),
+					held.mergeKey,
+				);
 			}
-			const move = {
-				x: (event.clientX - start.x) * start.mmPerPx,
-				y: (event.clientY - start.y) * start.mmPerPx,
-			};
-			session.edit(
-				(doc) =>
-					changePlacement(doc, at, (_, spot) =>
-						dragged(start.placement, move, spot),
-					),
-				start.mergeKey,
-			);
 		},
-		onPointerUp: endDrag,
+		onPointerUp: release,
 	};
 }
 
@@ -181,5 +222,19 @@ export function useSlotGestures(target: SlotTarget) {
 	const ref = useWheelZoom(target);
 	const drag = useDragMove(target);
 	const onKeyDown = useEditKeys(target);
-	return { ...drag, onClick: () => session.select(target.at), onKeyDown, ref };
+	const onClick = () => {
+		session.select(target.at);
+		const placement = placementAt(
+			session.store.get().history.present,
+			target.at,
+		);
+		session.showPanel(placement ? "edit" : "images");
+		// 펼친 패널이 고른 칸을 가리지 않게, 패널 자리만큼 늘어난 화면에서 맞춘다
+		if (!target.selected) {
+			requestAnimationFrame(() =>
+				ref.current?.scrollIntoView({ block: "nearest" }),
+			);
+		}
+	};
+	return { ...drag, onClick, onKeyDown, ref };
 }

@@ -6,7 +6,14 @@ import {
 } from "@jwc/ui/components/push-drawer";
 import { cn } from "@jwc/ui/lib/utils";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ExternalLink, FileText, LogOut, Menu, UsersRound } from "lucide-react";
+import {
+	ExternalLink,
+	FileText,
+	FlaskConical,
+	LogOut,
+	Menu,
+	UsersRound,
+} from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -19,6 +26,11 @@ import { AppIcon } from "./brand-mark";
 const NAV_ITEMS = [
 	{ to: "/admin", label: "폼", icon: FileText },
 	{ to: "/admin/admins", label: "관리자", icon: UsersRound },
+] as const;
+/** 관리자 화면 밖으로 나가는 메뉴. 새 창으로 연다 */
+const EXTERNAL_ITEMS = [
+	{ href: "/lab", label: "Labs", icon: FlaskConical },
+	{ href: "/", label: "공개 사이트", icon: ExternalLink },
 ] as const;
 type NavTarget = (typeof NAV_ITEMS)[number]["to"];
 
@@ -84,18 +96,20 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 						</Link>
 					</li>
 				))}
-				<li>
-					<a
-						className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-						href="/"
-						rel="noreferrer"
-						target="_blank"
-					>
-						<ExternalLink aria-hidden className="h-4 w-4" />
-						공개 사이트
-						<span className="sr-only">(새 창)</span>
-					</a>
-				</li>
+				{EXTERNAL_ITEMS.map(({ href, label, icon: Icon }) => (
+					<li key={href}>
+						<a
+							className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring type-label1 flex h-10 items-center gap-2.5 rounded-full px-3.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+							href={href}
+							rel="noreferrer"
+							target="_blank"
+						>
+							<Icon aria-hidden className="h-4 w-4" />
+							{label}
+							<span className="sr-only">(새 창)</span>
+						</a>
+					</li>
+				))}
 			</ul>
 		</nav>
 	);

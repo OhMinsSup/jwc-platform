@@ -15,7 +15,8 @@ interface SegmentedControlProps<V extends string> {
 	label: string;
 	onChange: (value: V) => void;
 	segments: readonly Segment<V>[];
-	value: V;
+	/** 여러 값이 섞여 고른 것이 없으면 null */
+	value: V | null;
 }
 
 /**

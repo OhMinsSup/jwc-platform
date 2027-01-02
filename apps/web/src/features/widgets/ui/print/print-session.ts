@@ -12,8 +12,12 @@ import { createImageAssets } from "./image-assets";
 import type { ImageAssets } from "./image-assets";
 import type { PrintStorage } from "./print-storage";
 
+export type PanelName = "edit" | "images" | "layout" | "paper";
+
 export interface PrintState {
 	history: History<PrintDocument>;
+	/** 작은 화면에서 아래에 펼친 패널. 넓은 화면은 모두 함께 보인다 */
+	panel: PanelName | null;
 	/** 브라우저가 그리지 못한 파일 이름 */
 	rejected: readonly string[];
 	selection: SlotRef | null;
@@ -30,6 +34,7 @@ interface SessionDeps {
 function createState() {
 	const store = createStore<PrintState>({
 		history: createHistory(EMPTY_DOCUMENT),
+		panel: null,
 		rejected: [],
 		selection: null,
 		status: "loading",
@@ -129,10 +134,14 @@ function createRestore(
 	{ patch }: State,
 ) {
 	return async (isActive: () => boolean) => {
-		let next: Partial<PrintState> = { status: "failed" };
+		let next: Partial<PrintState> = { panel: "images", status: "failed" };
 		try {
 			const { document, images } = await loadDocument(storage);
-			next = { history: createHistory(document), status: "saved" };
+			next = {
+				history: createHistory(document),
+				panel: document.images.length === 0 ? "images" : null,
+				status: "saved",
+			};
 			if (isActive()) {
 				for (const [id, blob] of images) {
 					assets.add(id, blob);
@@ -170,6 +179,9 @@ export function createPrintSession({ decode, storage }: SessionDeps) {
 		},
 		flush: autosave.flush,
 		select: (selection: SlotRef | null) => state.patch({ selection }),
+		/** 패널을 접으면 고른 칸도 놓는다. 손가락으로 용지를 다시 넘길 수 있게 된다 */
+		showPanel: (panel: PanelName | null) =>
+			state.patch(panel === null ? { panel, selection: null } : { panel }),
 		/** 저장한 작업을 불러온다. 돌려준 함수는 남은 저장을 마치고 이미지를 놓아준다 */
 		start: () => {
 			let active = true;

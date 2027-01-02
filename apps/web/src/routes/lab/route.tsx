@@ -12,7 +12,7 @@ export const Route = createFileRoute("/lab")({
 
 function LabLayout() {
 	return (
-		<PublicShell width="max-w-7xl">
+		<PublicShell stickyHeader={false} width="max-w-7xl">
 			<Outlet />
 		</PublicShell>
 	);
