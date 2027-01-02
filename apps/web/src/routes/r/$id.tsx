@@ -7,12 +7,10 @@ import {
 	notFound,
 	useNavigate,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import {
-	EditSubmissionButton,
-	useLoadSubmissionToDraft,
-} from "../../features/form-engine/edit-submission-button";
+import { EditSubmissionButton } from "../../features/form-engine/edit-submission-button";
+import { SubmissionLookup } from "../../features/form-engine/submission-lookup";
 import { DevicePushSection } from "../../features/push/ui/device-push-section";
 import { submissionViewQueryOptions } from "../../features/submissions/queries";
 import {
@@ -24,12 +22,6 @@ import { BRAND_GITHUB_URL, BRAND_NAME } from "../../platform/brand";
 import { pageMeta } from "../../platform/metadata";
 import { DateTimeText } from "../../platform/ui/date-time-text";
 import { PublicShell } from "../../platform/ui/public-shell";
-
-const SubmissionLookupDialog = lazy(() =>
-	import("../../features/submissions/ui/lookup-form").then((mod) => ({
-		default: mod.SubmissionLookupDialog,
-	})),
-);
 
 export const Route = createFileRoute("/r/$id")({
 	loader: async ({ context, params }) => {
@@ -87,7 +79,7 @@ function useSyncReceiptDevice(
 	// 클라이언트에 화면이 표시된 시점의 분석 전송 및 기기 최근 신청 목록 동기화 (SSR 제외).
 	useEffect(() => {
 		track("submission_viewed", { formSlug, paymentState });
-		recordDeviceSubmission({ formSlug, formTitle, submissionId: id });
+		recordDeviceSubmission({ formTitle, submissionId: id });
 	}, [id, formSlug, formTitle, paymentState]);
 }
 
@@ -132,32 +124,6 @@ function paymentStateFor(view: {
 	return paymentStateOf(view.amount, view.paid);
 }
 
-function LazyReceiptLookup({
-	onEditSubmission,
-	onOpenChange,
-	open,
-	turnstileSiteKey,
-}: {
-	onEditSubmission: (submissionId: string) => Promise<string | null>;
-	onOpenChange: (open: boolean) => void;
-	open: boolean;
-	turnstileSiteKey: string | null;
-}) {
-	if (!open) {
-		return null;
-	}
-	return (
-		<Suspense fallback={null}>
-			<SubmissionLookupDialog
-				onEditSubmission={(item) => onEditSubmission(item.submissionId)}
-				onOpenChange={onOpenChange}
-				open={open}
-				turnstileSiteKey={turnstileSiteKey}
-			/>
-		</Suspense>
-	);
-}
-
 function SubmissionPage() {
 	const { id } = Route.useParams();
 	const fallback = Route.useLoaderData();
@@ -165,7 +131,6 @@ function SubmissionPage() {
 	const { data: result } = useSuspenseQuery(submissionViewQueryOptions(id));
 	const view = result.ok ? result.data : fallback;
 	const submissions = useDeviceSubmissions();
-	const loadToDraft = useLoadSubmissionToDraft();
 	const nav = useReceiptNavigation(view.formSlug);
 	const paymentState = paymentStateFor(view);
 	useSyncReceiptDevice(id, view.formSlug, view.formTitle, paymentState);
@@ -198,8 +163,7 @@ function SubmissionPage() {
 				submissions={submissions}
 				submittedAt={<DateTimeText value={view.submittedAt} />}
 			/>
-			<LazyReceiptLookup
-				onEditSubmission={loadToDraft}
+			<SubmissionLookup
 				onOpenChange={nav.handleLookupOpenChange}
 				open={nav.lookupOpen}
 				turnstileSiteKey={turnstileSiteKey}

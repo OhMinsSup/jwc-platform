@@ -51,7 +51,7 @@ export interface SubmitDeps {
 		definition: FormDefinition,
 		answers: Answers,
 		intent: NotificationIntent,
-	) => Promise<boolean>;
+	) => Promise<void>;
 	loadForm: (slug: string) => Promise<{
 		definition: FormDefinition;
 		form: { id: string; status: FormStatus };
@@ -248,7 +248,6 @@ export function createSubmitter(deps: SubmitDeps) {
 		});
 		// 락 획득 시점의 최신 storedAt을 써서 동시 제출 경쟁이 paid를 덮어쓰지 않게 한다
 		const plan = planSubmissionWrite(
-			definition,
 			{ ...claimed, storedAt: lock.storedAt },
 			admission.answers,
 		);
@@ -257,14 +256,12 @@ export function createSubmitter(deps: SubmitDeps) {
 			leaseUntil: lock.leaseUntil,
 			now,
 		});
-		if (plan.notification) {
-			await notifyAfterStore(
-				deps.enqueueNotification,
-				definition,
-				admission.answers,
-				plan.notification,
-			);
-		}
+		await notifyAfterStore(
+			deps.enqueueNotification,
+			definition,
+			admission.answers,
+			plan.notification,
+		);
 		log.info("submission.stored", {
 			formId: form.id,
 			revision: claimed.revision,

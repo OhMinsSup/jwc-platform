@@ -13,7 +13,7 @@ function SyncedItemCard(props: {
 	busy: boolean;
 	disabled: boolean;
 	item: LookupSubmissionItem;
-	onEdit?: (item: LookupSubmissionItem) => void;
+	onEdit: (item: LookupSubmissionItem) => void;
 	onOpen: (item: LookupSubmissionItem) => void;
 }) {
 	const { busy, disabled, item } = props;
@@ -38,11 +38,11 @@ function SyncedItemCard(props: {
 					<MessageSquareText aria-hidden className="size-3.5" />
 					채팅방 보기
 				</Button>
-				{item.editable && props.onEdit && (
+				{item.editable && (
 					<Button
 						className="flex-1"
 						disabled={disabled}
-						onClick={() => props.onEdit?.(item)}
+						onClick={() => props.onEdit(item)}
 						size="sm"
 						type="button"
 					>
@@ -82,7 +82,7 @@ export function LookupSyncedStep(props: {
 	editingId: string | null;
 	error: string | null;
 	items: readonly LookupSubmissionItem[];
-	onEdit?: (item: LookupSubmissionItem) => void;
+	onEdit: (item: LookupSubmissionItem) => void;
 	onOpen: (item: LookupSubmissionItem) => void;
 	onRetry: () => void;
 }) {

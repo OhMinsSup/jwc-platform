@@ -64,13 +64,11 @@ describe(createSmsDelivery, () => {
 			idempotencyKey: "private-capability-token-fixture:onCreate:1",
 			kind: "onCreate" as const,
 		};
-		await expect(
-			h.delivery.enqueueNotification(
-				parsed.definition,
-				{ name: "테스트", phone: "01012345678" },
-				intent,
-			),
-		).resolves.toBe(true);
+		await h.delivery.enqueueNotification(
+			parsed.definition,
+			{ name: "테스트", phone: "01012345678" },
+			intent,
+		);
 		const queued: unknown = h.queueSend.mock.calls[0]?.[0];
 		const envelope = z
 			.object({ version: z.literal(2), payload: z.string() })

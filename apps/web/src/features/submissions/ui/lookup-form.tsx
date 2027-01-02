@@ -151,7 +151,7 @@ function useLookupFlow(turnstileSiteKey: string | null) {
 function LookupDialogBody(props: {
 	editingId: string | null;
 	flow: ReturnType<typeof useLookupFlow>;
-	onEdit?: (item: LookupSubmissionItem) => void;
+	onEdit: (item: LookupSubmissionItem) => void;
 	onOpen: (item: LookupSubmissionItem) => void;
 }) {
 	const { flow } = props;
@@ -196,7 +196,7 @@ function LookupDialogBody(props: {
 }
 
 export interface SubmissionLookupDialogProps {
-	onEditSubmission?: (item: LookupSubmissionItem) => Promise<string | null>;
+	onEditSubmission: (submissionId: string) => Promise<string | null>;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	turnstileSiteKey: string | null;
@@ -204,7 +204,7 @@ export interface SubmissionLookupDialogProps {
 
 function LookupDialogSession(props: {
 	onClose: () => void;
-	onEditSubmission?: (item: LookupSubmissionItem) => Promise<string | null>;
+	onEditSubmission: (submissionId: string) => Promise<string | null>;
 	turnstileSiteKey: string | null;
 }) {
 	const navigate = useNavigate();

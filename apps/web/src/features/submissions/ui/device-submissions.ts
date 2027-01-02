@@ -9,10 +9,8 @@ import {
 const MAX_RECENT_SUBMISSIONS = 5;
 
 const DeviceSubmissionSchema = z.object({
-	formSlug: z.string().min(1).max(60).optional(),
 	formTitle: z.string().min(1).max(120),
 	submissionId: z.string().regex(ID_PATTERN),
-	submittedAt: z.number().int().positive().optional(),
 });
 
 export type DeviceSubmissionRecord = z.infer<typeof DeviceSubmissionSchema>;
@@ -35,32 +33,17 @@ export function readDeviceSubmissions(): readonly DeviceSubmissionRecord[] {
 	return recentSubmissions.read();
 }
 
-function mergeRecords(
-	incoming: readonly DeviceSubmissionRecord[],
-	existing: readonly DeviceSubmissionRecord[],
+/** 같은 신청은 앞에 온 기록만 남긴다 */
+function newestFirst(
+	records: readonly DeviceSubmissionRecord[],
 ): DeviceSubmissionRecord[] {
-	const merged: DeviceSubmissionRecord[] = [];
-	for (const item of [...incoming, ...existing]) {
-		const foundIndex = merged.findIndex(
-			(kept) => kept.submissionId === item.submissionId,
-		);
-		if (foundIndex !== -1) {
-			const kept = merged[foundIndex];
-			if (kept) {
-				merged[foundIndex] = {
-					...item,
-					...kept,
-					formSlug: kept.formSlug ?? item.formSlug,
-					submittedAt: kept.submittedAt ?? item.submittedAt,
-				};
-			}
-			continue;
-		}
-		if (merged.length < MAX_RECENT_SUBMISSIONS) {
-			merged.push(item);
-		}
-	}
-	return merged;
+	return records
+		.filter(
+			({ submissionId }, index) =>
+				records.findIndex((kept) => kept.submissionId === submissionId) ===
+				index,
+		)
+		.slice(0, MAX_RECENT_SUBMISSIONS);
 }
 
 export function recordDeviceSubmissions(
@@ -76,7 +59,7 @@ export function recordDeviceSubmissions(
 	if (valid.length === 0) {
 		return;
 	}
-	recentSubmissions.write(mergeRecords(valid, recentSubmissions.read()));
+	recentSubmissions.write(newestFirst([...valid, ...recentSubmissions.read()]));
 }
 
 export function recordDeviceSubmission(entry: DeviceSubmissionRecord): void {

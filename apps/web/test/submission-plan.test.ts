@@ -88,7 +88,7 @@ describe(planSubmissionWrite, () => {
 	const key = { id: "sub_1", revision: 1, createdAt: OPEN_AT, storedAt: null };
 
 	it("처음 저장하는 키는 신규: 미납으로 시작하고 onCreate 알림", () => {
-		const plan = planSubmissionWrite(definition(), key, admitted().answers);
+		const plan = planSubmissionWrite(key, admitted().answers);
 		expect(plan.isNew).toBe(true);
 		expect(plan.record.paid).toBe(false);
 		expect(plan.record.submittedAt).toBe(OPEN_AT);
@@ -101,23 +101,13 @@ describe(planSubmissionWrite, () => {
 
 	it("재제출은 납입 여부를 쓰지 않고(보존) onUpdate, revision이 멱등 키에 들어간다", () => {
 		const plan = planSubmissionWrite(
-			definition(),
 			{ ...key, revision: 3, storedAt: OPEN_AT },
 			admitted().answers,
 		);
 		expect(plan.isNew).toBe(false);
 		expect(plan.record.paid).toBeUndefined();
 		expect(plan.record.submittedAt).toBe(OPEN_AT);
-		expect(plan.notification?.idempotencyKey).toBe("sub_1:onUpdate:3");
-	});
-
-	it("템플릿이 없으면 알림이 없다", () => {
-		const plan = planSubmissionWrite(
-			definition({ notifications: {} }),
-			key,
-			admitted().answers,
-		);
-		expect(plan.notification).toBeNull();
+		expect(plan.notification.idempotencyKey).toBe("sub_1:onUpdate:3");
 	});
 });
 
@@ -133,5 +123,15 @@ describe(composeSms, () => {
 		expect(sms?.text).toContain("홍길동님");
 		expect(sms?.text).toContain("65,000");
 		expect(sms?.text).toContain("https://example.test/r/sub_1");
+	});
+
+	it("템플릿이 없으면 보낼 문자가 없다", () => {
+		const sms = composeSms(
+			definition({ notifications: {} }),
+			admitted().answers,
+			{ kind: "onCreate", submissionId: "sub_1", idempotencyKey: "k" },
+			"https://example.test/r/sub_1",
+		);
+		expect(sms).toBeNull();
 	});
 });

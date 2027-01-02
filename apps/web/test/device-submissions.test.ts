@@ -57,16 +57,12 @@ describe("기기 최근 신청 내역 및 웹푸시 선호 저장소", () => {
 		});
 		recordDeviceSubmissions([
 			{
-				formSlug: "retreat",
 				formTitle: "수련회",
 				submissionId: "sub-id-new1",
-				submittedAt: 2000,
 			},
 			{
-				formSlug: "retreat",
 				formTitle: "기존 폼 최신",
 				submissionId: "sub-id-old1",
-				submittedAt: 1000,
 			},
 		]);
 		const list = readDeviceSubmissions();
@@ -75,15 +71,23 @@ describe("기기 최근 신청 내역 및 웹푸시 선호 저장소", () => {
 			"sub-id-old1",
 		]);
 		expect(list[1]?.formTitle).toBe("기존 폼 최신");
+	});
 
-		// submittedAt 없는 재기록 시 기존 submittedAt·formSlug를 보존한다
-		recordDeviceSubmission({
-			formTitle: "수련회",
-			submissionId: "sub-id-new1",
-		});
-		const refreshed = readDeviceSubmissions();
-		expect(refreshed[0]?.submittedAt).toBe(2000);
-		expect(refreshed[0]?.formSlug).toBe("retreat");
+	it("모르는 필드가 섞인 저장값도 읽는다", () => {
+		localStorage.setItem(
+			"jwc-form-device-submissions",
+			JSON.stringify([
+				{
+					formSlug: "retreat",
+					formTitle: "수련회",
+					submissionId: "sub-id-0001",
+					submittedAt: 2000,
+				},
+			]),
+		);
+		expect(readDeviceSubmissions()).toStrictEqual([
+			{ formTitle: "수련회", submissionId: "sub-id-0001" },
+		]);
 	});
 
 	it("기기 웹푸시 선호 상태를 저장하고 토글한다", () => {

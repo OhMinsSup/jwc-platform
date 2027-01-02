@@ -101,10 +101,7 @@ export const getFormSummaryFn = createServerFn({ method: "GET" })
 	.validator(z.object({ formId: ID }))
 	.handler(({ data }) =>
 		toResult("admin.getFormSummary", async () => {
-			const form = await formsRepo.findFormSummaryById(data.formId);
-			if (!form) {
-				throw domainError("not_found", "폼을 찾을 수 없습니다");
-			}
+			const form = await requireFormSummary(data.formId);
 			return {
 				id: form.id,
 				slug: form.slug,

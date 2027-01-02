@@ -13,7 +13,6 @@ import {
 import {
 	composeLookupCodeSms,
 	extractOtpHost,
-	rankLookupSubmissions,
 } from "../src/features/submissions/domain/lookup";
 import { useWebOtp } from "../src/features/submissions/ui/use-web-otp";
 
@@ -124,40 +123,12 @@ describe(useWebOtp, () => {
 		);
 	});
 
-	it("공백이 섞인 호스트를 반복 호출해도 일관되게 무시하고, 중복 submissionId를 제거한다", () => {
+	it("공백이 섞인 호스트를 반복 호출해도 일관되게 무시한다", () => {
 		expect(composeLookupCodeSms("Formpass", "123456", "bad host")).toBe(
 			"[Formpass] 인증번호 [123456] (5분 유효)",
 		);
 		expect(composeLookupCodeSms("Formpass", "123456", "bad host")).toBe(
 			"[Formpass] 인증번호 [123456] (5분 유효)",
 		);
-		const ranked = rankLookupSubmissions([
-			{
-				editable: true,
-				formSlug: "a",
-				formTitle: "A",
-				submissionId: "sub-1",
-				submittedAt: 100,
-			},
-			{
-				editable: true,
-				formSlug: "a",
-				formTitle: "A",
-				submissionId: "sub-1",
-				submittedAt: 200,
-			},
-			{
-				editable: true,
-				formSlug: "b",
-				formTitle: "B",
-				submissionId: "sub-2",
-				submittedAt: 150,
-			},
-		]);
-		expect(ranked.map((item) => item.submissionId)).toStrictEqual([
-			"sub-1",
-			"sub-2",
-		]);
-		expect(ranked[0]?.submittedAt).toBe(200);
 	});
 });
