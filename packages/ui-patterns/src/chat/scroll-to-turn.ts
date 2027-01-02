@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../lib/reduced-motion";
+
 const HEADER_BREATHING_PX = 16;
 const BOTTOM_BREATHING_PX = 12;
 const STREAM_SETTLE_MS = 3000;
@@ -14,14 +16,6 @@ interface ScrollContext {
 	container: HTMLElement | null;
 	shell: HTMLElement;
 	turnEl: HTMLElement;
-}
-
-function prefersReducedMotion(): boolean {
-	return (
-		typeof window !== "undefined" &&
-		typeof window.matchMedia === "function" &&
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
-	);
 }
 
 /** 가장 가까운 세로 스크롤 컨테이너를 찾는다 (미리보기 프레임 내부 스크롤 vs 전체 window 분리) */

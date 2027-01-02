@@ -3,9 +3,9 @@ import type { FieldDef } from "../definition/fields";
 import type { SheetCell } from "./cells";
 import { headerRow, sheetPlan, systemColumnIndex } from "./columns";
 import type { SheetColumn, SheetPlan } from "./columns";
-import { compileMigrationProgram } from "./migration-compile";
-import { runCompiledRow } from "./migration-rules";
-import type { MigratedCell, SheetColumnMapping } from "./migration-rules";
+import { createRowMigrator } from "./migration-cells";
+import type { MigratedCell } from "./migration-cells";
+import type { SheetColumnMapping } from "./migration-rules";
 import {
 	buildExtraColumns,
 	EMPTY_MIGRATION_PRESET,
@@ -174,7 +174,7 @@ function migrateRows(
 		targetHeaders: readonly string[];
 	},
 ): RowAccumulator {
-	const program = compileMigrationProgram(
+	const migrateRow = createRowMigrator(
 		sourceHeaders,
 		layout.targetHeaders,
 		layout.mappings,
@@ -197,7 +197,7 @@ function migrateRows(
 			continue;
 		}
 		const row = scratch ?? Array.from<MigratedCell>({ length: colCount });
-		acc.convertedCellCount += runCompiledRow(program, cells, row);
+		acc.convertedCellCount += migrateRow(cells, row);
 		acc.rowCount += 1;
 		if (layout.includeRows) {
 			acc.migratedRows.push(row);

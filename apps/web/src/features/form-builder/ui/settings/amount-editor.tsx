@@ -10,7 +10,7 @@ import {
 } from "@jwc/ui-patterns/components/form-controls";
 import { Label } from "@jwc/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@jwc/ui/components/radio-group";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 
 import { useEditorActions, useEditorIndex } from "../editor-context";
 import { AnchorSelect } from "./shared";
@@ -143,10 +143,7 @@ function ByOptionAmount({
 	onChange: (next: Amount) => void;
 }) {
 	const index = useEditorIndex();
-	const choices = useMemo(
-		() => anchorChoices(definition, index, "payment"),
-		[definition, index],
-	);
+	const choices = anchorChoices(definition, index, "payment");
 	return (
 		<>
 			<AnchorSelect

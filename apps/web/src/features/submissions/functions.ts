@@ -1,4 +1,8 @@
-import { isValidPhone, normalizePhone } from "@jwc/form-core/field-types/text";
+import {
+	isValidPhone,
+	normalizePhone,
+	PHONE_ERROR,
+} from "@jwc/form-core/field-types/text";
 import { clientIpOf } from "@jwc/security/rate-limit";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
@@ -102,13 +106,7 @@ const MAX_CODE_INPUT = 12;
 
 const LookupIdentityInput = z.object({
 	name: z.string().trim().min(1, "이름을 입력해주세요").max(MAX_NAME_LENGTH),
-	phone: z
-		.string()
-		.max(MAX_PHONE_INPUT)
-		.refine(
-			isValidPhone,
-			"올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)",
-		),
+	phone: z.string().max(MAX_PHONE_INPUT).refine(isValidPhone, PHONE_ERROR),
 });
 
 /**

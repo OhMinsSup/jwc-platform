@@ -2,6 +2,7 @@ import type { AnswerValue } from "@jwc/form-core/answers/value";
 import type { FieldDef, FieldOf } from "@jwc/form-core/definition/fields";
 import {
 	isValidPhone,
+	PHONE_ERROR,
 	validatePhoneDraft,
 } from "@jwc/form-core/field-types/text";
 import { Label } from "@jwc/ui/components/label";
@@ -159,7 +160,7 @@ function useComposerInput(
 			draft !== "" &&
 			!isValidPhone(draft)
 		) {
-			setLiveError("올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)");
+			setLiveError(PHONE_ERROR);
 		}
 	};
 	return {

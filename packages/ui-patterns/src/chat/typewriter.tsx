@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { prefersReducedMotion } from "../lib/reduced-motion";
+
 /**
  * 에이전트 2단계 메시지(설명 → 입력 타이틀)를 그래핌 단위로 순차 타이핑하는 훅과 표시 컴포넌트.
  * 그래핌 UTF-16 끝 오프셋(Int32Array)은 시퀀스 시작 시 한 번 계산하고,
@@ -50,14 +52,6 @@ function noopCleanup() {
 	// 비활성 턴은 타이머를 만들지 않으므로 정리할 리소스가 없다
 }
 
-function prefersReducedMotion(): boolean {
-	return (
-		typeof window !== "undefined" &&
-		typeof window.matchMedia === "function" &&
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
-	);
-}
-
 function charDelay(
 	charCount: number,
 	maxTotal: number,
@@ -103,25 +97,23 @@ interface TimerRuntime {
 function createRuntime(
 	firstText: string,
 	secondText: string,
-	active: boolean,
 	initialDelayMs: number,
 ): TimerRuntime {
 	const firstEnds = graphemeEndOffsets(firstText);
 	const secondEnds = graphemeEndOffsets(secondText);
 	const firstCount = firstEnds.length - 1;
 	const secondCount = secondEnds.length - 1;
-	const start = initialCursor(
-		firstText.length,
-		secondText.length,
-		active,
-		initialDelayMs,
-	);
 	return {
-		phase: start.phase,
+		phase: initialCursor(
+			firstText.length,
+			secondText.length,
+			true,
+			initialDelayMs,
+		).phase,
 		firstEnds,
 		secondEnds,
-		firstIndex: start.phase === "done" ? firstCount : 0,
-		secondIndex: start.phase === "done" ? secondCount : 0,
+		firstIndex: 0,
+		secondIndex: 0,
 		firstDelay: charDelay(
 			firstCount,
 			FIRST_MAX_DURATION_MS,
@@ -198,14 +190,9 @@ function startTypewriterTimer(
 	}
 	let cancelled = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	const rt = createRuntime(
-		firstText,
-		secondText,
-		options.active,
-		options.delay,
-	);
+	const rt = createRuntime(firstText, secondText, options.delay);
 	const schedule = () => {
-		if (cancelled || !options.active || rt.phase === "done") {
+		if (cancelled) {
 			return;
 		}
 		const waitMs = advanceRuntime(rt);

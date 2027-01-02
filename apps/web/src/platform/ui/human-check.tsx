@@ -1,3 +1,5 @@
+import { Callout } from "@jwc/ui-patterns/components/callout";
+import { Button } from "@jwc/ui/components/button";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -28,6 +30,7 @@ declare global {
 	}
 }
 
+/** 페이지에 한 번만 불러온다. 실패하면 비워서 다시 시도할 수 있게 한다 */
 let scriptLoading: Promise<TurnstileApi> | null = null;
 
 function loadTurnstile(): Promise<TurnstileApi> {
@@ -36,31 +39,52 @@ function loadTurnstile(): Promise<TurnstileApi> {
 		const script = document.createElement("script");
 		script.src = SCRIPT_URL;
 		script.async = true;
+		const fail = () => {
+			scriptLoading = null;
+			script.remove();
+			reject(new Error("Turnstile 스크립트를 불러오지 못했습니다"));
+		};
 		script.addEventListener("load", () => {
 			if (window.turnstile) {
 				resolve(window.turnstile);
 			} else {
-				reject(new Error("Turnstile 스크립트를 불러오지 못했습니다"));
+				fail();
 			}
 		});
-		script.addEventListener("error", () => {
-			reject(new Error("Turnstile 스크립트를 불러오지 못했습니다"));
-		});
+		script.addEventListener("error", fail);
 		// oxlint-disable-next-line unicorn/prefer-modern-dom-apis -- 앱 tsconfig가 Workers 타입을 함께 읽어 Element.append가 HTMLRewriter 시그니처로 잡힌다 (DOM 노드를 넣을 수 없음)
 		document.head.insertAdjacentElement("beforeend", script);
 	});
 	return scriptLoading;
 }
 
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+	return (
+		<Callout
+			role="alert"
+			title="자동 입력 방지 확인을 불러오지 못했습니다"
+			tone="danger"
+		>
+			<p>인터넷 연결을 확인한 뒤 다시 시도해주세요.</p>
+			<Button className="mt-2" onClick={onRetry} size="sm" variant="outline">
+				다시 시도
+			</Button>
+		</Callout>
+	);
+}
+
 /** React 19.2 useEffectEvent로 콜백 변경 시 Turnstile 위젯을 불필요하게 재생성하지 않는다 */
 function TurnstileWidget({
 	siteKey,
+	onRetry,
 	onToken,
 }: {
 	siteKey: string;
+	onRetry: () => void;
 	onToken: (token: string | null) => void;
 }) {
 	const container = useRef<HTMLDivElement>(null);
+	const [failed, setFailed] = useState(false);
 	const handleToken = useEffectEvent(onToken);
 	useEffect(() => {
 		const widget: { id: string | null; cancelled: boolean } = {
@@ -79,7 +103,11 @@ function TurnstileWidget({
 				"error-callback": () => handleToken(null),
 			});
 		};
-		void mount();
+		mount().catch(() => {
+			if (!widget.cancelled) {
+				setFailed(true);
+			}
+		});
 		return () => {
 			widget.cancelled = true;
 			if (widget.id !== null) {
@@ -87,7 +115,11 @@ function TurnstileWidget({
 			}
 		};
 	}, [siteKey]);
-	return <div className="min-h-16" ref={container} />;
+	return failed ? (
+		<LoadFailed onRetry={onRetry} />
+	) : (
+		<div className="min-h-16" ref={container} />
+	);
 }
 
 export interface HumanCheck {
@@ -113,15 +145,21 @@ export function useHumanCheck(siteKey: string | null): HumanCheck {
 			widget: null,
 		};
 	}
+	const reset = () => {
+		setToken(null);
+		setGeneration((value) => value + 1);
+	};
 	return {
 		ready: token !== null,
 		token: token ?? undefined,
-		reset: () => {
-			setToken(null);
-			setGeneration((value) => value + 1);
-		},
+		reset,
 		widget: (
-			<TurnstileWidget key={generation} onToken={setToken} siteKey={siteKey} />
+			<TurnstileWidget
+				key={generation}
+				onRetry={reset}
+				onToken={setToken}
+				siteKey={siteKey}
+			/>
 		),
 	};
 }

@@ -1,3 +1,4 @@
+import { sameData } from "@jwc/common/object";
 import type { FormStatus } from "@jwc/form-core/definition/acceptance";
 import { parseStoredFormDefinition } from "@jwc/form-core/definition/definition";
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
@@ -17,6 +18,7 @@ import { domainError } from "../../../platform/server/errors/domain-error";
 import { log } from "../../../platform/server/log";
 import { submissionStore } from "../../../platform/server/runtime";
 import { parsePublishedRow, publishedFormById } from "./definitions";
+import type { PublishedForm } from "./definitions";
 import { runAdminStoreOp } from "./response-sheet";
 
 /**
@@ -46,71 +48,12 @@ async function loadPreviousDefinition(
 	return parsed.ok ? parsed.definition : undefined;
 }
 
-function definedKeyCount(target: object): number {
-	let count = 0;
-	for (const key of Object.keys(target)) {
-		if (Reflect.get(target, key) !== undefined) {
-			count += 1;
-		}
-	}
-	return count;
-}
-
-function equalArrays(
-	left: readonly unknown[],
-	right: readonly unknown[],
-): boolean {
-	return (
-		left.length === right.length &&
-		left.every((item, index) => deepEqual(item, right[index]))
-	);
-}
-
-function equalObjects(left: object, right: object): boolean {
-	if (definedKeyCount(left) !== definedKeyCount(right)) {
-		return false;
-	}
-	for (const key of Object.keys(left)) {
-		const leftValue: unknown = Reflect.get(left, key);
-		if (leftValue === undefined) {
-			continue;
-		}
-		if (
-			!Object.hasOwn(right, key) ||
-			!deepEqual(leftValue, Reflect.get(right, key))
-		) {
-			return false;
-		}
-	}
-	return true;
-}
-
-function deepEqual(left: unknown, right: unknown): boolean {
-	if (Object.is(left, right)) {
-		return true;
-	}
-	if (
-		typeof left !== "object" ||
-		typeof right !== "object" ||
-		left === null ||
-		right === null
-	) {
-		return false;
-	}
-	if (Array.isArray(left) || Array.isArray(right)) {
-		return (
-			Array.isArray(left) && Array.isArray(right) && equalArrays(left, right)
-		);
-	}
-	return equalObjects(left, right);
-}
-
 function differsFromPublished(
 	rawDraft: unknown,
 	published: FormDefinition,
 ): boolean {
 	const parsedDraft = parseStoredFormDefinition(rawDraft);
-	return !parsedDraft.ok || !deepEqual(parsedDraft.definition, published);
+	return !(parsedDraft.ok && sameData(parsedDraft.definition, published));
 }
 
 function openSheetMigrator(
@@ -128,16 +71,11 @@ function openSheetMigrator(
 	return bindSheetMigrator(store, { collection: sheetName, definition });
 }
 
-export async function previewFormSheetMigration(
-	formId: string,
-	preserveExtraHeaders?: readonly string[],
-): Promise<FormSheetMigrationPreview> {
-	const editorRow = await formsRepo.findFormEditorById(formId);
-	const { form, versionId, definition, sheet } = parsePublishedRow(
-		editorRow?.publishedVersion
-			? { form: editorRow.form, version: editorRow.publishedVersion }
-			: undefined,
-	);
+/** 미리보기와 실행이 같은 답을 내도록, 둘 다 이 묶음으로 계획을 세운다 */
+async function migrationFor(
+	{ form, versionId, definition, sheet }: PublishedForm,
+	preserveExtraHeaders: readonly string[] | undefined,
+) {
 	const migrator = openSheetMigrator(
 		sheet.spreadsheetId,
 		sheet.sheetName,
@@ -149,21 +87,37 @@ export async function previewFormSheetMigration(
 		(previousDefinition
 			? migrationPresetForFields(previousDefinition.fields)
 			: undefined);
+	return {
+		migrator,
+		options: { previousDefinition, preserveExtraHeaders, preset },
+	};
+}
+
+export async function previewFormSheetMigration(
+	formId: string,
+	preserveExtraHeaders?: readonly string[],
+): Promise<FormSheetMigrationPreview> {
+	const editorRow = await formsRepo.findFormEditorById(formId);
+	const published = parsePublishedRow(
+		editorRow?.publishedVersion
+			? { form: editorRow.form, version: editorRow.publishedVersion }
+			: undefined,
+	);
+	const { migrator, options } = await migrationFor(
+		published,
+		preserveExtraHeaders,
+	);
 	const preview = await runAdminStoreOp(() =>
-		migrator.previewMigration({
-			previousDefinition,
-			preserveExtraHeaders,
-			preset,
-		}),
+		migrator.previewMigration(options),
 	);
 	return {
-		formStatus: form.status,
+		formStatus: published.form.status,
 		hasUnpublishedDraft: differsFromPublished(
 			editorRow?.form.draftDefinition,
-			definition,
+			published.definition,
 		),
 		preview,
-		sheetName: sheet.sheetName,
+		sheetName: published.sheet.sheetName,
 	};
 }
 
@@ -172,29 +126,16 @@ export async function applyFormSheetMigration(
 	preserveExtraHeaders: readonly string[] | undefined,
 	now: number,
 ): Promise<StoreMigrationResult> {
-	const { form, versionId, definition, sheet } =
-		await publishedFormById(formId);
-	const migrator = openSheetMigrator(
-		sheet.spreadsheetId,
-		sheet.sheetName,
-		definition,
+	const published = await publishedFormById(formId);
+	const { migrator, options } = await migrationFor(
+		published,
+		preserveExtraHeaders,
 	);
-	const previousDefinition = await loadPreviousDefinition(form.id, versionId);
-	const preset =
-		migrationPresetForFields(definition.fields) ??
-		(previousDefinition
-			? migrationPresetForFields(previousDefinition.fields)
-			: undefined);
 	const result = await runAdminStoreOp(() =>
-		migrator.migrate({
-			now,
-			previousDefinition,
-			preserveExtraHeaders,
-			preset,
-		}),
+		migrator.migrate({ ...options, now }),
 	);
 	log.info("form.sheet_migrated", {
-		formId: form.id,
+		formId: published.form.id,
 		migratedRows: result.migratedRowCount,
 		convertedCells: result.convertedCellCount,
 		validationIssues: result.validationIssueCount,

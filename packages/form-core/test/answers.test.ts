@@ -4,7 +4,6 @@ import { validateAnswers, validatePage } from "../src/answers/validate";
 import { parseFormDefinition } from "../src/definition/definition";
 import { formLayout } from "../src/definition/layout";
 import {
-	formatPhone,
 	formatPhoneInput,
 	isValidPhone,
 	normalizePhone,
@@ -245,7 +244,7 @@ describe(validateAnswers, () => {
 		expect(state.answers).not.toHaveProperty("ride_origin_other");
 	});
 
-	it("회귀: 숫자가 아닌 시각 문자열은 minutesOfDay가 null을 반환한다", () => {
+	it("숫자가 아닌 시각 문자열은 minutesOfDay가 null을 반환한다", () => {
 		expect(minutesOfDay("ab:cd")).toBeNull();
 		expect(minutesOfDay("09:30")).toBe(570);
 	});
@@ -265,7 +264,7 @@ describe("한국 휴대전화 포맷·검증", () => {
 		expect(formatPhoneInput("+82 010-1234-5678")).toBe("010-1234-5678");
 		expect(formatPhoneInput("010.1234.5678")).toBe("010-1234-5678");
 		expect(formatPhoneInput("0101234567899")).toBe("010-1234-5678");
-		expect(formatPhone("01112345678")).toBe("011-1234-5678");
+		expect(formatPhoneInput("01112345678")).toBe("011-1234-5678");
 	});
 
 	it("정규화와 엄격한 한국 휴대전화 유효성 검사를 수행한다 (10자리 010·010-0xxx·예약대역 거절)", () => {

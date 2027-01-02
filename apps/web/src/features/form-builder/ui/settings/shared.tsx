@@ -12,7 +12,7 @@ import {
 } from "@jwc/ui-patterns/components/pickers";
 import { Button } from "@jwc/ui/components/button";
 import { Textarea } from "@jwc/ui/components/textarea";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 /** "첫 오류로 이동"이 스크롤할 설정 카드의 DOM id */
@@ -90,18 +90,15 @@ function VariableButtons({
 	definition: FormDefinition;
 	onInsert: (key: string) => void;
 }) {
-	const variables = useMemo(
-		() => [
-			...definition.fields
-				.filter((field) => !isDisplayOnly(field))
-				.map((field) => ({ key: field.id, label: field.label })),
-			...BUILTIN_TEMPLATE_KEYS.map((key) => ({
-				key,
-				label: BUILTIN_LABELS[key],
-			})),
-		],
-		[definition.fields],
-	);
+	const variables = [
+		...definition.fields
+			.filter((field) => !isDisplayOnly(field))
+			.map((field) => ({ key: field.id, label: field.label })),
+		...BUILTIN_TEMPLATE_KEYS.map((key) => ({
+			key,
+			label: BUILTIN_LABELS[key],
+		})),
+	];
 	return (
 		<fieldset className="flex flex-wrap gap-1.5">
 			<legend className="sr-only">변수 넣기</legend>

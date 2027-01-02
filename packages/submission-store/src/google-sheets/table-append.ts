@@ -8,6 +8,11 @@ import { a1 as range } from "./sheet-layout";
 
 const BAD_REQUEST = 400;
 
+/** 없는 탭·표를 가리킨 요청에 Sheets API가 돌려주는 오류 */
+export function isBadRequest(error: unknown): boolean {
+	return error instanceof SheetsApiError && error.status === BAD_REQUEST;
+}
+
 interface TableHandle {
 	sheetId: number;
 	tableId: string;
@@ -44,9 +49,7 @@ export async function appendSheetRow(
 			await client.appendTableRows(table, [row]);
 			return;
 		} catch (error) {
-			const isBadRequest =
-				error instanceof SheetsApiError && error.status === BAD_REQUEST;
-			if (retried || !isBadRequest) {
+			if (retried || !isBadRequest(error)) {
 				throw error;
 			}
 			await appendSheetRow(client, sheetName, headers, row, true);

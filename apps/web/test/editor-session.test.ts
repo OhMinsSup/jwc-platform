@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import type { FormDefinition } from "@jwc/form-core/definition/definition";
+import { parseFormDefinition } from "@jwc/form-core/definition/definition";
 import { blankDefinition } from "@jwc/form-core/samples/blank";
+import { retreat2026Definition } from "@jwc/form-core/samples/retreat-2026";
 import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -35,7 +37,7 @@ function Harness({ initial, onSave }: HarnessProps) {
 		onSave,
 		onPublish: () => Promise.resolve({ ok: true, message: "발행" }),
 		onInvalid: () => {
-			throw new Error("이 테스트는 발행하지 않습니다");
+			throw new Error("이 테스트의 정의는 모두 발행할 수 있습니다");
 		},
 	});
 	useSaveShortcut(commands.save, session.isDirty);
@@ -45,6 +47,16 @@ function Harness({ initial, onSave }: HarnessProps) {
 		"div",
 		null,
 		createElement("output", null, session.dirty ? "미저장" : "저장됨"),
+		createElement("samp", null, [...session.actions.lockedFieldIds].join(",")),
+		createElement(
+			"button",
+			{
+				onClick: () => {
+					void commands.publish();
+				},
+			},
+			"발행",
+		),
 		createElement("button", { onClick: () => edit("수정") }, "편집"),
 		createElement("button", { onClick: () => edit("추가 수정") }, "추가 편집"),
 		createElement(
@@ -89,6 +101,10 @@ async function click(label: string) {
 		throw new Error(`버튼이 없습니다: ${label}`);
 	}
 	await flush(() => button.click());
+}
+
+function locked() {
+	return container.querySelector("samp")?.textContent;
 }
 
 function shortcut() {
@@ -163,6 +179,22 @@ describe("편집·저장 세션", () => {
 			expect.objectContaining({ title: "추가 수정" }),
 		);
 		expect(container.querySelector("output")?.textContent).toBe("저장됨");
+	});
+
+	it("발행하면 발행한 정의의 질문 id를 바로 잠근다", async () => {
+		const parsed = parseFormDefinition(retreat2026Definition);
+		if (!parsed.ok) {
+			throw new Error("예시 정의가 올바르지 않습니다");
+		}
+		const { definition } = parsed;
+		await flush(() =>
+			root.render(
+				createElement(Harness, { initial: definition, key: "발행", onSave }),
+			),
+		);
+		expect(locked()).toBe("");
+		await click("발행");
+		expect(locked()).toBe(definition.fields.map(({ id }) => id).join(","));
 	});
 
 	it("저장 단축키는 미저장 변경만 저장하고 브라우저 기본 동작을 막는다", async () => {

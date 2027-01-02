@@ -16,11 +16,11 @@ import type {
 } from "@jwc/form-core/sheet/record";
 import { createSheetRowParser, toSheetRow } from "@jwc/form-core/sheet/rows";
 import type { ReadCell } from "@jwc/google/cell-data";
-import { columnLetter, SheetsApiError } from "@jwc/google/sheets-client";
+import { columnLetter } from "@jwc/google/sheets-client";
 import type { SheetsClient } from "@jwc/google/sheets-client";
 
-import { a1 as range, ensureSheetLayout } from "./sheet-layout";
-import { appendSheetRow } from "./table-append";
+import { a1 as range, ALL_COLUMNS, ensureSheetLayout } from "./sheet-layout";
+import { appendSheetRow, isBadRequest } from "./table-append";
 
 /**
  * Google Sheets 탭 1개를 표처럼 다루는 저수준 함수 (어댑터 store.ts가 사용). 탭 준비/디자인은 sheet-layout.ts.
@@ -30,7 +30,6 @@ import { appendSheetRow } from "./table-append";
 
 const HEADER_RANGE_COLUMNS = "1:1";
 const DEFAULT_ID_COLUMN = "A:A";
-const BAD_REQUEST = 400;
 
 export class SheetLayoutError extends Error {
 	override name = "SheetLayoutError";
@@ -44,7 +43,7 @@ async function readValuesIfTabExists(
 	try {
 		return await client.getValues(a1);
 	} catch (error) {
-		if (error instanceof SheetsApiError && error.status === BAD_REQUEST) {
+		if (isBadRequest(error)) {
 			return [];
 		}
 		throw error;
@@ -109,10 +108,6 @@ async function findRowNumber(
 	const letter = columnLetter(colIndex + 1);
 	const cells = await client.getValues(range(sheetName, `${letter}:${letter}`));
 	return matchRowNumber(cells, id);
-}
-
-function isBadRequest(error: unknown): boolean {
-	return error instanceof SheetsApiError && error.status === BAD_REQUEST;
 }
 
 /**
@@ -221,7 +216,7 @@ export async function readAllRecords(
 ): Promise<ParsedSheetRow[]> {
 	const [headerCells = [], ...rows] = await readValuesIfTabExists(
 		client,
-		range(sheetName, "A:ZZ"),
+		range(sheetName, ALL_COLUMNS),
 	);
 	const headers = headerCells.map((header) => String(header).trim());
 	const parseRow = createSheetRowParser(sheetPlan(definition), headers);

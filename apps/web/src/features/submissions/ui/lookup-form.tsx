@@ -1,4 +1,4 @@
-import { isValidPhone } from "@jwc/form-core/field-types/text";
+import { isValidPhone, PHONE_ERROR } from "@jwc/form-core/field-types/text";
 import {
 	Dialog,
 	DialogContent,
@@ -22,7 +22,6 @@ import {
 import { LookupSyncedStep } from "./lookup-synced-step";
 import { useWebOtp } from "./use-web-otp";
 
-const INVALID_PHONE = "올바른 휴대전화 번호를 입력해주세요 (예: 010-1234-5678)";
 const INVALID_CODE = "6자리 숫자 인증번호를 입력해주세요";
 const EMPTY_DRAFT: LookupDraft = { code: "", name: "", phone: "" };
 
@@ -42,7 +41,7 @@ function identityErrors(
 					phone:
 						draft.phone.trim() === ""
 							? "휴대폰 번호를 입력해주세요"
-							: INVALID_PHONE,
+							: PHONE_ERROR,
 				}),
 	};
 }

@@ -134,7 +134,7 @@ describe("Sheets 클라이언트: 값 형식과 표", () => {
 			requests: [
 				{
 					appendCells: {
-						// 회귀: sheetId를 빼면 실제 API가 tableId 대신 기본값 0(첫 탭)에 붙였다
+						// sheetId를 빼면 실제 API는 tableId 대신 기본값 0(첫 탭)에 붙인다
 						sheetId: 42,
 						tableId: "t1",
 						rows: [
@@ -153,7 +153,7 @@ describe("Sheets 클라이언트: 값 형식과 표", () => {
 		});
 	});
 
-	it("회귀: 표 행 추가는 5xx에 다시 보내지 않는다 (중복 행)", async () => {
+	it("표 행 추가는 5xx에 다시 보내지 않는다 (중복 행)", async () => {
 		const fake = recordingFetch([new Response("x", { status: 500 })]);
 		const client = createSheetsClient(
 			"id",

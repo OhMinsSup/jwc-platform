@@ -232,7 +232,7 @@ function ChatModeStage({
 
 /**
  * 공개·미리보기 폼 실행 어댑터.
- * 상태(TanStack Store 초안), 제출(TanStack Query 뮤테이션), Turnstile을
+ * 상태(localStorage 초안), 제출(TanStack Query 뮤테이션), Turnstile을
  * @jwc/ui-patterns의 제어형 ChatView / FormStepView에 연결한다.
  */
 export function FormRunner(props: FormRunnerProps) {

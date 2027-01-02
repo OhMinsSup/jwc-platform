@@ -15,7 +15,7 @@ import type {
 } from "../migration-port";
 import { planSheetLayout } from "./layout-plan";
 import { layoutRequests } from "./layout-requests";
-import { a1, ensureSheetLayout } from "./sheet-layout";
+import { a1, ALL_COLUMNS, ensureSheetLayout } from "./sheet-layout";
 
 /**
  * Google Sheets 응답 탭 마이그레이션 (미리보기 + 백업·원자 교체).
@@ -23,8 +23,6 @@ import { a1, ensureSheetLayout } from "./sheet-layout";
  *   단일 batchUpdate로 기존 탭을 백업 이름으로 바꾸고 스테이징 탭을 원래 탭 이름으로 교체한다.
  * - 중간에 실패해도 운영 탭의 원본 데이터는 100% 그대로 남는다.
  */
-
-const ALL_COLUMNS = "A:ZZ";
 
 function timestampSuffix(now: number, timeZone: string): string {
 	const local = createZoneClock(timeZone).dateTime(now);

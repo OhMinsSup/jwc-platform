@@ -69,7 +69,7 @@ describe("응답 탭 준비 (I/O)", () => {
 		expect(grid[1]?.[0]).toBe("s1");
 	});
 
-	it("회귀: 응답 탭이 첫 탭이 아니어도 새 응답은 그 탭의 표에 들어간다", async () => {
+	it("응답 탭이 첫 탭이 아니어도 새 응답은 그 탭의 표에 들어간다", async () => {
 		sheets.tabs.set("시트1", []);
 		await ensureSheetLayout(sheets, TAB, definition());
 		await writeRecord(sheets, TAB, definition(), {

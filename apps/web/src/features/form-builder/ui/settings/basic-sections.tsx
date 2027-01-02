@@ -5,7 +5,7 @@ import { DateTimePicker } from "@jwc/ui-patterns/components/date-time-picker";
 import { FormRow, Section } from "@jwc/ui-patterns/components/form-controls";
 import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 
 import {
 	useEditorActions,
@@ -192,10 +192,7 @@ export function IdentitySection({
 	const { dispatch } = useEditorActions();
 	const index = useEditorIndex();
 	const issues = useEditorIssues();
-	const choices = useMemo(
-		() => anchorChoices(definition, index, "identity"),
-		[definition, index],
-	);
+	const choices = anchorChoices(definition, index, "identity");
 	return (
 		<Section
 			description="같은 값으로 다시 제출하면 새 응답 대신 기존 응답을 수정합니다."

@@ -10,7 +10,7 @@ import { IconButton } from "@jwc/ui-patterns/components/pickers";
 import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
 import { ArrowDown, ArrowUp, Split, Trash2 } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 
 import { AddFieldMenu } from "./add-field-menu";
 import { ConditionEditor } from "./condition-editor";
@@ -32,10 +32,7 @@ function PageCondition({
 }) {
 	const { dispatch } = useEditorActions();
 	const index = useEditorIndex();
-	const sources = useMemo(
-		() => pageConditionSources(index, pageIndex),
-		[index, pageIndex],
-	);
+	const sources = pageConditionSources(index, pageIndex);
 	return (
 		<Disclosure
 			badge={page.showIf ? "설정됨" : undefined}

@@ -6,8 +6,8 @@ import { createContext, use } from "react";
 
 /**
  * 컨텍스트를 변경 빈도별로 나눈다 (React 19: `<Context value={...}>` 직접 렌더 + `use()`로 읽기).
- * - Actions: 마운트 동안 불변 (dispatch, 최신 상태 읽기, 알림) → 구독해도 리렌더 없음
- * - Index: 질문/페이지 구조가 바뀔 때만
+ * - Actions: 발행할 때만 (dispatch, 최신 상태 읽기, 알림, 잠긴 질문 id) → 편집 중에는 구독해도 리렌더 없음
+ * - Index: 정의가 바뀔 때마다
  * - Issues: 검증이 끝날 때만 (useDeferredValue로 입력보다 늦게)
  */
 export interface EditorActions {

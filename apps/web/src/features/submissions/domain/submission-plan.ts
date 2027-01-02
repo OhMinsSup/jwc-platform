@@ -16,7 +16,7 @@ import type { SubmissionWrite } from "@jwc/submission-store";
 
 /**
  * 제출 판단(순수 함수). I/O 없이 "무엇을 할지"를 데이터로 돌려주고,
- * services/submit.ts(해석기)가 그 데이터대로 D1/저장소/큐를 실행한다.
+ * server/submit-runner.ts(해석기)가 그 데이터대로 D1/저장소/큐를 실행한다.
  */
 
 export type Admission =
@@ -45,7 +45,7 @@ export function admitSubmission(
 		: { ok: false, reason: "missing_identity" };
 }
 
-/** D1에서 claim한 키 상태 (repositories/submission-keys의 ClaimedKey와 같은 모양) */
+/** D1에서 얻은 응답 키의 상태 (@jwc/db submissions의 claimKey 결과와 같은 모양) */
 export interface KeyState {
 	createdAt: number;
 	id: string;

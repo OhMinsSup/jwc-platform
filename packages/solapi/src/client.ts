@@ -55,12 +55,11 @@ export function createSolapiClient(
 ): SolapiClient {
 	const fetchImpl = deps.fetch ?? fetch;
 	const now = deps.now ?? (() => new Date());
-	let keyPromise: Promise<CryptoKey> | null = null;
 	async function authorization(): Promise<string> {
-		keyPromise ??= importHmacKey(credentials.apiSecret);
+		const key = await importHmacKey(credentials.apiSecret);
 		const date = now().toISOString();
 		const salt = randomSalt();
-		const signature = await hmacHex(await keyPromise, date + salt);
+		const signature = await hmacHex(key, date + salt);
 		return `HMAC-SHA256 apiKey=${credentials.apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 	}
 	return {

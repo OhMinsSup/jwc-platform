@@ -1,10 +1,9 @@
-import { buildWebPushRequest, importVapidKey } from "./crypto";
+import { buildWebPushRequest } from "./crypto";
 import type { VapidConfig } from "./crypto";
 import type { WebPushSubscription } from "./subscription";
 
 /**
  * Web Push HTTP 발송 어댑터.
- * VAPID 서명용 CryptoKey는 발송기 수명 동안 한 번만 가져와 재사용하고,
  * 404/410 응답은 만료된 구독("gone")으로 돌려보낸다.
  */
 
@@ -75,26 +74,9 @@ export function createWebPushSender(
 	vapid: VapidConfig,
 	fetchImpl: typeof fetch = fetch,
 ): PushSender {
-	let vapidKeyPromise: Promise<CryptoKey> | null = null;
-	const loadVapidKey = async (): Promise<CryptoKey> => {
-		try {
-			return await importVapidKey(vapid);
-		} catch (error) {
-			vapidKeyPromise = null;
-			throw error;
-		}
-	};
-	const getVapidKey = (): Promise<CryptoKey> => {
-		vapidKeyPromise ??= loadVapidKey();
-		return vapidKeyPromise;
-	};
-
 	return {
 		async send(subscription, payload) {
-			const vapidKey = await getVapidKey();
-			const request = await buildWebPushRequest(subscription, payload, vapid, {
-				vapidKey,
-			});
+			const request = await buildWebPushRequest(subscription, payload, vapid);
 			try {
 				const response = await fetchImpl(request.url, {
 					body: request.body,

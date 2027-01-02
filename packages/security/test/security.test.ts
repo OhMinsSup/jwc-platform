@@ -43,7 +43,7 @@ describe(inspectRequest, () => {
 		});
 	});
 
-	it("회귀(CSRF): 다른 출처의 상태 변경 요청은 거절한다", () => {
+	it("CSRF: 다른 출처의 상태 변경 요청은 거절한다", () => {
 		expect(
 			inspectRequest(post("/rpc/x", { origin: "https://evil.example" }), POLICY)
 				.verdict,

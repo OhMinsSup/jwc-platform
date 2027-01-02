@@ -4,13 +4,13 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
 import { initAnalytics, syncReplay, track } from "../analytics/client";
-import { sanitizeRoute } from "../analytics/events";
+import { routePattern } from "../route-pattern";
 
 function useNavigationTelemetry(
 	config: AnalyticsConfig | null,
 	initialPathname: string,
 ) {
-	const initialRouteRef = useRef(sanitizeRoute(initialPathname));
+	const initialRouteRef = useRef(routePattern(initialPathname));
 	// 초기 페이지 로드 완료 시점에 Navigation Timing(TTFB·DCL·Load)을 한 번 기록한다.
 	useEffect(() => {
 		const stop = config
@@ -33,7 +33,7 @@ function useRouteTransitionTelemetry(config: AnalyticsConfig | null) {
 			? router.subscribe("onBeforeLoad", (event) => {
 					if (event.pathChanged) {
 						pending = {
-							fromRoute: sanitizeRoute(event.fromLocation?.pathname ?? "/"),
+							fromRoute: routePattern(event.fromLocation?.pathname ?? "/"),
 							startedAt: performance.now(),
 						};
 					}
@@ -46,7 +46,7 @@ function useRouteTransitionTelemetry(config: AnalyticsConfig | null) {
 					}
 					track("web_route_transition", {
 						fromRoute: pending.fromRoute,
-						toRoute: sanitizeRoute(event.toLocation.pathname),
+						toRoute: routePattern(event.toLocation.pathname),
 						durationMs: Math.max(
 							0,
 							Math.round(performance.now() - pending.startedAt),

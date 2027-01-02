@@ -7,7 +7,6 @@ import type {
 } from "@jwc/form-core/definition/definition";
 import { FormRow } from "@jwc/ui-patterns/components/form-controls";
 import { Input } from "@jwc/ui/components/input";
-import { useMemo } from "react";
 
 import { useEditorActions, useEditorIndex } from "../editor-context";
 import { AnchorSelect, TemplateEditor, ToggleCard } from "./shared";
@@ -114,13 +113,9 @@ function ExemptionBody({
 export function ExemptionCard({ definition }: { definition: FormDefinition }) {
 	const index = useEditorIndex();
 	const setExemption = useSetExemption();
-	const choices = useMemo(
-		() =>
-			index.fields
-				.filter((field) => field.type === "boolean")
-				.map((field) => ({ field })),
-		[index],
-	);
+	const choices = index.fields
+		.filter((field) => field.type === "boolean")
+		.map((field) => ({ field }));
 	const exemption = definition.payment?.exemption;
 	const toggle = (on: boolean) =>
 		setExemption(

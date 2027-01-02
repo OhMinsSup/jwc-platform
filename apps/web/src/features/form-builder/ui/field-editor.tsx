@@ -4,6 +4,7 @@ import {
 	FIELD_CATALOG,
 	FIELD_GROUPS,
 	FIELD_TYPE_ORDER,
+	isFieldType,
 } from "@jwc/form-builder/field-catalog";
 import type { FieldDef } from "@jwc/form-core/definition/fields";
 import { FormRow } from "@jwc/ui-patterns/components/form-controls";
@@ -13,7 +14,7 @@ import {
 } from "@jwc/ui-patterns/components/pickers";
 import { Input } from "@jwc/ui/components/input";
 import { Textarea } from "@jwc/ui/components/textarea";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
 import { AdvancedSettings } from "./advanced-settings";
 import { ConditionEditor } from "./condition-editor";
@@ -33,10 +34,6 @@ const TYPE_GROUPS = FIELD_GROUPS.map(({ group, label }) => ({
 		(type) => FIELD_CATALOG[type].group === group,
 	).map((type) => ({ value: type, label: FIELD_CATALOG[type].label })),
 }));
-
-function isFieldType(value: string): value is FieldDef["type"] {
-	return Object.hasOwn(FIELD_CATALOG, value);
-}
 
 function TypeSelect({ field, inputId }: { field: FieldDef; inputId: string }) {
 	const { dispatch } = useEditorActions();
@@ -141,10 +138,7 @@ function FieldCondition({
 	onPatch: Patch;
 }) {
 	const index = useEditorIndex();
-	const sources = useMemo(
-		() => fieldConditionSources(index, field.id),
-		[index, field.id],
-	);
+	const sources = fieldConditionSources(index, field.id);
 	return (
 		<section aria-label="표시 조건" className="space-y-2">
 			<h4 className={SUBHEADING}>표시 조건</h4>

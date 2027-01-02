@@ -2,7 +2,7 @@ import { bindScopeLogs, flushPostHogLogs } from "./otlp-logs";
 import type { ScopeLogEmitter } from "./otlp-logs";
 import { distinctIdFromCookie, flushToPostHog } from "./posthog";
 import type { FlushResult, PostHogConfig } from "./posthog";
-import { createScope, runInScope } from "./scope";
+import { bufferEvent, bufferException, createScope, runInScope } from "./scope";
 import type { ScopeLogLevel, TelemetryScope } from "./scope";
 
 /**
@@ -35,7 +35,6 @@ export interface ObserveOptions {
 
 const DEFAULT_SERVICE_NAME = "worker";
 const REQUEST_ID_HEADER = "x-request-id";
-const MAX_SCOPE_EVENTS = 100;
 
 function requestIdOf(request: Request): string {
 	return request.headers.get("cf-ray") ?? crypto.randomUUID();
@@ -71,20 +70,6 @@ async function flush(
 	}
 }
 
-function pushScopeEvent(
-	scope: TelemetryScope,
-	event: string,
-	properties: Record<string, unknown>,
-): void {
-	if (scope.captured.length < MAX_SCOPE_EVENTS) {
-		scope.captured.push({
-			event,
-			properties,
-			timestamp: new Date().toISOString(),
-		});
-	}
-}
-
 const SAFE_ERROR_NAMES = new Set([
 	"AbortError",
 	"DOMException",
@@ -108,16 +93,12 @@ function pushUnhandledException(
 ): string {
 	const type = safeErrorType(error);
 	const message = `${type}:${operation}`;
-	pushScopeEvent(scope, "$exception", {
-		$exception_list: [
-			{
-				type,
-				value: message,
-				mechanism: { handled: false, synthetic: false },
-			},
-		],
-		$exception_level: "error",
+	bufferException(scope, {
+		type,
 		code: "unhandled",
+		handled: false,
+		level: "error",
+		message,
 		operation,
 	});
 	return message;
@@ -153,7 +134,7 @@ function recordFetchOutcome(args: {
 		duration_ms: args.durationMs,
 	});
 	if (!args.isStatic || args.status >= 400) {
-		pushScopeEvent(args.scope, "server_request", {
+		bufferEvent(args.scope, "server_request", {
 			method: args.method,
 			route: args.route,
 			status: args.status,
@@ -192,7 +173,7 @@ function recordFetchFailure(args: {
 		duration_ms: args.durationMs,
 		error: message,
 	});
-	pushScopeEvent(args.scope, "server_request", {
+	bufferEvent(args.scope, "server_request", {
 		method: args.method,
 		route: args.route,
 		status: 500,
@@ -282,7 +263,7 @@ export async function observeTask<T>(
 			ok: true,
 			duration_ms: durationMs,
 		});
-		pushScopeEvent(scope, "worker_task_completed", {
+		bufferEvent(scope, "worker_task_completed", {
 			task: label,
 			ok: true,
 			durationMs,
@@ -297,7 +278,7 @@ export async function observeTask<T>(
 			duration_ms: durationMs,
 			error: message,
 		});
-		pushScopeEvent(scope, "worker_task_completed", {
+		bufferEvent(scope, "worker_task_completed", {
 			task: label,
 			ok: false,
 			durationMs,

@@ -7,7 +7,6 @@ import type { LiveRegionHandle } from "@jwc/ui-patterns/components/live-region";
 import { useBlocker } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
-	useCallback,
 	useDeferredValue,
 	useEffect,
 	useEffectEvent,
@@ -26,24 +25,6 @@ export type CommandOutcome =
 	| { ok: true; message: string }
 	| { ok: false; message: string };
 
-const ID_KEY_SEPARATOR = ",";
-
-/**
- * 내용(id 목록)이 같으면 처음 받은 배열을 계속 돌려준다.
- * 부모가 렌더마다 새 배열을 넘겨도 이 값에 의존하는 메모가 다시 만들어지지 않는다.
- * 내용이 바뀌면 렌더 중에 상태를 맞춘다 (React가 커밋 전에 바로 다시 렌더한다).
- */
-function useStableIds(ids: readonly string[]): readonly string[] {
-	const [stable, setStable] = useState(ids);
-	if (
-		stable !== ids &&
-		stable.join(ID_KEY_SEPARATOR) !== ids.join(ID_KEY_SEPARATOR)
-	) {
-		setStable(ids);
-	}
-	return stable;
-}
-
 /**
  * 편집 상태 + 파생 데이터.
  * - 정의와 저장 스냅샷은 인스턴스별 store 하나 (액션 데이터 → 순수 리듀서)
@@ -51,7 +32,7 @@ function useStableIds(ids: readonly string[]): readonly string[] {
  */
 export function useEditorState(
 	initial: FormDefinition,
-	lockedFieldIds: readonly string[],
+	publishedFieldIds: readonly string[],
 	/** 화면 낭독기 알림 영역. 마운트 전·해제 후(null)의 알림은 버린다 (알림 상태는 LiveRegion 안에만 있다) */
 	announcer: RefObject<LiveRegionHandle | null>,
 ) {
@@ -70,16 +51,17 @@ export function useEditorState(
 		[deferred],
 	);
 
-	// 잠긴 id의 "내용"이 바뀔 때만 actions를 새로 만든다 (Actions 컨텍스트는 마운트 동안 사실상 불변)
-	const stableLockedIds = useStableIds(lockedFieldIds);
+	const [lockedFieldIds, setLockedFieldIds] = useState<ReadonlySet<string>>(
+		() => new Set(publishedFieldIds),
+	);
 	const actions = useMemo<EditorActions>(
 		() => ({
 			dispatch: editor.dispatch,
 			getDefinition: editor.getDefinition,
 			announce: (message) => announcer.current?.announce(message),
-			lockedFieldIds: new Set(stableLockedIds),
+			lockedFieldIds,
 		}),
-		[editor, announcer, stableLockedIds],
+		[editor, announcer, lockedFieldIds],
 	);
 	return {
 		definition,
@@ -87,6 +69,11 @@ export function useEditorState(
 		getDefinition: editor.getDefinition,
 		isDirty: editor.isDirty,
 		setSaved: editor.setSaved,
+		/** 발행되는 것은 저장된 초안이므로 그 질문 id를 잠근다 */
+		markPublished: () => {
+			const { fields } = editor.store.get().saved;
+			setLockedFieldIds(new Set(fields.map(({ id }) => id)));
+		},
 		index,
 		issues,
 		actions,
@@ -96,6 +83,7 @@ export function useEditorState(
 interface CommandDeps {
 	getDefinition: () => FormDefinition;
 	isDirty: () => boolean;
+	markPublished: () => void;
 	markSaved: (definition: FormDefinition) => void;
 	/** 발행 전 검증 실패 시 첫 오류로 안내 */
 	onInvalid: (issues: IssueIndex) => void;
@@ -109,33 +97,30 @@ function useBusyRunner() {
 	const [notice, setNotice] = useState<string | null>(null);
 	const inFlightRef = useRef(false);
 
-	const run = useCallback(
-		(
-			action: () => Promise<CommandOutcome>,
-			fallbackMessage: string,
-		): Promise<boolean> => {
-			if (inFlightRef.current) {
-				return Promise.resolve(false);
-			}
-			inFlightRef.current = true;
-			// oxlint-disable-next-line promise/avoid-new -- startTransition(async)의 완료 bool을 호출자에게 돌려준다
-			return new Promise<boolean>((resolve) => {
-				startTransition(async () => {
-					let ok = false;
-					try {
-						const { ok: succeeded, message } = await action();
-						setNotice(message);
-						ok = succeeded;
-					} catch {
-						setNotice(fallbackMessage);
-					}
-					inFlightRef.current = false;
-					resolve(ok);
-				});
+	const run = (
+		action: () => Promise<CommandOutcome>,
+		fallbackMessage: string,
+	): Promise<boolean> => {
+		if (inFlightRef.current) {
+			return Promise.resolve(false);
+		}
+		inFlightRef.current = true;
+		// oxlint-disable-next-line promise/avoid-new -- startTransition(async)의 완료 bool을 호출자에게 돌려준다
+		return new Promise<boolean>((resolve) => {
+			startTransition(async () => {
+				let ok = false;
+				try {
+					const { ok: succeeded, message } = await action();
+					setNotice(message);
+					ok = succeeded;
+				} catch {
+					setNotice(fallbackMessage);
+				}
+				inFlightRef.current = false;
+				resolve(ok);
 			});
-		},
-		[],
-	);
+		});
+	};
 
 	return { busy: pending, notice, setNotice, run };
 }
@@ -144,6 +129,7 @@ function useBusyRunner() {
 export function useEditorCommands({
 	getDefinition,
 	isDirty,
+	markPublished,
 	markSaved,
 	onSave,
 	onPublish,
@@ -151,7 +137,7 @@ export function useEditorCommands({
 }: CommandDeps) {
 	const { busy, notice, setNotice, run } = useBusyRunner();
 
-	const save = useCallback(async (): Promise<boolean> => {
+	const save = async (): Promise<boolean> => {
 		const snapshot = getDefinition();
 		const ok = await run(
 			() => onSave(snapshot),
@@ -161,14 +147,9 @@ export function useEditorCommands({
 			markSaved(snapshot);
 		}
 		return ok;
-	}, [getDefinition, markSaved, onSave, run]);
+	};
 
-	const ensureSaved = useCallback(
-		async () => (isDirty() ? await save() : true),
-		[isDirty, save],
-	);
-
-	const publish = useCallback(async () => {
+	const publish = async () => {
 		const fresh = validateDefinition(getDefinition());
 		if (fresh.total > 0) {
 			setNotice(
@@ -177,13 +158,17 @@ export function useEditorCommands({
 			onInvalid(fresh);
 			return;
 		}
-		if (!(await ensureSaved())) {
+		if (isDirty() && !(await save())) {
 			return;
 		}
-		await run(onPublish, "발행하지 못했습니다. 잠시 후 다시 시도해주세요.");
-	}, [getDefinition, ensureSaved, onPublish, onInvalid, run, setNotice]);
+		if (
+			await run(onPublish, "발행하지 못했습니다. 잠시 후 다시 시도해주세요.")
+		) {
+			markPublished();
+		}
+	};
 
-	return { busy, notice, save, ensureSaved, publish };
+	return { busy, notice, save, publish };
 }
 
 export function saveStateOf(busy: boolean, dirty: boolean): SaveState {

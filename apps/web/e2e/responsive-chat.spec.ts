@@ -72,14 +72,14 @@ for (const viewport of VIEWPORTS) {
 		await page.locator("#chat-field-phone").fill(`010-7777-${viewport.suffix}`);
 		await page.getByRole("button", { name: "답변 보내기" }).click();
 
-		// DateTimePicker 회귀 검사: 날짜 버튼이 좁은 화면에서도 1글자로 찌그러지지 않고 넉넉한 폭을 유지한다
+		// 날짜 버튼이 좁은 화면에서도 1글자로 찌그러지지 않고 넉넉한 폭을 유지한다
 		const dateTrigger = page.locator("#chat-field-pickup_at");
 		await expect(dateTrigger).toBeVisible();
 		const dateBox = await dateTrigger.boundingBox();
 		expect(dateBox?.width ?? 0).toBeGreaterThanOrEqual(180);
 		await page.getByRole("button", { name: "건너뛰기" }).click();
 
-		// 스크롤 회귀 검사: 새 질문(장문)과 입력창이 화면 안에 자연스럽게 들어온다
+		// 새 질문(장문)과 입력창이 화면 안에 자연스럽게 들어온다
 		await expect(page.locator("#chat-field-memo")).toBeVisible();
 		await assertElementInsideViewport(page, ".ob-composer");
 		await page.locator("#chat-field-memo").fill("모바일과 태블릿 테스트입니다");
