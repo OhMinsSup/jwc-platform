@@ -26,7 +26,7 @@ export const forms = sqliteTable(
 		/** 응답이 저장되는 시트 탭 이름 */
 		sheetName: text("sheet_name").notNull(),
 		/** 유니크 비교용(SQLite가 계산): null(기본 스프레드시트)끼리도 같게 보도록 ''로 채운다.
-		 *  기본 ID를 직접 적은 설정은 저장할 때 null로 정리한다 (sheet-settings.ts) */
+		 *  기본 ID를 직접 적은 설정은 저장할 때 null로 정리한다 (domain/sheet-location.ts) */
 		spreadsheetKey: text("spreadsheet_key").generatedAlwaysAs(
 			sql`coalesce(spreadsheet_id, '')`,
 			{ mode: "virtual" },

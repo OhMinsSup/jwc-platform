@@ -8,22 +8,34 @@ import { maskPhone } from "./submission-view";
 
 /**
  * 신청 내역 → 수정하기에서 잠그는 질문 (순수 함수, 클라이언트·서버 공용).
- * 식별 질문과 전화번호 질문은 링크만 가진 사람에게 원본을 주지 않고,
+ * 식별 질문과 답이 저장된 전화번호 질문은 링크만 가진 사람에게 원본을 주지 않고,
  * 다시 낼 때는 서버가 저장된 값을 그대로 쓴다 (식별값이 같아야 같은 신청을 덮어쓴다).
+ * 답이 없던 전화번호 질문은 지킬 원본이 없어 수정하면서 새로 답할 수 있다.
  */
 
 const LOCKED_NOTE = "수정할 때는 바꿀 수 없어요";
 
-function isLocked(definition: FormDefinition, field: FieldDef): boolean {
+/** stored는 저장된 답이나 그 가린 값. 어느 쪽이든 답이 있는 질문만 담는다 */
+function isLocked(
+	definition: FormDefinition,
+	field: FieldDef,
+	stored: Readonly<Record<string, unknown>>,
+): boolean {
 	if (isDisplayOnly(field)) {
 		return false;
 	}
-	return field.type === "phone" || field.id === definition.identity.fieldId;
+	return (
+		field.id === definition.identity.fieldId ||
+		(field.type === "phone" && (stored[field.id] ?? null) !== null)
+	);
 }
 
-export function lockedFieldIds(definition: FormDefinition): string[] {
+export function lockedFieldIds(
+	definition: FormDefinition,
+	stored: Readonly<Record<string, unknown>>,
+): string[] {
 	return definition.fields
-		.filter((field) => isLocked(definition, field))
+		.filter((field) => isLocked(definition, field, stored))
 		.map((field) => field.id);
 }
 
@@ -47,7 +59,7 @@ export function splitEditDraft(
 	definition: FormDefinition,
 	stored: Answers,
 ): EditDraft {
-	const locked = new Set(lockedFieldIds(definition));
+	const locked = new Set(lockedFieldIds(definition, stored));
 	const answers: Answers = Object.fromEntries(
 		Object.entries(stored).filter(([id]) => !locked.has(id)),
 	);
@@ -69,7 +81,7 @@ export function lockedEditDefinition(
 	return {
 		...definition,
 		fields: definition.fields.map((field): FieldDef => {
-			if (!isLocked(definition, field)) {
+			if (!isLocked(definition, field, masked)) {
 				return field;
 			}
 			const shown = masked[field.id];
@@ -91,7 +103,7 @@ export function withLockedAnswers(
 	raw: Readonly<Record<string, unknown>>,
 	stored: Answers,
 ): Record<string, unknown> {
-	const locked = lockedFieldIds(definition);
+	const locked = lockedFieldIds(definition, stored);
 	const kept = Object.entries(raw).filter(([id]) => !locked.includes(id));
 	const restored = locked.flatMap((id) =>
 		stored[id] === undefined ? [] : [[id, stored[id]] as const],

@@ -21,7 +21,51 @@ const STORED = { name: "홍길동", phone: "010-1234-5678", gender: "male" };
 
 describe(lockedFieldIds, () => {
 	it("식별 질문과 전화번호 질문을 잠근다", () => {
-		expect(lockedFieldIds(retreatDefinition())).toStrictEqual(["phone"]);
+		expect(lockedFieldIds(retreatDefinition(), STORED)).toStrictEqual([
+			"phone",
+		]);
+	});
+});
+
+/** 식별 질문(phone) 말고도 선택 전화번호를 묻는 폼 */
+function definitionWithSecondPhone() {
+	const definition = retreatDefinition();
+	return {
+		...definition,
+		fields: [
+			...definition.fields,
+			{
+				id: "companion_phone",
+				type: "phone" as const,
+				label: "동행 연락처",
+				required: true,
+			},
+		],
+	};
+}
+
+describe("답이 없던 전화번호 질문", () => {
+	const definition = definitionWithSecondPhone();
+
+	it("수정하면서 새로 답할 수 있고, 답이 있으면 잠근다", () => {
+		const sent = { companion_phone: "010-1111-2222", phone: "010-9999-9999" };
+		expect(withLockedAnswers(definition, sent, STORED)).toStrictEqual({
+			companion_phone: "010-1111-2222",
+			phone: "010-1234-5678",
+		});
+		const stored = { ...STORED, companion_phone: "010-3333-4444" };
+		expect(withLockedAnswers(definition, sent, stored)).toMatchObject({
+			companion_phone: "010-3333-4444",
+		});
+	});
+
+	it("화면에서도 안내문으로 바꾸지 않는다", () => {
+		const { masked } = splitEditDraft(definition, STORED);
+		const types = lockedEditDefinition(definition, masked).fields.map(
+			({ id, type }) => [id, type] as const,
+		);
+		expect(types).toContainEqual(["companion_phone", "phone"]);
+		expect(types).toContainEqual(["phone", "statement"]);
 	});
 });
 

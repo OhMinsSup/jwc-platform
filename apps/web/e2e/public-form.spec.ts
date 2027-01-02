@@ -44,6 +44,20 @@ test("필수 항목을 채우고 날짜를 골라 제출하면 완료 화면이 
 	await expect(page.getByText("신청이 완료되었습니다")).toBeVisible();
 });
 
+test("서버가 그린 신청서와 브라우저가 이어받은 화면이 같다", async ({
+	page,
+}) => {
+	const mismatches: string[] = [];
+	page.on("console", (message) => {
+		if (message.type() === "error" && /hydrat/iu.test(message.text())) {
+			mismatches.push(message.text());
+		}
+	});
+	await openForm(page);
+	await expect(page.getByRole("radiogroup").first()).toBeVisible();
+	expect(mismatches).toStrictEqual([]);
+});
+
 test("필수 항목을 비우고 다음을 누르면 오류를 보이고 넘어가지 않는다", async ({
 	page,
 }) => {

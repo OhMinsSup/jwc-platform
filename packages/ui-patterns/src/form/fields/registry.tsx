@@ -48,7 +48,7 @@ const RENDERERS: RendererTable = {
 	time: TimeField,
 	datetime: DateTimeField,
 	rating: RatingField,
-	/** 안내문은 입력이 없다 (FieldShell이 설명만 표시) */
+	/** 안내문은 입력이 없다 (FieldView가 설명만 표시) */
 	statement: null,
 };
 

@@ -42,11 +42,11 @@ export function getDevicePushStatus(submissionId: string, deviceId: string) {
 }
 
 export function enqueueAnnouncementPush(
-	submissionIds: readonly string[],
+	target: { formId: string; submissionIds: readonly string[] },
 	title: string,
 	body: string,
 ) {
-	return defaultPushService.enqueueAnnouncement(submissionIds, title, body);
+	return defaultPushService.enqueueAnnouncement(target, title, body);
 }
 
 const paymentNotice = createPaymentNotice({

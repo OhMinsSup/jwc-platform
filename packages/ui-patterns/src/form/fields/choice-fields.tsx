@@ -6,14 +6,19 @@ import { Check } from "lucide-react";
 
 import { ChoiceSelect } from "../../components/pickers";
 import { booleanKey } from "../../lib/boolean-key";
+import { labelIdOf } from "./label-id";
 import type { FieldProps } from "./types";
 
 /**
  * 선택지 묶음 컨테이너 속성. 오류일 때 data-invalid를 달아 아직 고르지 않은 칩/카드 테두리를 오류색으로 바꾼다
- * (글자 입력의 aria-invalid 표시와 같은 모양).
+ * (글자 입력의 aria-invalid 표시와 같은 모양). 묶음의 이름은 서버가 그린 HTML에도 있도록 질문 제목을 직접 가리킨다.
  */
 function groupProps(inputId: string, invalid: boolean) {
-	return { id: inputId, "data-invalid": invalid || undefined };
+	return {
+		"aria-labelledby": labelIdOf(inputId),
+		"data-invalid": invalid || undefined,
+		id: inputId,
+	};
 }
 
 const CHIP_CLASS =

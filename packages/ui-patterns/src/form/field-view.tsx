@@ -4,6 +4,7 @@ import { Label } from "@jwc/ui/components/label";
 import { memo, Suspense, useCallback } from "react";
 
 import { Callout } from "../components/callout";
+import { labelIdOf } from "./fields/label-id";
 import { FIELD_RENDERERS } from "./fields/registry";
 
 export interface FieldViewProps {
@@ -31,6 +32,7 @@ function FieldHeading({
 			<Label
 				className="type-body2 gap-0.5 font-semibold [overflow-wrap:anywhere]"
 				htmlFor={inputId}
+				id={labelIdOf(inputId)}
 			>
 				{field.label}
 				{field.required && (

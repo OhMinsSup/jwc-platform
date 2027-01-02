@@ -39,13 +39,15 @@ flowchart LR
 
 ## 배포 설정 계약 (`apps/web/test/deployment-config.test.ts`가 검증)
 
-| 항목        | 값                                                   | 이유                                                           |
-| ----------- | ---------------------------------------------------- | -------------------------------------------------------------- |
-| Worker 이름 | `jwc-form`                                           | Secret 등록 대상과 큐 자동 생성 이름(`jwc-form-sms`) 일치      |
-| 진입점      | `./server.ts`                                        | `fetch` 담당. 큐·크론은 배포 때 Void 래퍼가 핸들러에 직접 연결 |
-| 공개 도메인 | `veloss-todo.uk` (`custom_domain: true`)             | `workers_dev: false`, 배포 전 준비 확인용 `preview_urls: true` |
-| SMS 큐      | `jwc-form-sms` (배치 5, 재시도 5, 지연 60초)         | `src/platform/server/queue-config.ts` 단일 소스                |
-| 정리 크론   | `30 0 * * *` (매일 00:30 UTC = 한국 09:30, DST 없음) | `crons/maintenance.ts`에서 만료 속도 제한 카운터 삭제          |
+| 항목           | 값                                                   | 이유                                                                        |
+| -------------- | ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| Worker 이름    | `jwc-form`                                           | Secret 등록 대상과 큐 자동 생성 이름(`jwc-form-sms`) 일치                   |
+| 진입점         | `./server.ts`                                        | `fetch` 담당. 큐·크론은 배포 때 Void 래퍼가 핸들러에 직접 연결              |
+| 공개 도메인    | `veloss-todo.uk` (`custom_domain: true`)             | `workers_dev: false`, 배포 전 준비 확인용 `preview_urls: true`              |
+| SMS 큐         | `jwc-form-sms` (배치 5, 재시도 5, 지연 60초)         | `src/platform/server/queue-config.ts` 단일 소스                             |
+| 웹푸시 큐      | `jwc-form-push` (배치 20, 재시도 3, 지연 30초)       | `src/platform/server/queue-config.ts` 단일 소스                             |
+| 정리 크론      | `30 0 * * *` (매일 00:30 UTC = 한국 09:30, DST 없음) | `crons/maintenance.ts`에서 만료 속도 제한 카운터 삭제                       |
+| 입금 확인 크론 | `0 */3 * * *` (3시간마다)                            | `crons/payment-push-sync.ts`에서 시트에 직접 표시한 납입을 찾아 웹푸시 발송 |
 
 ## 롤백과 데이터 복구 원칙
 

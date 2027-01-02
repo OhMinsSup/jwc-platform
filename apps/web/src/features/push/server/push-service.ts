@@ -197,13 +197,17 @@ export function createPushService(deps: PushServiceDeps) {
 			);
 		},
 		enqueueAnnouncement: async (
-			submissionIds: readonly string[],
+			target: { formId: string; submissionIds: readonly string[] },
 			title: string,
 			body: string,
 		): Promise<number> => {
-			const rows = await deps.pushRepo.listBySubmissionIds(submissionIds);
-			return await enqueueNotifications(deps, rows, "announcement", (row) =>
-				buildAnnouncementPush(title, body, row.submissionId),
+			const targets = new Set(target.submissionIds);
+			const rows = await deps.pushRepo.listByFormId(target.formId);
+			return await enqueueNotifications(
+				deps,
+				rows.filter(({ submissionId }) => targets.has(submissionId)),
+				"announcement",
+				(row) => buildAnnouncementPush(title, body, row.submissionId),
 			);
 		},
 		deliverQueuedPush: (rawMessage: unknown) =>
