@@ -1,25 +1,27 @@
 import type { Size } from "@jwc/print-editor/paper";
 import { Callout } from "@jwc/ui-patterns/components/callout";
-import { useEffect, useRef, useState } from "react";
+import { FileInput, FileInputDropzone } from "@jwc/ui/components/file-input";
+import { cn } from "@jwc/ui/lib/utils";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { Canvas } from "./canvas";
 import { DuplexGuide } from "./duplex-guide";
-import { PanelTabs } from "./editor-panel";
 import { ImportDialog } from "./import-dialog";
-import { LayoutPanel } from "./layout-panel";
-import { Library } from "./library";
-import { PaperPanel } from "./paper-panel";
+import { PanelSheet, SHEET_SPACE_CLASS } from "./panel-sheet";
 import {
 	PrintSessionContext,
 	usePrintDocument,
+	usePrintSession,
 	usePrintState,
 } from "./print-context";
 import { PrintOutput } from "./print-output";
 import { createPrintSession } from "./print-session";
 import { indexedDbStorage } from "./print-storage";
-import { SlotPanel } from "./slot-panel";
-import { Toolbar } from "./toolbar";
+import { LibraryCard, SettingsCard } from "./side-cards";
+import { EditorToolbar } from "./toolbar";
 import { useEditorEvents } from "./use-editor-events";
+import { useWideScreen } from "./use-wide-screen";
 
 async function decodeImage(url: string): Promise<Size | null> {
 	const image = new Image();
@@ -45,53 +47,70 @@ export function PrintEditor({ title }: { title: string }) {
 	// 저장한 작업(IndexedDB)과 blob 주소는 React 밖 자원이라 화면과 수명을 맞춘다
 	useEffect(() => session.start(), [session]);
 	useEditorEvents(session);
+	const wide = useWideScreen();
 	return (
 		<PrintSessionContext value={session}>
-			<div className="max-lg:bg-background max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:flex max-lg:h-dvh max-lg:touch-manipulation max-lg:flex-col max-lg:in-data-keyboard:top-(--visual-viewport-top) max-lg:in-data-keyboard:h-(--visual-viewport-height) lg:space-y-4">
-				<Toolbar title={title} />
-				<div className="max-lg:contents lg:grid lg:grid-cols-[15rem_minmax(0,1fr)_18rem] lg:items-start lg:gap-5">
-					<Library />
+			<ImageFiles>
+				<EditorToolbar title={title} />
+				<div className="max-lg:contents lg:grid lg:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:items-start lg:gap-5">
+					{wide !== false && <LibraryCard />}
 					<Workspace />
-					<Settings />
+					{wide !== false && <SettingsCard />}
 				</div>
-				<PanelTabs />
-			</div>
+				{wide !== true && <PanelSheet />}
+			</ImageFiles>
 			<ImportDialog />
 			<PrintOutput />
 		</PrintSessionContext>
 	);
 }
 
+/** 받은 파일은 편집기가 이미지로 바꿔 보관하므로 파일 입력에는 남기지 않는다 */
+const NO_FILES: File[] = [];
+
+/** 편집기의 틀. 버튼으로 고르거나 창 어디에든 끌어다 놓거나 붙여넣은 이미지를 받는다 */
+function ImageFiles({ children }: { children: ReactNode }) {
+	const session = usePrintSession();
+	const loading = usePrintState((state) => state.status === "loading");
+	return (
+		<FileInput
+			accept="image/*"
+			disabled={loading}
+			multiple
+			onReject={(rejected) =>
+				session.addFiles(rejected.map(({ file }) => file))
+			}
+			onValueChange={(files, details) => {
+				details.cancel();
+				void session.addFiles(files);
+			}}
+			value={NO_FILES}
+		>
+			<FileInputDropzone
+				className="group/dropzone max-lg:bg-background max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:flex max-lg:h-dvh max-lg:touch-manipulation max-lg:flex-col max-lg:in-data-keyboard:top-(--visual-viewport-top) max-lg:in-data-keyboard:h-(--visual-viewport-height) lg:space-y-4"
+				pasteTarget="document"
+				target="document"
+			>
+				{children}
+			</FileInputDropzone>
+		</FileInput>
+	);
+}
+
 /** 용지와 그에 대한 안내. 작은 화면에서는 이 자리만 스크롤된다 */
 function Workspace() {
+	const covered = usePrintState((state) => state.panel !== null);
 	return (
-		<div className="min-w-0 space-y-4 max-lg:order-1 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:p-3">
+		<div
+			className={cn(
+				"min-w-0 space-y-4 max-lg:order-1 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:p-3",
+				covered && SHEET_SPACE_CLASS,
+			)}
+		>
 			<RejectedFiles />
 			<DuplexGuide />
 			<Canvas />
 			<PrintReminder />
-		</div>
-	);
-}
-
-/** 넓은 화면의 설정 줄. 칸을 고르면 맨 위의 고른 이미지 설정이 보이게 되감는다 */
-function Settings() {
-	const ref = useRef<HTMLDivElement>(null);
-	const selection = usePrintState((state) => state.selection);
-	// 스크롤 자리는 React가 모르는 DOM 상태라 고른 칸에 맞춰 직접 옮긴다
-	useEffect(() => {
-		if (selection) {
-			ref.current?.scrollTo({ top: 0 });
-		}
-	}, [selection]);
-	return (
-		<div
-			className="min-w-0 max-lg:contents lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:space-y-4 lg:overflow-y-auto"
-			ref={ref}
-		>
-			<SlotPanel />
-			<LayoutPanel />
-			<PaperPanel />
 		</div>
 	);
 }

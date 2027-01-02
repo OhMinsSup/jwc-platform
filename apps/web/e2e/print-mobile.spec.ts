@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { openEditor, slot, upload } from "./print-helpers";
+import { openEditor, openPanel, setValue, slot, upload } from "./print-helpers";
 
 test.use({
 	hasTouch: true,
@@ -9,10 +9,8 @@ test.use({
 	viewport: { height: 664, width: 390 },
 });
 
-function tab(page: Page, name: string) {
-	return page
-		.getByRole("navigation", { name: "편집 메뉴" })
-		.getByRole("button", { name });
+function sheet(page: Page) {
+	return page.getByRole("dialog", { name: "편집 메뉴" });
 }
 
 function firstSlot(page: Page) {
@@ -25,44 +23,69 @@ test.beforeEach(async ({ page }) => {
 	await expect(firstSlot(page)).toBeAttached();
 });
 
-test("아래 탭으로 설정을 하나씩 펼치고 접는다", async ({ page }) => {
-	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "false");
-	await tab(page, "이미지").tap();
-	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "true");
-	await tab(page, "용지").tap();
-	await expect(tab(page, "이미지")).toHaveAttribute("aria-expanded", "false");
-	await expect(page.getByRole("heading", { name: "용지" })).toBeVisible();
+test("아래 메뉴로 시트를 열고, 탭을 바꾸고, 닫는다", async ({ page }) => {
+	await expect(sheet(page)).toBeHidden();
+	await openPanel(page, "이미지");
+	await expect(
+		page.getByRole("heading", { exact: true, name: "이미지" }),
+	).toBeVisible();
+	await openPanel(page, "여백");
+	await expect(page.getByRole("heading", { name: "여백" })).toBeVisible();
 	await expect(
 		page.getByRole("heading", { exact: true, name: "이미지" }),
 	).toBeHidden();
-	await page.getByRole("button", { name: "네 변 여백 늘리기" }).tap();
-	await page.getByRole("button", { name: "네 변 여백 늘리기" }).tap();
-	await expect(page.getByLabel("네 변 여백", { exact: true })).toHaveValue("2");
-	await page.getByRole("button", { name: "용지 닫기" }).tap();
-	await expect(page.getByRole("heading", { name: "용지" })).toBeHidden();
+	const gap = page.getByLabel("가운데 여백", { exact: true });
+	await expect(gap).toBeInViewport({ ratio: 1 });
+	await page.getByRole("button", { name: "가운데 여백 늘리기" }).tap();
+	await page.getByRole("button", { name: "가운데 여백 늘리기" }).tap();
+	await expect(gap).toHaveValue("2");
+	await sheet(page).getByRole("button", { name: "닫기" }).tap();
+	await expect(sheet(page)).toBeHidden();
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - innerWidth,
 	);
 	expect(overflow).toBe(0);
 });
 
-test("칸을 누르면 편집이 열리고 패널이 칸을 가리지 않는다", async ({
+test("시트를 연 채로 뒤의 칸을 누르면 편집으로 바뀌고 칸을 가리지 않는다", async ({
 	page,
 }) => {
+	await openPanel(page, "여백");
+	await setValue(page, "가운데 여백", "4.25");
 	await firstSlot(page).tap();
-	const panel = page.getByRole("region", { name: "고른 이미지" });
-	await expect(panel).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "고른 이미지" }),
+	).toBeVisible();
 	await expect
 		.poll(async () => {
-			const [slotBox, panelBox] = await Promise.all([
+			const [slotBox, sheetBox] = await Promise.all([
 				firstSlot(page).boundingBox(),
-				panel.boundingBox(),
+				sheet(page).boundingBox(),
 			]);
 			return (
-				(panelBox?.y ?? 0) - (slotBox?.y ?? 0) - (slotBox?.height ?? Infinity)
+				(sheetBox?.y ?? 0) - (slotBox?.y ?? 0) - (slotBox?.height ?? Infinity)
 			);
 		})
 		.toBeGreaterThanOrEqual(0);
+	await openPanel(page, "여백");
+	await expect(page.getByLabel("가운데 여백", { exact: true })).toHaveValue(
+		"4.25",
+	);
+});
+
+test("시트를 아래로 끌어 내리면 닫힌다", async ({ page }) => {
+	await openPanel(page, "용지");
+	await expect(sheet(page).getByRole("tablist")).toBeInViewport({ ratio: 1 });
+	const box = await sheet(page).boundingBox();
+	const client = await page.context().newCDPSession(page);
+	await client.send("Input.synthesizeScrollGesture", {
+		gestureSourceType: "touch",
+		speed: 1500,
+		x: 195,
+		y: (box?.y ?? 0) + 20,
+		yDistance: 240,
+	});
+	await expect(sheet(page)).toBeHidden();
 });
 
 test("두 손가락을 벌리면 이미지가 커지고 한 번에 되돌린다", async ({

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
 	mm,
 	openEditor,
+	openPanel,
 	pdfPages,
 	printButton,
 	printedSlots,
@@ -52,7 +53,9 @@ test("용지를 돌리고 칸을 늘리면 인쇄물도 세로 한 장이 된다
 	page,
 }) => {
 	await upload(page, "poster.png");
+	await openPanel(page, "용지");
 	await page.getByRole("radio", { name: "세로" }).click();
+	await openPanel(page, "배치");
 	await page.getByRole("button", { name: "칸 수 직접 정하기" }).click();
 	await expect(page.getByLabel("세로 칸 수", { exact: true })).toHaveValue("2");
 	await setValue(page, "가로 칸 수", "2");
@@ -66,10 +69,11 @@ test("여백과 간격을 소수 mm로 넣으면 인쇄 자리에 그대로 반�
 	page,
 }) => {
 	await upload(page, "poster.png");
+	await openPanel(page, "여백");
 	await setValue(page, "네 변 여백", "4.5");
 	await page.getByRole("button", { name: "변마다 다르게" }).click();
 	await setValue(page, "왼쪽 여백", "12.25");
-	await setValue(page, "좌우 간격", "9");
+	await setValue(page, "가운데 여백", "9");
 	await expect(page.getByLabel("네 변 여백", { exact: true })).toHaveAttribute(
 		"placeholder",
 		"섞임",
@@ -124,12 +128,13 @@ test("4장을 소책자로 놓으면 양면 한 장이 되고, 차례를 바꾸�
 	await expect(slot(page, "1장 앞면 2번 칸")).toHaveAccessibleName(/1\.png$/u);
 });
 
-test("소책자의 가운데 간격은 앞뒤 면 모두 접는 자리를 사이에 두고 벌어진다", async ({
+test("소책자의 가운데 여백은 앞뒤 면 모두 접는 자리를 사이에 두고 벌어진다", async ({
 	page,
 }) => {
 	await upload(page, "1.png", "2.png", "3.png", "4.png");
 	await page.getByRole("radio", { name: "소책자" }).click();
-	await setValue(page, "가운데 간격", "8");
+	await openPanel(page, "여백");
+	await setValue(page, "가운데 여백", "8");
 	await page.emulateMedia({ media: "print" });
 	const boxes = await printedSlots(page);
 	expect(boxes).toHaveLength(4);
@@ -147,9 +152,12 @@ test("용지 크기·개수·자르는 선을 고르면 인쇄물에 함께 나�
 	page,
 }) => {
 	await upload(page, "poster.png");
+	await openPanel(page, "용지");
 	await page.getByRole("radio", { name: "A5", exact: true }).click();
+	await openPanel(page, "배치");
 	await page.getByRole("radio", { name: "4", exact: true }).click();
 	await expect(slot(page, "1장 4번 칸")).toBeVisible();
+	await openPanel(page, "용지");
 	await page.getByRole("switch", { name: "자르는 선 인쇄" }).click();
 	const pdf = await pdfPages(page);
 	expect(pdf.count).toBe(1);

@@ -19,7 +19,7 @@ function placed(document: PrintDocument) {
 }
 
 const WIDE = { height: 1, width: 2 };
-const AUTO = { arrange: "sequence", orientation: "auto" } as const;
+const AUTO = { arrange: "sequence", gap: null, orientation: "auto" } as const;
 
 describe("올린 이미지 놓기", () => {
 	it("이름 속 숫자를 값으로 견주고, 같은 이름은 고른 순서를 지킨다", () => {
@@ -62,15 +62,31 @@ describe("올린 이미지 놓기", () => {
 	it("고른 방향은 이미지 모양보다 앞선다", () => {
 		const made = importImages(EMPTY_DOCUMENT, images(["a", "b"], WIDE), {
 			arrange: "sequence",
+			gap: null,
 			orientation: "landscape",
 		});
 		expect(made.paper.orientation).toBe("landscape");
+	});
+
+	it("정한 간격으로 벌리고, 칸이 너무 작아지면 지금 간격을 지킨다", () => {
+		const spaced = importImages(EMPTY_DOCUMENT, images(["a", "b"], WIDE), {
+			...AUTO,
+			gap: 8,
+		});
+		expect(spaced.paper).toMatchObject({ gapY: 8, rows: 2 });
+		const narrow = {
+			...EMPTY_DOCUMENT,
+			paper: { ...EMPTY_DOCUMENT.paper, columns: 8, gapX: 3 },
+		};
+		const kept = importImages(narrow, images(["a"]), { ...AUTO, gap: 50 });
+		expect(kept.paper.gapX).toBe(3);
 	});
 
 	it("이미 놓인 것이 있으면 용지와 배치를 바꾸지 않고 잇는다", () => {
 		const first = importImages(EMPTY_DOCUMENT, images(["a", "b"]), AUTO);
 		const more = importImages(first, images(["c"], WIDE), {
 			arrange: "booklet",
+			gap: 8,
 			orientation: "portrait",
 		});
 		expect(more.paper).toBe(first.paper);

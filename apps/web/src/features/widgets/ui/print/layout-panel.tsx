@@ -20,7 +20,7 @@ const FIT_HINTS = {
 	mixed: "이미지마다 다릅니다. 고르면 모두 같게 바꿉니다.",
 } as const;
 
-/** 한 면에 무엇을 몇 개, 어떤 간격으로 놓을지 */
+/** 한 면에 무엇을 몇 개 놓을지 */
 export function LayoutPanel() {
 	const paper = usePrintDocument((doc) => doc.paper);
 	const booklet = usePrintDocument((doc) => doc.arrange === "booklet");
@@ -28,13 +28,11 @@ export function LayoutPanel() {
 	return (
 		<EditorPanel
 			description={`한 칸 ${width.toFixed(1)} × ${height.toFixed(1)}mm`}
-			name="layout"
 			title="배치"
 		>
 			<ArrangeAll />
 			{booklet ? null : <GridChoice paper={paper} />}
 			<FitChoice />
-			<GapValues booklet={booklet} paper={paper} />
 			{booklet ? null : <CustomGrid paper={paper} />}
 		</EditorPanel>
 	);
@@ -86,48 +84,6 @@ function FitChoice() {
 			onChange={(next) => session.edit((doc) => fitAll(doc, next))}
 			value={fit}
 		/>
-	);
-}
-
-/** 사이가 있는 방향의 간격만 보인다. 소책자는 접는 자리의 두 쪽 사이다 */
-function GapValues({ booklet, paper }: { booklet: boolean; paper: Paper }) {
-	const gaps = [
-		{
-			key: "gapX",
-			label: booklet ? "가운데 간격" : "좌우 간격",
-			used: paper.columns > 1,
-		},
-		{
-			key: "gapY",
-			label: booklet ? "가운데 간격" : "위아래 간격",
-			used: paper.rows > 1,
-		},
-	] as const;
-	const change = useChangePaper();
-	const shown = gaps.filter(({ used }) => used);
-	return shown.length === 0 ? null : (
-		<div className="space-y-1.5">
-			<ValueGrid>
-				{shown.map(({ key, label }) => (
-					<ValueField
-						{...LIMITS.gap}
-						key={key}
-						label={label}
-						onChange={(value, stepping) =>
-							change({ [key]: value }, stepping ? key : null)
-						}
-						step={1}
-						unit="mm"
-						value={paper[key]}
-					/>
-				))}
-			</ValueGrid>
-			<p className="text-muted-foreground type-caption1 text-pretty">
-				{booklet
-					? "접는 선을 사이에 두고 두 쪽이 벌어집니다."
-					: "칸과 칸 사이를 벌립니다."}
-			</p>
-		</div>
 	);
 }
 

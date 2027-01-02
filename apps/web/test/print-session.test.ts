@@ -34,7 +34,11 @@ function memoryStorage(saved: Saved | null = null) {
 const decode = (): Promise<Size | null> =>
 	Promise.resolve({ height: 2, width: 1 });
 const broken = () => Promise.reject(new Error("막힘"));
-const REPEAT: ImportSetup = { arrange: "repeat", orientation: "landscape" };
+const REPEAT: ImportSetup = {
+	arrange: "repeat",
+	gap: null,
+	orientation: "landscape",
+};
 const poster = () => new File(["poster"], "poster.png", { type: "image/png" });
 
 async function startSession(storage: PrintStorage, decoder = decode) {

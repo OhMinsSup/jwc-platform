@@ -2,10 +2,13 @@ import { PAGES_PER_LEAF } from "./booklet";
 import type { Arrange, ImageInfo, Paper, PrintDocument } from "./document";
 import { addImages, arrangeAll, turnPaper } from "./edits";
 import { paperFor } from "./orientation";
+import { isPrintable } from "./paper";
 
 /** 처음 올린 이미지를 놓는 법. 방향이 auto면 이미지가 덜 잘리는 쪽 */
 export interface ImportSetup {
 	arrange: Arrange;
+	/** 이미지 사이를 비울 길이 (mm). null이면 지금 용지의 값을 그대로 쓴다 */
+	gap: number | null;
 	orientation: "auto" | Paper["orientation"];
 }
 
@@ -17,17 +20,23 @@ export function suggestedArrange(count: number): Arrange {
 	return count % PAGES_PER_LEAF === 0 ? "booklet" : "sequence";
 }
 
+/** 칸이 너무 작아지는 간격은 받지 않는다 */
+function spacedPaper(paper: Paper, gap: number | null): Paper {
+	const spaced = gap === null ? paper : { ...paper, gapX: gap, gapY: gap };
+	return isPrintable(spaced) ? spaced : paper;
+}
+
 /** 빈 문서면 고른 방법으로 놓고, 아니면 지금 배치에 이어서 놓는다 */
 export function importImages(
 	document: PrintDocument,
 	images: readonly ImageInfo[],
-	{ arrange, orientation }: ImportSetup,
+	{ arrange, gap, orientation }: ImportSetup,
 ): PrintDocument {
 	if (document.images.length > 0) {
 		return addImages(document, images);
 	}
-	const paper =
-		orientation === "auto" ? paperFor(document.paper, images) : document.paper;
+	const spaced = spacedPaper(document.paper, gap);
+	const paper = orientation === "auto" ? paperFor(spaced, images) : spaced;
 	const placed = arrangeAll(
 		{ ...document, images: [...images], paper },
 		arrange,
